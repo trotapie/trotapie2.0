@@ -9,7 +9,8 @@ import { DestinationFacts } from '../../destinations/components/destination-fact
 import { destinationPhotos } from '../../destinations/utils/destination-photos';
 import { PhotoCarousel } from '../../../shared/components/photo-carousel/photo-carousel';
 import { HotelSuggestions } from '../../hotels/components/hotel-suggestions/hotel-suggestions';
-import { Component, computed, inject, signal, OnInit, OnDestroy, ElementRef, viewChild, afterRenderEffect } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, OnInit, OnDestroy, ElementRef, TemplateRef, viewChild, afterRenderEffect } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { gsap } from 'gsap';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { PublicTravelService } from '../../../data/public/public-travel.service';
@@ -29,6 +30,25 @@ import { HotelInformation } from '../../hotels/components/hotel-information/hote
 import {InternationalFilters} from '../../../shared/components/international-filters/international-filters';
 import {InternationalCountry} from '../../../data/models/international-geography';
 import {appendHotelPage} from '../../../data/utils/append-hotel-page';
+import {QuoteCopyService} from '../../quotations/services/quote-copy.service';
+import {HOME_COPY} from '../../../../../supabase/functions/_shared/home-copy';
+import {DESTINATION_COPY} from '../../../../../supabase/functions/_shared/destination-copy';
+import {HOTEL_COPY, hotelInheritsDestinationCopy} from '../../../../../supabase/functions/_shared/hotel-copy';
+import type {CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
+import type {PublicCopyField} from '../../../shared/models/public-copy-editor';
+
+type HomeGroup = keyof typeof HOME_COPY;
+type HomeKey<G extends HomeGroup> = keyof (typeof HOME_COPY)[G] & string;
+const PREVIEW_DESTINATION: TravelRecord = {
+  id:'muestra',title:'Riviera Maya',subtitle:'Quintana Roo',image:'',status:'',raw:{},
+};
+const DESTINATION_PREVIEW_ID = 19584; // Mazatlán, the reference destination.
+const HOTEL_PREVIEW_ID = 42; // Courtyard by Marriott Mazatlan Beach Resort.
+const HOTEL_PREVIEW_DETAIL = {id:HOTEL_PREVIEW_ID,nombre_hotel:'Courtyard by Marriott Mazatlan Beach Resort',
+  regimenes:[{descripcion:'Solo Hospedaje'}]};
+const PREVIEW_HOTEL: TravelRecord = {
+  id:'muestra-hotel',title:'Hotel de muestra',subtitle:'Mazatlán',image:'',status:'',raw:{},
+};
 const normalizeExperience = (value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 @Component({
   selector: 'tp-public',
@@ -48,10 +68,11 @@ const normalizeExperience = (value:string)=>value.normalize('NFD').replace(/[\u0
     DestinationFacts,
     PhotoCarousel,
     HotelSuggestions,
-    LocationMap,
+    LocationMap, NgTemplateOutlet,
   ],
   templateUrl: './public.html',
   styleUrl: './public.scss',
+  host: {'[class.home-preview]':'isCopyPreview()'},
 })
 export class PublicPage implements OnInit, OnDestroy {
   data = inject(PublicTravelService);
@@ -61,14 +82,44 @@ export class PublicPage implements OnInit, OnDestroy {
   private startAtDestinations = (this.router.currentNavigation()?.extras.info as {publicSection?:string} | undefined)?.publicSection === 'destinations';
   private browseStates = inject(PublicBrowseStateService);
   private browseKey = '/' + this.route.snapshot.pathFromRoot.flatMap(route=>route.url.map(segment=>segment.path)).join('/');
-  mode = this.route.snapshot.data['mode'] || 'home';
-  id = Number(this.route.snapshot.paramMap.get('id'));
+  readonly homeEditor = input<TemplateRef<PublicCopyField>|null>(null);
+  readonly destinationEditor = input<TemplateRef<PublicCopyField>|null>(null);
+  readonly hotelEditor = input<TemplateRef<PublicCopyField>|null>(null);
+  readonly isCopyPreview = computed(()=>!!(this.homeEditor() || this.destinationEditor() || this.hotelEditor()));
+  get mode(){return this.hotelEditor() ? 'hotel' : this.destinationEditor() ? 'destino' : this.homeEditor() ? 'home' : this.route.snapshot.data['mode'] || 'home';}
+  private readonly copyService = inject(QuoteCopyService);
+  private readonly homeSnapshot = signal<{language:string;textos:CopyBlock}|null>(null);
+  private readonly destinationSnapshot = signal<{language:string;textos:CopyBlock}|null>(null);
+  private readonly hotelSnapshot = signal<{language:string;textos:CopyBlock}|null>(null);
+  readonly destinationCopy = computed(()=>this.destinationSnapshot()?.textos ?? {});
+  readonly hotelCopy = computed(()=>this.hotelSnapshot()?.textos ?? {});
+  readonly homeCopyPending = computed(()=>!this.homeEditor() && this.mode==='home' &&
+    this.homeSnapshot()?.language!==this.data.language.language());
+  private usesDestinationCopy(){return !this.isCopyPreview() && (this.mode==='destino' || this.mode==='hotel');}
+  readonly destinationCopyPending = computed(()=>this.usesDestinationCopy() &&
+    this.destinationSnapshot()?.language!==this.data.language.language());
+  private usesHotelCopy(){return !this.isCopyPreview() && this.mode==='hotel';}
+  readonly hotelCopyPending = computed(()=>this.usesHotelCopy() &&
+    this.hotelSnapshot()?.language!==this.data.language.language());
+  readonly copyPending = computed(()=>this.homeCopyPending() || this.destinationCopyPending() || this.hotelCopyPending() ||
+    (this.isCopyPreview() && this.loading()));
+  readonly previewFilters = [
+    {key:'playas',label:'Playas'}, {key:'ciudades',label:'Ciudades Coloniales'}, {key:'cabanas',label:'Cabañas'},
+  ];
+  readonly homeCards = computed(()=>
+    this.homeEditor()&&!this.loading()&&!this.page().items.length ? [PREVIEW_DESTINATION] : this.page().items);
+  get id(){return this.hotelEditor() ? HOTEL_PREVIEW_ID : this.destinationEditor() ? DESTINATION_PREVIEW_ID : Number(this.route.snapshot.paramMap.get('id'));}
   loading = signal(true);
   error = signal('');
   page = signal<Page>({ items: [], total: 0, page: 0 });
   cover = signal<any>(null);
   heroPhotos = signal<Array<{src:string;location:string;homeStyle?:unknown}>>([]);
   detail = signal<any>(null);
+  readonly destinationPreviewDetail = computed(()=>this.detail() ?? {nombre:'Mazatlán'});
+  readonly detailRecord = computed(()=>this.destinationEditor() ? this.destinationPreviewDetail() :
+    this.hotelEditor() ? this.detail() ?? HOTEL_PREVIEW_DETAIL : this.detail());
+  readonly suggestedHotels = computed(()=>this.destinationEditor() && !this.page().items.length
+    ? {items:[PREVIEW_HOTEL],total:1,page:0} : this.page());
   destinationPhotos = computed(() =>
     destinationPhotos(this.detail()?.atracciones_principales || [], this.cover()?.url_imagen || ''),
   );
@@ -137,12 +188,39 @@ export class PublicPage implements OnInit, OnDestroy {
   private destinationSection = viewChild<ElementRef<HTMLElement>>('destinationSection');
   private catalogHeading = viewChild<ElementRef<HTMLElement>>('catalogHeading');
   constructor() {
+    effect(onCleanup=>{
+      if(this.homeEditor()||this.mode!=='home')return;
+      const language=this.data.language.language();
+      this.homeSnapshot.set(null);
+      let current=true;
+      onCleanup(()=>{current=false;});
+      const resolve=(textos:CopyBlock)=>{if(current)this.homeSnapshot.set({language,textos});};
+      void this.copyService.loadLanguage(language,'inicio').then(resolve,()=>resolve({}));
+    });
+    effect(onCleanup=>{
+      if(!this.usesDestinationCopy())return;
+      const language=this.data.language.language();
+      this.destinationSnapshot.set(null);
+      let current=true;
+      onCleanup(()=>{current=false;});
+      const resolve=(textos:CopyBlock)=>{if(current)this.destinationSnapshot.set({language,textos});};
+      void this.copyService.loadLanguage(language,'destino').then(resolve,()=>resolve({}));
+    });
+    effect(onCleanup=>{
+      if(!this.usesHotelCopy())return;
+      const language=this.data.language.language();
+      this.hotelSnapshot.set(null);
+      let current=true;
+      onCleanup(()=>{current=false;});
+      const resolve=(textos:CopyBlock)=>{if(current)this.hotelSnapshot.set({language,textos});};
+      void this.copyService.loadLanguage(language,'hotel').then(resolve,()=>resolve({}));
+    });
     afterRenderEffect(()=>{
       const top = this.pendingScroll();
       const destinations = this.pendingDestinations();
       const area = this.scrollArea()?.nativeElement;
       const section = this.destinationSection()?.nativeElement;
-      if ((!destinations && top===null) || this.loading() || !area || (destinations && !section)) return;
+      if ((!destinations && top===null) || this.loading() || this.copyPending() || !area || (destinations && !section)) return;
       gsap.killTweensOf(area);
       area.scrollTop = destinations
         ? area.scrollTop + section!.getBoundingClientRect().top - area.getBoundingClientRect().top
@@ -179,6 +257,7 @@ export class PublicPage implements OnInit, OnDestroy {
     else gsap.to(area, { scrollTop: top, duration: 0.65, ease: 'power2.inOut', overwrite: true });
   }
   ngOnInit() {
+    if(this.isCopyPreview()){void this.load();return;}
     const state = this.isBrowsePage() ? this.browseStates.get(this.browseKey) : undefined;
     // An explicit header click wins over the previously saved homepage scroll.
     this.pendingDestinations.set(this.mode==='home'&&(this.startAtDestinations||(!state&&this.route.snapshot.fragment==='destinos')));
@@ -217,7 +296,7 @@ export class PublicPage implements OnInit, OnDestroy {
     });
   }
   ngOnDestroy() {
-    this.saveBrowseState();
+    if(!this.isCopyPreview())this.saveBrowseState();
     clearTimeout(this.timer);
     const area = this.scrollArea()?.nativeElement;
     if (area) gsap.killTweensOf(area);
@@ -231,14 +310,16 @@ export class PublicPage implements OnInit, OnDestroy {
     this.error.set('');
     try {
       if (this.mode === 'hotel') {
+        const language = this.hotelEditor() ? 'es' : this.data.language.language();
         const detail = await this.data.cached('hotel-detail:' + this.id, () =>
-          this.data.hotels.infoHotel(this.id, this.data.language.language()),
+          this.data.hotels.infoHotel(this.id, language), undefined, language,
         );
         if (generation !== this.generation) return;
         if (!detail) throw new Error('No encontramos ese hotel.');
         this.detail.set(detail);
         this.cover.set({ url_imagen: detail.fondo, nombre_destino: detail.nombre_hotel });
       } else if (this.mode === 'destino') {
+        const language = this.destinationEditor() ? 'es' : this.data.language.language();
         const [record, info, hotels] = await Promise.all([
           this.data.backend.client
             .from('catalogo_destinos')
@@ -247,9 +328,9 @@ export class PublicPage implements OnInit, OnDestroy {
             .eq('activo', true)
             .maybeSingle(),
           this.data.cached('destination-detail:' + this.id, () =>
-            this.data.destinations.obtenerDetalleDestino(this.id, this.data.language.language()),
+            this.data.destinations.obtenerDetalleDestino(this.id, language), undefined, language,
           ),
-          this.data.featuredHotels(this.id),
+          this.data.featuredHotels(this.id, language),
         ]);
         if (generation !== this.generation) return;
         if (record.error || !record.data) throw new Error('No encontramos este destino.');
@@ -377,6 +458,31 @@ export class PublicPage implements OnInit, OnDestroy {
   }
   text(es: string, en?: string) {
     return this.data.language.translateText(es, en);
+  }
+  homeField<G extends HomeGroup>(group:G,key:HomeKey<G>,icon?:string,variant?:PublicCopyField['variant']):PublicCopyField {
+    return {group,key,fallback:HOME_COPY[group][key] as string,icon,variant};
+  }
+  homeText<G extends HomeGroup>(group:G,key:HomeKey<G>,english:string) {
+    const fallback=this.homeField(group,key).fallback;
+    if(this.homeEditor())return fallback;
+    if(this.homeCopyPending())return '';
+    return (this.mode==='home' ? this.homeSnapshot()?.textos[group]?.[key] : undefined) || this.text(fallback,english);
+  }
+  destinationField(key:keyof typeof DESTINATION_COPY.ficha):PublicCopyField {
+    return {group:'ficha',key,fallback:DESTINATION_COPY.ficha[key],
+      ...(key==='ubicacion' ? {icon:'pin',variant:'quiet'} : {})};
+  }
+  destinationText(key:keyof typeof DESTINATION_COPY.ficha,english:string) {
+    return this.destinationCopy().ficha?.[key] ?? this.text(DESTINATION_COPY.ficha[key],english);
+  }
+  hotelField(key:keyof typeof HOTEL_COPY.ficha):PublicCopyField {
+    return {group:'ficha',key,fallback:HOTEL_COPY.ficha[key],
+      ...(key==='ubicacion' ? {icon:'pin',variant:'quiet'} :
+        key==='cotizar' ? {icon:'quote',variant:'primary'} : {})};
+  }
+  hotelText(key:keyof typeof HOTEL_COPY.ficha,english:string) {
+    const inherited=hotelInheritsDestinationCopy('ficha',key) ? this.destinationCopy().ficha?.[key] : undefined;
+    return this.hotelCopy().ficha?.[key] ?? inherited ?? this.text(HOTEL_COPY.ficha[key],english);
   }
   imageError(event: Event) {
     (event.target as HTMLImageElement).src = '/brand/iso.png';
