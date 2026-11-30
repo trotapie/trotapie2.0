@@ -1,5 +1,27 @@
-const formattedTags = /<\/?(?:p|ul|ol|li|strong|b|em|i|br)(?=[\s/>])/i;
-const allowedTags = new Set(['p', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i', 'br']);
+const allowedTags = new Set([
+  'p', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i', 'br', 'h4', 'h5', 'blockquote', 'u', 's', 'strike', 'del', 'a',
+]);
+const formattedTags = new RegExp(`</?(?:${[...allowedTags].join('|')})(?=[\\s/>])`, 'i');
+
+export const richTextAlignments = ['left', 'center', 'right', 'justify'] as const;
+export type RichTextAlignment = typeof richTextAlignments[number];
+
+export function richTextAlignment(element: HTMLElement): RichTextAlignment | null {
+  return richTextAlignments.find(value =>
+    element.classList.contains(`tp-align-${value}`)) ??
+    richTextAlignments.find(value => value === element.style.textAlign) ?? null;
+}
+
+export function richTextLink(value: string): string | null {
+  const href = value.trim();
+  if (!/^(?:https?:\/\/|mailto:|tel:)/i.test(href) || /[\s\u0000-\u001f\u007f\\]/.test(href)) return null;
+  try {
+    const url = new URL(href);
+    return url.hostname || url.pathname ? href : null;
+  } catch {
+    return null;
+  }
+}
 
 export function hasRichTextMarkup(value: string): boolean {
   return formattedTags.test(value);
@@ -15,10 +37,17 @@ export function richTextTemplate(document: Document, html: string): HTMLTemplate
       element.replaceWith(...element.childNodes);
       continue;
     }
-    for (const attribute of Array.from(element.attributes)) {
-      if (element.localName === 'ol' && attribute.name === 'start' && /^\d+$/.test(attribute.value)) continue;
-      element.removeAttributeNode(attribute);
+    const href = element.localName === 'a' ? richTextLink(element.getAttribute('href') ?? '') : null;
+    if (element.localName === 'a' && !href) {
+      element.replaceWith(...element.childNodes);
+      continue;
     }
+    const alignment = element.matches('p, h4, h5') ? richTextAlignment(element as HTMLElement) : null;
+    const start = element.localName === 'ol' ? element.getAttribute('start') : null;
+    for (const name of element.getAttributeNames()) element.removeAttribute(name);
+    if (href) element.setAttribute('href', href);
+    if (alignment) element.className = `tp-align-${alignment}`;
+    if (start && /^\d+$/.test(start)) element.setAttribute('start', start);
   }
   return template;
 }
@@ -38,6 +67,6 @@ export function richTextEditorContent(document: Document, value: string): string
 export function richTextSummary(document: Document, value: string): string {
   if (!hasRichTextMarkup(value)) return value;
   const {content} = richTextTemplate(document, value);
-  for (const block of content.querySelectorAll('p, li, br')) block.after(' ');
+  for (const block of content.querySelectorAll('p, h4, h5, blockquote, li, br')) block.after(' ');
   return (content.textContent ?? '').replace(/\s+/g, ' ').trim();
 }

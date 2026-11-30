@@ -39,5 +39,6 @@ test('regime catalog offers SVG preview, rich text editing and a truncated plain
   assert.deepEqual(catalog.fields.map(field=>field.key),['descripcion','icono_svg','descripcion_general']);
   assert.equal(catalog.fields.find(field=>field.key==='icono_svg').svgPreview,true);
   assert.equal(catalog.fields.find(field=>field.key==='descripcion_general').type,'rich-text');
+  assert.equal(catalog.fields.find(field=>field.key==='descripcion_general').richTextToolbar,'full');
   assert.deepEqual(catalog.columns,[{key:'descripcion_resumen',label:'Descripción general',truncate:true}]);
 });

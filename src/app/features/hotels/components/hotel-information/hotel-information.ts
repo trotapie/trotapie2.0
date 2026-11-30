@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal, inject, afterNextRender, DestroyRef, ElementRef, Injector, TemplateRef } from '@angular/core';
+import { Component, computed, input, output, signal, inject, afterNextRender, DestroyRef, DOCUMENT, ElementRef, Injector, TemplateRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { HotelHorarios, HotelPlanTodoIncluido } from '../../../../data/models/hotel-estancia.interface';
@@ -11,7 +11,7 @@ import { HOTEL_COPY } from '../../../../../../supabase/functions/_shared/hotel-c
 import type { HotelRegimeDetails } from '../../../../data/utils/hotel-regime-details';
 import { parseSvgPathIcon } from '../../../../shared/utils/svg-path-icon';
 import { SvgPathIcon } from '../../../../shared/components/svg-path-icon/svg-path-icon';
-import { hasRichTextMarkup } from '../../../../shared/utils/rich-text';
+import { hasRichTextMarkup, richTextTemplate } from '../../../../shared/utils/rich-text';
 
 type InformationKey = keyof typeof HOTEL_COPY.informacion;
 type HotelSection = {
@@ -20,6 +20,7 @@ type HotelSection = {
   icon: string;
   svg?: ReturnType<typeof parseSvgPathIcon>;
   description?: string;
+  formattedDescription?: string;
   hotelPlan?: string;
 };
 
@@ -41,7 +42,6 @@ export interface HotelInformationData {
   styleUrl: './hotel-information.scss',
 })
 export class HotelInformation {
-  readonly hasRichTextMarkup = hasRichTextMarkup;
   hotel = input.required<HotelInformationData>();
   english = input(false);
   readonly copy = input<Readonly<Record<string,string>>>({});
@@ -52,6 +52,7 @@ export class HotelInformation {
   private toast = inject(TpToastService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private injector = inject(Injector);
+  private document = inject(DOCUMENT);
   private destroyRef = inject(DestroyRef);
   private selectionVersion = 0;
   private static nextId = 0;
@@ -63,6 +64,8 @@ export class HotelInformation {
     ...(this.hotel().regimenes ?? []).map(regime => ({
       key: `regime-${regime.id}`, label: regime.descripcion, icon: 'utensils',
       svg: parseSvgPathIcon(regime.icono_svg), description: regime.descripcion_general,
+      formattedDescription: hasRichTextMarkup(regime.descripcion_general)
+        ? richTextTemplate(this.document, regime.descripcion_general).innerHTML : undefined,
       hotelPlan: regime.muestra_plan_todo_incluido ? this.hotel().plan_todo_incluido?.descripcion : undefined,
     })),
   ]);

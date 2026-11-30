@@ -1,5 +1,10 @@
 import { Component, input, computed } from '@angular/core';
 const icons: Record<string,string> = {
+  info: 'M12 11v5m0-8v.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  undo: 'M9 5 4 10l5 5m-5-5h10a6 6 0 0 1 6 6v2',
+  redo: 'm15 5 5 5-5 5m5-5H10a6 6 0 0 0-6 6v2',
+  'list-bullet': 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+  'list-numbered': 'M11 7h9m-9 10h9M5 5l2-1v6M5 10h4m-4 5a2 2 0 1 1 3 2l-3 3h4',
  eye:'M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
  share:'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6m12 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6M9 10l6-4M9 14l6 4',
  utensils:'M4 3v7a3 3 0 0 0 6 0V3M7 3v18M20 3c-4 0-5 5-5 9h5m0-9v18',
