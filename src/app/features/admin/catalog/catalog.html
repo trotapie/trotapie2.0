@@ -300,7 +300,13 @@
       (saved)="save($event)"
       (previewRequested)="showCatalogTranslations()"
       (cancelled)="closeEditor()"
-    />
+    >
+      @if (selected() && canEdit() && kind !== 'clientes' && !(kind==='empleados' && selected()!.title.trim().toLowerCase()==='otro')) {
+        <button form-leading-action tpButton type="button" icon="trash" variant="danger" (click)="removeOpen.set(true)">
+          {{ kind === 'destinos' ? 'Desactivar destino' : 'Eliminar registro' }}
+        </button>
+      }
+    </tp-resource-form>
     @if (kind === 'catalogos' && catalog() === 'tipo_imagen') {
       <section class="image-type-translations" aria-labelledby="image-type-translations-title">
         <h3 id="image-type-translations-title">Traducciones guardadas</h3>
@@ -315,13 +321,6 @@
           <p>Aún no hay traducciones guardadas.</p>
         }
       </section>
-    }
-    @if (selected() && canEdit() && kind !== 'clientes' && !(kind==='empleados' && selected()!.title.trim().toLowerCase()==='otro')) {
-      <div class="delete-area">
-        <button tpButton icon="trash" variant="danger" (click)="removeOpen.set(true)">
-          {{ kind === 'destinos' ? 'Desactivar destino' : 'Eliminar registro' }}
-        </button>
-      </div>
     }
   }
 </tp-dialog>

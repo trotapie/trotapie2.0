@@ -48,7 +48,11 @@
       @if(field.hint){<small>{{ field.hint }}</small>}
     </div>
   }}</div>
-  <div class="dialog-actions"><button tpButton icon="close" type="button" [disabled]="busy()" (click)="cancelled.emit()">Cancelar</button><button tpButton icon="check" variant="primary" type="submit" [busy]="busy()" [disabled]="form.invalid||busy()||disabled()||invalidSvg()">{{ busy()?busyLabel():submitLabel() }}</button></div>
+  <div class="dialog-actions">
+    <ng-content select="[form-leading-action]" />
+    <button tpButton icon="close" type="button" [disabled]="busy()" (click)="cancelled.emit()">Cancelar</button>
+    <button tpButton icon="check" variant="primary" type="submit" [busy]="busy()" [disabled]="form.invalid||busy()||disabled()||invalidSvg()">{{ busy()?busyLabel():submitLabel() }}</button>
+  </div>
 </form>
 <tp-image-preview [open]="!!preview()" [src]="preview()?.url || ''" [title]="preview()?.title || 'Vista previa de la imagen'" (closed)="preview.set(null)" />
 
