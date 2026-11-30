@@ -116,7 +116,7 @@ export const TRANSLOCO_BUNDLES: Record<string, Record<string, string>> = {
     "ver-hoteles-en": "Ver hoteles en {{destino}}",
     "ver-hoteles": "Ver hoteles",
     "datos-rapidos": "Datos rapidos",
-    "regresar-a-destinos": "Regresar a destinos",
+    "regresar-a-destinos": "Volver a destinos",
     "explorar": "Explorar",
     "no-destinos": "No encontramos destinos",
     "destinos-no-encontrados": "No hay resultados para tu búsqueda.",

@@ -71,7 +71,7 @@ const normalizeExperience = (value:string)=>value.normalize('NFD').replace(/[\u0
     LocationMap, NgTemplateOutlet,
   ],
   templateUrl: './public.html',
-  styleUrl: './public.scss',
+  styleUrls: ['./public.scss', './public-catalog-heading.scss'],
   host: {'[class.home-preview]':'isCopyPreview()'},
 })
 export class PublicPage implements OnInit, OnDestroy {
@@ -142,7 +142,12 @@ export class PublicPage implements OnInit, OnDestroy {
   });
   experienceConfigured = signal(true);
   selectedExperience = computed(()=>this.experience()==='promociones'?this.text('Promociones','Offers'):this.experienceFilters().find(option=>option.key===this.experience())?.label||'');
-  returnUrl = this.route.snapshot.queryParamMap.get('volver') || '/hoteles';
+  get returnUrl() {
+    const previousCatalog = this.route.snapshot.queryParamMap.get('volver') ?? '';
+    const previousDestinationId = /^\/(?:destinos|hoteles)\/([1-9]\d*)$/.exec(previousCatalog)?.[1];
+    const destinationId = this.detail()?.catalogo_destino_id || previousDestinationId;
+    return destinationId ? `/hoteles/${destinationId}` : '/hoteles';
+  }
   hotelFilters=signal<{search:string;starsMin:number|null;starsMax:number|null;regime:number|null}>({search:'',starsMin:null,starsMax:null,regime:null});
   hotelRegimes=signal<{value:number;label:string}[]>([]);
   hotelStarRangeValid=computed(()=>{const {starsMin,starsMax}=this.hotelFilterDraft();return starsMin===null||starsMax===null||starsMin<=starsMax;});
@@ -451,7 +456,7 @@ export class PublicPage implements OnInit, OnDestroy {
     this.lastScrollTop = this.scrollArea()?.nativeElement.scrollTop ?? this.lastScrollTop;
     this.saveBrowseState();
     if ((this.mode === 'hoteles' && this.id) || this.mode === 'destino')
-      void this.router.navigate(['/hotel', record.id], { queryParams: { volver: this.mode === 'destino' ? `/destinos/${this.id}` : `/hoteles/${this.id}` } });
+      void this.router.navigate(['/hotel', record.id], { queryParams: { volver: `/hoteles/${this.id}` } });
     else if (this.mode === 'hoteles') void this.router.navigate(['/hoteles', record.id]);
     else if (this.mode === 'circuitos') void this.router.navigate(['/circuito', record.id]);
     else void this.router.navigate(['/destinos', record.id]);

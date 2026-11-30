@@ -11,7 +11,7 @@
     [class.catalog-scroll-area]="!isCopyPreview() && (mode==='home'||mode==='destinos'||mode==='hoteles')"
     [class.home-copy-pending]="copyPending()"
     [inert]="copyPending()" (scroll)="updateActiveSection()">
-    @if (mode !== 'home' && mode !== 'destino' && mode !== 'hotel') {
+    @if (mode !== 'home' && mode !== 'destino' && mode !== 'hotel' && !(mode === 'hoteles' && id)) {
       <tp-back-button [label]="text('Regresar', 'Back')" />
     }
     @if (mode === 'home') {
@@ -51,6 +51,7 @@
         tpButton
         icon="left"
         variant="back"
+        [historyBack]="mode !== 'hotel'"
         [routerLink]="mode === 'hotel' ? returnUrl : '/destinos'"
         >{{ text('Volver al catálogo', 'Back to catalog') }}</a
       >}
@@ -162,8 +163,14 @@
     }
     @if (mode !== 'hotel' && mode !== 'destino') {
       <section #destinationSection id="destinos" class="public-catalog">
-        <div class="public-section-heading">
+        <div class="public-section-heading" [class.hotel-list-heading]="mode === 'hoteles' && id">
           <div>
+            @if (mode === 'hoteles' && id) {
+              <a tpButton variant="back" icon="left" class="back-to-destinations" [historyBack]="false"
+                routerLink="/" fragment="destinos" [info]="{publicSection:'destinations'}">
+                {{ data.language.translate('regresar-a-destinos') }}
+              </a>
+            }
             <span class="eyebrow"><ng-container *ngTemplateOutlet="homeCopy; context:{group:'destinos',key:'antetitulo',en:'Getaways that inspire'}"/></span>
             <h2 #catalogHeading tabindex="-1" [class.hotel-destination-title]="mode === 'hoteles' && id && hotelDestinationName()">
               @if(mode==='home'){

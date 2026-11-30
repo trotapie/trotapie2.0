@@ -161,31 +161,6 @@
 .public-catalog {
   padding: 16px 0 24px;
 }
-.public-section-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 28px;
-}
-.public-section-heading h2 {
-  font-size: 32px;
-  margin: 10px 0;
-}
-.public-section-heading h2.hotel-destination-title {
-  font-size: clamp(36px, 6vw, 64px);
-  line-height: 1.08;
-  letter-spacing: -0.04em;
-  overflow-wrap: anywhere;
-}
-.public-section-heading p {
-  font-size: 12px;
-}
-.result-count {
-  font-size: 11px;
-  color: var(--muted);
-  white-space: nowrap;
-}
 .detail-hero {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
@@ -321,14 +296,6 @@
   }
   .hero-photo-caption strong {
     font-size: 32px;
-  }
-  .public-section-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .public-section-heading h2 {
-    font-size: 28px;
   }
   .detail-hero {
     grid-template-columns: 1fr;
