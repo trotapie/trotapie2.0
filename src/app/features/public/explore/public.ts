@@ -162,7 +162,10 @@ export class PublicPage implements OnInit, OnDestroy {
   hotelPageSize=signal(12);
   loadingMoreHotels=signal(false);
   moreHotelsError=signal('');
-  hasMoreHotels=computed(()=>this.page().items.length<this.page().total);
+  hasMoreHotels=computed(()=>{
+    const {page,total}=this.page();
+    return (page+1)*this.hotelPageSize()<total;
+  });
   hotelDestinationName = signal('');
   homeSection=signal<'home'|'destinations'>('home');
   activeSection=computed(()=>this.mode==='promociones'?'offers':this.mode==='home'?this.homeSection():this.mode==='circuitos'||this.mode==='circuito'?'circuits':'destinations');
@@ -192,6 +195,7 @@ export class PublicPage implements OnInit, OnDestroy {
   private scrollArea = viewChild<ElementRef<HTMLElement>>('scrollArea');
   private destinationSection = viewChild<ElementRef<HTMLElement>>('destinationSection');
   private catalogHeading = viewChild<ElementRef<HTMLElement>>('catalogHeading');
+  private hotelLoadMore = viewChild<ElementRef<HTMLElement>>('hotelLoadMore');
   constructor() {
     effect(onCleanup=>{
       if(this.homeEditor()||this.mode!=='home')return;
@@ -234,6 +238,21 @@ export class PublicPage implements OnInit, OnDestroy {
       this.pendingScroll.set(null);
       this.pendingDestinations.set(false);
       this.updateActiveSection();
+    });
+    afterRenderEffect((onCleanup)=>{
+      const root = this.scrollArea()?.nativeElement;
+      const target = this.hotelLoadMore()?.nativeElement;
+      if (!root || !target || !this.hasMoreHotels() || this.loadingMoreHotels() ||
+          this.moreHotelsError() || typeof IntersectionObserver === 'undefined') return;
+
+      const observer = new IntersectionObserver(([entry])=>{
+        if (entry.isIntersecting) void this.loadMoreHotels();
+      }, {root, rootMargin: '0px 0px 180px'});
+      observer.observe(target);
+      onCleanup(()=>{
+        observer.disconnect();
+        observer.takeRecords();
+      });
     });
   }
   navigateDestinations(event: MouseEvent) {
