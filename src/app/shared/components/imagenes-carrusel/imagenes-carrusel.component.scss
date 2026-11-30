@@ -2,7 +2,6 @@
 .gallery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0;padding:0;overflow:visible}
 .gallery-grid button{min-width:0;cursor:zoom-in;border-radius:18px}
 .gallery-more{display:flex;justify-content:center;margin-bottom:24px}
-.gallery-types>button{text-transform:uppercase}
 .gallery-count{margin:12px 0 0;font-size:12px;color:var(--muted)}
 .compact{overflow-x:auto;overscroll-behavior-x:contain;padding:6px 4px 12px;scrollbar-width:thin}
 .gallery-content.expanded{display:flex;flex-direction:column;height:100%;min-height:0}
