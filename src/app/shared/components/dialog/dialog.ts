@@ -17,6 +17,7 @@ export class Dialog {
   open = input(false);
   busy = input(false);
   dismissible = input(true);
+  explicitClose = input(false);
   scrollBody = input(true);
   fixedChrome = input(false);
   fullscreenDesktop = input(false);
@@ -43,7 +44,7 @@ export class Dialog {
   }
   cancel(e: Event) {
     e.preventDefault();
-    if (this.dismissible() && !this.busy()) this.closed.emit();
+    if (!this.explicitClose() && this.dismissible() && !this.busy()) this.closed.emit();
   }
   keepFocus(event: KeyboardEvent) {
     if (event.key !== 'Tab' || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -79,6 +80,8 @@ export class Dialog {
     }
   }
   backdrop(e: Event) {
-    if (e.target === this.element()?.nativeElement && this.dismissible() && !this.busy()) this.closed.emit();
+    if (e.target === this.element()?.nativeElement && !this.explicitClose() && this.dismissible() && !this.busy()) {
+      this.closed.emit();
+    }
   }
 }

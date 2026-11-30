@@ -244,6 +244,7 @@
 <tp-dialog
   [open]="editorOpen()"
   [title]="(selected() ? 'Editar ' : 'Crear ') + definition().singular"
+  [explicitClose]="kind === 'catalogos' && catalog() === 'regimen_hotel'"
   [busy]="saving()"
   (closed)="closeEditor()"
 >

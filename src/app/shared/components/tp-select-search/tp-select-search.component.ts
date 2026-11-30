@@ -34,6 +34,7 @@ export class TpSelectSearchComponent implements ControlValueAccessor {
   @Input() required = false;
   @Input() disabled = false;
   @Input() bookingStyle = false;
+  @Input() compact = false;
   @Input() hoverHighlight = true;
   @Input() showClear = true;
   @Input() showSearch = true;

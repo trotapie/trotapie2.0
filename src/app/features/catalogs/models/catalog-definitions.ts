@@ -22,7 +22,7 @@ catalogFields['origen_reservacion']=reservationOriginFields;
 catalogFields['regimen_hotel']=[
   {key:'descripcion',label:'Nombre del régimen',required:true},
   {key:'icono_svg',label:'Icono SVG',svgPreview:true},
-  {key:'descripcion_general',label:'Descripción general',type:'rich-text',hint:'Escribe en español. El texto se traduce al guardar y se muestra en todos los hoteles que tengan este régimen.'},
+  {key:'descripcion_general',label:'Descripción general',type:'rich-text',richTextToolbar:'full',hint:'Escribe en español. El texto se traduce al guardar y se muestra en todos los hoteles que tengan este régimen.'},
 ];
 catalogFields['tipo_imagen']=[{key:'descripcion',label:'Nombre',required:true}];
 export function catalogKey(key:string){return catalogAliases[key]||key;}

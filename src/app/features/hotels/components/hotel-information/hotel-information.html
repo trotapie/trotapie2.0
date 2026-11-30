@@ -36,8 +36,8 @@
       @default {
         <h3>{{ tab.label }}</h3>
         @if (tab.description) {
-          @if (hasRichTextMarkup(tab.description)) {
-            <div class="description tp-rich-text" [innerHTML]="tab.description"></div>
+          @if (tab.formattedDescription !== undefined) {
+            <div class="description tp-rich-text" [innerHTML]="tab.formattedDescription"></div>
           } @else {
             <p class="description">{{ tab.description }}</p>
           }

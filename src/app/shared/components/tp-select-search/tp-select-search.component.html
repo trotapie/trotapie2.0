@@ -1,4 +1,4 @@
-  <div class="tp-select-search" [class.tp-select-search--booking]="bookingStyle" [class.tp-select-search--disabled]="isDisabled" [class.tp-select-search--open]="abierto" [class.tp-select-search--no-hover-highlight]="!hoverHighlight">
+  <div class="tp-select-search" [class.tp-select-search--booking]="bookingStyle" [class.tp-select-search--compact]="compact" [class.tp-select-search--disabled]="isDisabled" [class.tp-select-search--open]="abierto" [class.tp-select-search--no-hover-highlight]="!hoverHighlight">
   @if (label) {
     <label class="tp-select-search__label" [class.tp-select-search__label--required]="required">{{ text(label) }}</label>
   }
@@ -9,10 +9,10 @@
     <tp-icon [name]="abierto ? 'chevron-up' : 'chevron-down'"></tp-icon>
   </button>
   <ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="trigger" [cdkConnectedOverlayOpen]="abierto"
-    [cdkConnectedOverlayWidth]="'min(max(26rem, ' + triggerButton.offsetWidth + 'px), calc(100vw - 24px))'"
+    [cdkConnectedOverlayWidth]="compact ? 'min(11rem, calc(100vw - 24px))' : 'min(max(26rem, ' + triggerButton.offsetWidth + 'px), calc(100vw - 24px))'"
     [cdkConnectedOverlayHasBackdrop]="true" cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop" [cdkConnectedOverlayViewportMargin]="12" [cdkConnectedOverlayPositions]="posiciones" [cdkConnectedOverlayPush]="true"
     [cdkConnectedOverlayFlexibleDimensions]="true" (overlayKeydown)="$event.key==='Escape' && cerrar()" (backdropClick)="cerrar()" (detach)="cerrar()">
-    <section #optionsPanel tpMotion="menu" tpPopupKeyboard (dismissed)="cerrar()" class="tp-select-search__panel" role="listbox" [attr.aria-label]="text(label || placeholder)">
+    <section #optionsPanel tpMotion="menu" tpPopupKeyboard (dismissed)="cerrar()" class="tp-select-search__panel" [class.tp-select-search__panel--compact]="compact" role="listbox" [attr.aria-label]="text(label || placeholder)">
       @if(showSearch){
       <div class="tp-select-search__search">
         <tp-icon [name]="'search'"></tp-icon>

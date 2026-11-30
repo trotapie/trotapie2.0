@@ -1,18 +1,97 @@
-<span class="editor-label" [id]="labelId">{{ label() }}</span>
+<div class="editor-heading">
+  <span [id]="labelId">{{ label() }}</span>
+  @if (hint()) {
+    <span class="editor-help" (mouseenter)="helpOpen.set(true)" (mouseleave)="helpOpen.set(false)">
+      <button
+        class="help-button" type="button"
+        [attr.aria-label]="'Información sobre ' + label()"
+        [attr.aria-describedby]="labelId + '-hint'"
+        (focus)="helpOpen.set(true)" (blur)="helpOpen.set(false)" (click)="helpOpen.set(true)"
+        (keydown.escape)="helpOpen.set(false); $event.preventDefault(); $event.stopPropagation()"
+      ><tp-icon name="info" /></button>
+      <span class="help-tooltip" role="tooltip" [id]="labelId + '-hint'" [hidden]="!helpOpen()">{{ hint() }}</span>
+    </span>
+  }
+</div>
 <div class="editor-frame" [class.editor-disabled]="disabled()">
   <div class="format-controls" role="group" aria-label="Formato de texto">
-    @for (format of formats; track format.name) {
-      <button
-        type="button"
-        [class]="format.name"
-        [attr.aria-label]="format.label"
-        [attr.aria-pressed]="activeFormats().includes(format.name)"
-        [title]="format.label"
-        [disabled]="disabled() || !ready()"
-        (mousedown)="$event.preventDefault()"
-        (click)="toggle(format.name)"
-      >{{ format.glyph }}</button>
+    @if (toolbar() === 'full') {
+      <div class="control-group history-group" role="group" aria-label="Historial">
+        <button type="button" title="Deshacer (Ctrl/⌘ + Z)" aria-label="Deshacer" [disabled]="unavailable() || !canUndo()"
+          (mousedown)="$event.preventDefault()" (click)="undo()"><tp-icon name="undo" /></button>
+        <button type="button" title="Rehacer (Ctrl/⌘ + Mayús + Z)" aria-label="Rehacer" [disabled]="unavailable() || !canRedo()"
+          (mousedown)="$event.preventDefault()" (click)="redo()"><tp-icon name="redo" /></button>
+      </div>
+      <tp-select-search class="block-style" placeholder="Estilo de párrafo" [options]="blockStyles"
+        [ngModel]="blockStyle()" [ngModelOptions]="{ standalone: true }" [compact]="true"
+        [showSearch]="false" [showClear]="false" [disabled]="unavailable()" (selectionChange)="setBlockStyle($event)" />
+    }
+    <div class="control-group" role="group" aria-label="Estilos y listas">
+      @for (format of formats(); track format.name) {
+        <button type="button" [class]="format.name" [attr.aria-label]="format.label"
+          [attr.aria-pressed]="activeFormats().includes(format.name)"
+          [title]="'shortcut' in format && format.shortcut ? format.label + ' (Ctrl/⌘ + ' + format.shortcut + ')' : format.label"
+          [disabled]="unavailable()" (mousedown)="$event.preventDefault()" (click)="toggle(format.name)">
+          @if ('icon' in format) { <tp-icon [name]="format.icon" /> } @else { {{ format.glyph }} }
+        </button>
+      }
+    </div>
+    @if (toolbar() === 'full') {
+      <div class="control-group extra-group">
+        <button type="button" title="Insertar o editar enlace (Ctrl/⌘ + K)" aria-label="Insertar o editar enlace"
+          [class.selected]="activeFormats().includes('link')" [attr.aria-expanded]="linkOpen()" [disabled]="unavailable()"
+          (mousedown)="$event.preventDefault()" (click)="linkOpen() ? cancelLink() : openLink()">
+          <tp-icon name="link" />
+        </button>
+        <button #moreButton type="button" title="Más opciones" aria-label="Más opciones"
+          [attr.aria-expanded]="moreOpen()" [attr.aria-controls]="labelId + '-options'" [disabled]="unavailable()"
+          (click)="moreOpen.set(!moreOpen())" (keydown.escape)="moreOpen() && closeMore($event)">
+          <tp-icon name="more" />
+        </button>
+      </div>
     }
   </div>
+  @if (toolbar() === 'full') {
+    <div class="extra-controls" [hidden]="!moreOpen()" [id]="labelId + '-options'" role="group" aria-label="Más opciones de formato"
+      (keydown.escape)="closeMore($event)">
+      <div class="alignment-group" role="group" aria-label="Alineación">
+        @for (option of alignments; track option.value) {
+          <button type="button" [attr.aria-pressed]="alignment() === option.value"
+            [disabled]="unavailable()" (mousedown)="$event.preventDefault()" (click)="setAlignment(option.value)">
+            {{ option.label }}
+          </button>
+        }
+      </div>
+      <div class="control-group extra-actions">
+        <button type="button" [attr.aria-pressed]="activeFormats().includes('blockquote')"
+          [disabled]="unavailable()" (mousedown)="$event.preventDefault()" (click)="toggleQuote()">Cita</button>
+        <button type="button" [disabled]="unavailable() || !canIndent()"
+          (mousedown)="$event.preventDefault()" (click)="indent()">Aumentar sangría</button>
+        <button type="button" [disabled]="unavailable() || !canOutdent()"
+          (mousedown)="$event.preventDefault()" (click)="outdent()">Reducir sangría</button>
+        <button type="button" [disabled]="unavailable()"
+          (mousedown)="$event.preventDefault()" (click)="clearFormat()">Limpiar formato</button>
+      </div>
+    </div>
+    @if (linkOpen()) {
+      <div class="link-editor" role="group" aria-label="Editar enlace" (keydown.escape)="cancelLink($event)">
+        <label [attr.for]="labelId + '-url'">Dirección del enlace</label>
+        <div class="link-controls">
+          <input #linkInput [id]="labelId + '-url'" type="text" inputmode="url" autocomplete="off"
+            placeholder="https://ejemplo.com" [value]="linkValue()" [attr.aria-invalid]="linkError()"
+            [attr.aria-describedby]="linkError() ? labelId + '-url-error' : null"
+            (input)="linkValue.set(linkInput.value); linkError.set(false)" (keydown.enter)="applyLink($event)" />
+          <button type="button" class="apply-link" (click)="applyLink()">Aplicar</button>
+          @if (activeFormats().includes('link')) {
+            <button type="button" (click)="removeLink()">Quitar enlace</button>
+          }
+          <button type="button" (click)="cancelLink()">Cancelar</button>
+        </div>
+        @if (linkError()) {
+          <small role="alert" [id]="labelId + '-url-error'">Escribe un enlace válido que empiece con https://, http://, mailto: o tel:.</small>
+        }
+      </div>
+    }
+  }
   <div #mount></div>
 </div>

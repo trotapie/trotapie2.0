@@ -31,7 +31,8 @@
         </div>
       }@else if(field.type==='rich-text'){
         @defer (on immediate) {
-          <tp-rich-text-editor [label]="field.label" [value]="model()[field.key]||''" [disabled]="disabled()||busy()" (changed)="set(field.key,$event)"/>
+          <tp-rich-text-editor [label]="field.label" [value]="model()[field.key]||''" [toolbar]="field.richTextToolbar ?? 'basic'"
+            [disabled]="disabled()||busy()" [hint]="field.hint ?? ''" (changed)="set(field.key,$event)"/>
         } @placeholder {
           <small role="status">Cargando editor…</small>
         }
@@ -45,7 +46,7 @@
         @if(field.textPreview){<button tpButton variant="icon" icon="eye" type="button" [disabled]="busy()" [attr.aria-label]="'Ver traducciones: '+field.label" title="Ver traducciones" (click)="previewRequested.emit(field.key)"></button>}
         </div>
       }
-      @if(field.hint){<small>{{ field.hint }}</small>}
+      @if(field.hint && field.type !== 'rich-text'){<small>{{ field.hint }}</small>}
     </div>
   }}</div>
   <div class="dialog-actions">
