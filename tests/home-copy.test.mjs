@@ -119,3 +119,55 @@ test(`the Edge Function publishes ${section} in one batch, or leaves it unchange
   assert.equal(batches.length,2);
 });
 }
+
+test('the Edge Function translates the regime title and description in one batch', async () => {
+  const source = read('supabase/functions/guardar-textos-cotizacion/index.ts');
+  const code = ts.transpile(source.slice(source.indexOf('const sections')), {target:ts.ScriptTarget.ES2022});
+  let handler, allowed = true, incomplete = false;
+  const batches = [];
+  const user = {
+    auth: {getUser: async () => ({data: {user: {id: 'admin'}}})},
+    rpc: async name => {
+      assert.equal(name, 'es_administrador_actual');
+      return {data: allowed};
+    },
+  };
+  const deno = {serve: fn => handler = fn, env: {get: () => 'mock'}};
+  const translate = async (_url, {body}) => {
+    const payload = JSON.parse(body);
+    batches.push(payload);
+    return Response.json({ok: true, traducciones: Object.fromEntries(COPY_LANGUAGES.map(lang => [
+      lang, {regimen: Object.fromEntries(Object.entries(payload.textos.regimen)
+        .filter(([index]) => !(incomplete && lang === 'de' && index === '2'))
+        .map(([index, text]) => [index, `${lang}: ${text}`]))},
+    ]))});
+  };
+  new Function('Deno','createClient','fetch','COPY_LANGUAGES','QUOTE_COPY','HOME_COPY','DESTINATION_COPY','HOTEL_COPY',code)(
+    deno, (_url, _key, options) => {
+      assert.ok(options, 'translation must not use a database service role');
+      return user;
+    }, translate, COPY_LANGUAGES, QUOTE_COPY, HOME_COPY, DESTINATION_COPY, HOTEL_COPY,
+  );
+
+  const fragments = ['Alojamiento y Desayuno', 'La tarifa incluye el desayuno.', 'Desayuno Americano', 'Desayuno Buffet', 'Desayuno Continental'];
+  const request = (fragmentos = fragments) => handler(new Request('http://localhost', {
+    method: 'POST',
+    headers: {Authorization: 'Bearer mock'},
+    body: JSON.stringify({accion: 'traducir_regimen', fragmentos}),
+  }));
+  const response = await request();
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {traducciones: Object.fromEntries(
+    COPY_LANGUAGES.map(lang => [lang, fragments.map(text => `${lang}: ${text}`)]),
+  )});
+  assert.equal(batches.length, 1);
+  assert.deepEqual(Object.values(batches[0].textos.regimen), fragments);
+  assert.equal((await request([''])).status, 400);
+  allowed = false;
+  assert.equal((await request()).status, 403);
+  assert.equal(batches.length, 1);
+  allowed = true;
+  incomplete = true;
+  assert.equal((await request()).status, 502);
+  assert.equal(batches.length, 2);
+});

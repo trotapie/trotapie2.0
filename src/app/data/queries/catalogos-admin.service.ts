@@ -1,5 +1,6 @@
 // Query contracts reused from Trotapie; all screens are newly implemented.
 import { DOCUMENT, inject, Injectable } from '@angular/core';
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import { SupabaseService } from './supabase.service';
 import { origenReservacionPayload } from './origen-reservacion-payload';
 import { generateImageTypeKey } from '../utils/image-type-key';
@@ -1529,7 +1530,17 @@ export class CatalogosAdminService {
       nombre,
       contenido,
       idiomas.filter(idioma => idioma.id !== ES_ID),
-      original => this.supabase.traducirDesdeEspanol(original),
+      async fragmentos => {
+        const {data, error} = await this.client.functions.invoke<{traducciones: Record<string, string[]>}>(
+          'guardar-textos-cotizacion', {body: {accion: 'traducir_regimen', fragmentos}},
+        );
+        if (error instanceof FunctionsHttpError) {
+          const body = await error.context.json().catch(() => null);
+          if (typeof body?.error === 'string') throw new Error(body.error);
+        }
+        if (error || !data?.traducciones) throw new Error('No pudimos traducir el régimen. Intenta de nuevo.');
+        return data.traducciones;
+      },
     );
 
     const textos = idiomas.map((idioma) => {

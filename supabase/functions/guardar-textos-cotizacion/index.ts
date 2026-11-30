@@ -14,6 +14,50 @@ const cors = {
 const reply = (status: number, body: unknown) =>
   Response.json(body, {status, headers: cors});
 
+function translationScript() {
+  const scriptUrl = Deno.env.get('QUOTE_TRANSLATION_SCRIPT_URL');
+  const secreto = Deno.env.get('QUOTE_TRANSLATION_SCRIPT_SECRET');
+  return scriptUrl && secreto ? {scriptUrl, secreto} : null;
+}
+
+async function translateTexts(textos: CopyBlock, {scriptUrl, secreto}: NonNullable<ReturnType<typeof translationScript>>) {
+  const response = await fetch(scriptUrl, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({secreto, idiomaOrigen: 'es', idiomasDestino: COPY_LANGUAGES, textos}),
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (!response.ok) throw new Error('Translation HTTP error');
+  const body = await response.json();
+  if (!body.ok || !body.traducciones) throw new Error('Translation failed');
+  return body.traducciones as Record<string, CopyBlock>;
+}
+
+async function translateRegime(fragmentos: unknown) {
+  if (!Array.isArray(fragmentos) || !fragmentos.length ||
+      fragmentos.some(fragment => typeof fragment !== 'string' || !fragment.trim())) {
+    return reply(400, {error: 'Los textos del régimen no son válidos.'});
+  }
+
+  const script = translationScript();
+  if (!script) return reply(503, {error: 'El servicio de traducción aún no está configurado.'});
+
+  try {
+    const regimen = Object.fromEntries(fragmentos.map((fragment, index) => [String(index), fragment.trim()]));
+    const translated = await translateTexts({regimen}, script);
+    const traducciones = Object.fromEntries(COPY_LANGUAGES.map(lang => [
+      lang, fragmentos.map((_, index) => {
+        const value = translated[lang]?.regimen?.[String(index)];
+        if (typeof value !== 'string' || !value.trim()) throw new Error('Missing regime translation');
+        return value;
+      }),
+    ]));
+    return reply(200, {traducciones});
+  } catch {
+    return reply(502, {error: 'No pudimos traducir todo el régimen. No se guardó ningún cambio; intenta de nuevo.'});
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
   if (request.method !== 'POST') return reply(405, {error: 'Método no permitido.'});
@@ -37,6 +81,7 @@ Deno.serve(async (request) => {
     const raw = await request.text();
     if (raw.length > 48_000) return reply(413, {error: 'El bloque de textos es demasiado grande.'});
     const body = JSON.parse(raw);
+    if (body?.accion === 'traducir_regimen') return translateRegime(body.fragmentos);
     section = body.seccion === undefined ? 'cotizacion' : body.seccion;
     if (typeof section !== 'string' || !Object.hasOwn(sections, section)) throw new Error('La sección no es válida.');
     defaults = sections[section];
@@ -67,19 +112,9 @@ Deno.serve(async (request) => {
 
     let result: Record<string, unknown> = {};
     if (Object.keys(changed).length) {
-      const scriptUrl = Deno.env.get('QUOTE_TRANSLATION_SCRIPT_URL');
-      const secreto = Deno.env.get('QUOTE_TRANSLATION_SCRIPT_SECRET');
-      if (!scriptUrl || !secreto) return reply(503, {error: 'El servicio de traducción aún no está configurado.'});
-      const response = await fetch(scriptUrl, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({secreto, idiomaOrigen: 'es', idiomasDestino: COPY_LANGUAGES, textos: changed}),
-        signal: AbortSignal.timeout(45_000),
-      });
-      if (!response.ok) throw new Error('Translation HTTP error');
-      const body = await response.json();
-      if (!body.ok || !body.traducciones) throw new Error('Translation failed');
-      result = body.traducciones;
+      const script = translationScript();
+      if (!script) return reply(503, {error: 'El servicio de traducción aún no está configurado.'});
+      result = await translateTexts(changed, script);
     }
     translations = Object.fromEntries(COPY_LANGUAGES.map(lang => [
       lang, mergeCopyTranslations(next, changed, previous.get(lang) ?? {}, cleanCopy(result[lang] ?? {}, defaults)),
