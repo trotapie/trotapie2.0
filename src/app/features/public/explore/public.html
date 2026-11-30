@@ -279,8 +279,14 @@
             }
           </div>
           @if(mode==='hoteles'&&id){
-            <div class="hotel-load-more">
-              <p role="status" aria-live="polite">{{text('Mostrando','Showing')}} {{page().items.length}} {{text('de','of')}} {{page().total}} {{text('hoteles','hotels')}}</p>
+            <div #hotelLoadMore class="hotel-load-more">
+              <p role="status" aria-live="polite">
+                @if (loadingMoreHotels()) {
+                  {{ text('Cargando hoteles…', 'Loading hotels…') }}
+                } @else {
+                  {{text('Mostrando','Showing')}} {{page().items.length}} {{text('de','of')}} {{page().total}} {{text('hoteles','hotels')}}
+                }
+              </p>
               @if(moreHotelsError()){<p class="range-error" role="alert">{{moreHotelsError()}}</p>}
               @if(hasMoreHotels()){
                 <button tpButton type="button" variant="primary" aria-controls="public-catalog-results" [busy]="loadingMoreHotels()" (click)="loadMoreHotels()">{{loadingMoreHotels()?text('Cargando hoteles…','Loading hotels…'):moreHotelsError()?text('Reintentar','Try again'):text('Ver más hoteles','Show more hotels')}}</button>
