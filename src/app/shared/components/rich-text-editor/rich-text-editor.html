@@ -1,0 +1,18 @@
+<span class="editor-label" [id]="labelId">{{ label() }}</span>
+<div class="editor-frame" [class.editor-disabled]="disabled()">
+  <div class="format-controls" role="group" aria-label="Formato de texto">
+    @for (format of formats; track format.name) {
+      <button
+        type="button"
+        [class]="format.name"
+        [attr.aria-label]="format.label"
+        [attr.aria-pressed]="activeFormats().includes(format.name)"
+        [title]="format.label"
+        [disabled]="disabled() || !ready()"
+        (mousedown)="$event.preventDefault()"
+        (click)="toggle(format.name)"
+      >{{ format.glyph }}</button>
+    }
+  </div>
+  <div #mount></div>
+</div>

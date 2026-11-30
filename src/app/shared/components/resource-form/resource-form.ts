@@ -10,7 +10,8 @@ import {CustomSwitchComponent} from '../custom-switch/custom-switch.component';
 import {LocationEditor} from '../location-editor/location-editor';
 import {SvgPathIcon} from '../svg-path-icon/svg-path-icon';
 import {parseSvgPathIcon} from '../../utils/svg-path-icon';
-@Component({selector:'tp-resource-form',imports:[TpMultiselectComponent,LocationEditor,HotelDestinationSelect,ImagePreview,FormsModule,Button,TpInputComponent,TpTextareaComponent,TpSelectSearchComponent,CustomSwitchComponent,SvgPathIcon],templateUrl:'./resource-form.html',styleUrl:'./resource-form.scss'})
+import {RichTextEditor} from '../rich-text-editor/rich-text-editor';
+@Component({selector:'tp-resource-form',imports:[TpMultiselectComponent,LocationEditor,HotelDestinationSelect,ImagePreview,FormsModule,Button,TpInputComponent,TpTextareaComponent,TpSelectSearchComponent,CustomSwitchComponent,SvgPathIcon,RichTextEditor],templateUrl:'./resource-form.html',styleUrl:'./resource-form.scss'})
 export class ResourceForm {preview=signal<{url:string;title:string}|null>(null);submitLabel=input('Guardar cambios');busyLabel=input('Guardando…');fields=input<FieldDefinition[]>([]);value=input<Record<string,any>>({});editing=input(false);busy=input(false);disabled=input(false);saved=output<Record<string,any>>();cancelled=output<void>();model=signal<Record<string,any>>({});constructor(){effect(()=>this.model.set(structuredClone(this.value())));}set(key:string,value:any){this.model.update(m=>({...m,[key]:value}));}
  hasChanges(){return !this.disabled()&&changeSnapshot(this.value())!==changeSnapshot(this.model());}
  visible(field:FieldDefinition){return !field.visibleWhen||String(this.model()[field.visibleWhen.key])===String(field.visibleWhen.value);}

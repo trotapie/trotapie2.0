@@ -11,6 +11,7 @@ import { HOTEL_COPY } from '../../../../../../supabase/functions/_shared/hotel-c
 import type { HotelRegimeDetails } from '../../../../data/utils/hotel-regime-details';
 import { parseSvgPathIcon } from '../../../../shared/utils/svg-path-icon';
 import { SvgPathIcon } from '../../../../shared/components/svg-path-icon/svg-path-icon';
+import { hasRichTextMarkup } from '../../../../shared/utils/rich-text';
 
 type InformationKey = keyof typeof HOTEL_COPY.informacion;
 type HotelSection = {
@@ -40,6 +41,7 @@ export interface HotelInformationData {
   styleUrl: './hotel-information.scss',
 })
 export class HotelInformation {
+  readonly hasRichTextMarkup = hasRichTextMarkup;
   hotel = input.required<HotelInformationData>();
   english = input(false);
   readonly copy = input<Readonly<Record<string,string>>>({});

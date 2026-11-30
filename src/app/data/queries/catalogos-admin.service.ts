@@ -1,5 +1,5 @@
 // Query contracts reused from Trotapie; all screens are newly implemented.
-import { inject, Injectable } from '@angular/core';
+import { DOCUMENT, inject, Injectable } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { origenReservacionPayload } from './origen-reservacion-payload';
 import { generateImageTypeKey } from '../utils/image-type-key';
@@ -8,6 +8,8 @@ import {roomCatalogRecord} from '../utils/room-catalog-record';
 import type {RoomType} from '../../features/quotations/models/room-configuration';
 import type {AmenityGroup} from '../models/amenity-group';
 import {parseSvgPathIcon} from '../../shared/utils/svg-path-icon';
+import { richTextSummary } from '../../shared/utils/rich-text';
+import { translateRegimeDescription } from '../utils/regime-description-translations';
 
 const ES_ID = 1;
 
@@ -45,6 +47,7 @@ export interface IPoliticaTarifaAdmin {
 @Injectable({ providedIn: 'root' })
 export class CatalogosAdminService {
   private readonly supabase = inject(SupabaseService);
+  private readonly document = inject(DOCUMENT);
 
   private get client() {
     return this.supabase.getClient();
@@ -411,10 +414,12 @@ export class CatalogosAdminService {
 
         return (data ?? []).map((item: any) => {
           const traduccionEs = item?.traducciones?.find((x: any) => x.idioma_id === ES_ID);
+          const descripcion = traduccionEs?.descripcion_general ?? '';
           return {
             id: item.id,
             descripcion: traduccionEs?.descripcion ?? item.descripcion ?? `Régimen ${item.id}`,
-            descripcion_general: traduccionEs?.descripcion_general ?? '',
+            descripcion_general: descripcion,
+            descripcion_resumen: richTextSummary(this.document, descripcion),
             icono_svg: item.icono_svg ?? ''
           };
         });
@@ -1513,15 +1518,19 @@ export class CatalogosAdminService {
 
   private async guardarRegimenHotel(id: number | null, payload: Record<string, unknown>) {
     const nombre = String(payload['descripcion'] ?? '').trim();
-    const descripcion = String(payload['descripcion_general'] ?? '').trim();
+    const contenido = String(payload['descripcion_general'] ?? '').trim();
     const icono = String(payload['icono_svg'] ?? '').trim();
     if (!nombre) throw new Error('El nombre del régimen es obligatorio.');
     if (icono && !parseSvgPathIcon(icono)) throw new Error('El SVG no es válido o contiene elementos no admitidos.');
 
-    const [traducciones, idiomas] = await Promise.all([
-      this.supabase.traducirDesdeEspanol({ title: nombre, description: descripcion }),
-      this.supabase.obtenerIdiomasPreviewAdmin()
-    ]);
+    const idiomas = await this.supabase.obtenerIdiomasPreviewAdmin();
+    const {description: descripcion, translations: traducciones} = await translateRegimeDescription(
+      this.document,
+      nombre,
+      contenido,
+      idiomas.filter(idioma => idioma.id !== ES_ID),
+      original => this.supabase.traducirDesdeEspanol(original),
+    );
 
     const textos = idiomas.map((idioma) => {
       const es = idioma.id === ES_ID;
@@ -1535,7 +1544,10 @@ export class CatalogosAdminService {
       p_id: id, p_nombre: nombre, p_icono_svg: icono || null, p_traducciones: textos,
     });
     if (error) throw error;
-    return {id: data, descripcion: nombre, descripcion_general: descripcion, icono_svg: icono};
+    return {
+      id: data, descripcion: nombre, descripcion_general: descripcion, icono_svg: icono,
+      descripcion_resumen: richTextSummary(this.document, descripcion),
+    };
   }
 
   async obtenerTraduccionesRegimenHotel(regimenId: number): Promise<Array<{ codigo: string; nombre: string; descripcion: string }>> {
