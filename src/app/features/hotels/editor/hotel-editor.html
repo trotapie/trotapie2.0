@@ -67,13 +67,13 @@
               <button tpButton type="button" icon="refresh" variant="quiet" (click)="loadAmenityGroups()">Reintentar</button>
             } @else if(!optionsLoading()&&!optionsError()){
               @if(amenityGroupOptions().length){
-                <app-tp-select-search label="Aplicar grupo de amenidades" placeholder="Elige un grupo" [options]="amenityGroupOptions()" [showClear]="false" [disabled]="saving()||!!createdId()" [ngModel]="appliedAmenityGroup()" (selectionChange)="applyAmenityGroup($event)"/>
-                <p class="section-note">Se agregan las amenidades del grupo sin quitar las que ya seleccionaste.</p>
-                <p class="section-note amenity-group-feedback" role="status">{{amenityGroupMessage()}}</p>
+                <app-tp-select-search label="Grupo de amenidades" placeholder="Sin grupo" [options]="amenityGroupOptions()" [disabled]="saving()||!!createdId()" [ngModel]="appliedAmenityGroup()" (selectionChange)="applyAmenityGroup($event)"/>
+                <p class="section-note">Al cambiar de grupo, se reemplazan sus amenidades y se conservan tus selecciones manuales.</p>
               } @else {
                 <p class="section-note">No hay grupos disponibles. Puedes seleccionar las amenidades manualmente.</p>
               }
             }
+            <p class="section-note amenity-group-feedback" role="status">{{amenityGroupMessage()}}</p>
           </div>
           <div class="selection-input-row">
             <app-tp-multiselect label="Amenidades del hotel" placeholder="Seleccionar amenidades" [options]="selectionOptions('activityIds',activities())" [ngModel]="hotel['activityIds']" (ngModelChange)="changeSelection('activityIds',$event)" [disabled]="optionsLoading()||!!optionsError()"/>

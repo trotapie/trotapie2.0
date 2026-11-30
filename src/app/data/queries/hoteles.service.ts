@@ -358,12 +358,10 @@ export class HotelesService {
     return hotelesUI;
   }
 
-  async infoHotel(idHotel: number, lang?: string) {
+  async infoHotel(idHotel: number, lang?: string, includeAmenityAssignment = false) {
     const idiomaId = await this.getIdiomaId(lang);
 
-    const { data, error } = await this.client
-      .from('hoteles')
-      .select(`
+    const columns = `
     id,
     ubicacion,
     horarios,
@@ -426,9 +424,12 @@ export class HotelesService {
         id
       )
     )
-  `)
-      .eq('id', idHotel)
-      .maybeSingle();
+  `;
+    const hotels = this.client.from('hoteles');
+    const request = includeAmenityAssignment
+      ? hotels.select(`asignacion_grupo_amenidades, ${columns}`)
+      : hotels.select(columns);
+    const { data, error } = await request.eq('id', idHotel).maybeSingle();
 
 
     if (error) throw error;
