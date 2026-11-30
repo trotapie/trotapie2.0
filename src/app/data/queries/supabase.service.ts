@@ -12,6 +12,7 @@ import { construirNombreClienteVisible } from '../utils/cliente-nombre.util';
 import { queryHomeImagesDrive } from '../utils/home-images-drive';
 import { deleteHomeImage } from '../utils/delete-home-image';
 import type { HotelHorarios, HotelPlanTodoIncluido } from '../models/hotel-estancia.interface';
+import type { HotelAmenityGroupAssignment } from '../models/amenity-group';
 
 const ES_ID = 1;
 const CODIGOS_IDIOMA_PREVIEW = ['es', 'en', 'pt', 'de', 'fr'] as const;
@@ -4830,6 +4831,7 @@ export class SupabaseService {
     regimen_id: number | null;
     regimen_ids: number[];
     actividad_ids: number[];
+    asignacion_grupo_amenidades?: HotelAmenityGroupAssignment | null;
     room_type_ids?: number[];
     horarios?: HotelHorarios | null;
     imagenes: Array<{
@@ -4862,6 +4864,7 @@ export class SupabaseService {
     regimen_id: number | null;
     regimen_ids: number[];
     actividad_ids: number[];
+    asignacion_grupo_amenidades?: HotelAmenityGroupAssignment | null;
     room_type_ids?: number[];
     horarios?: HotelHorarios | null;
     imagenes: Array<{
@@ -4899,6 +4902,7 @@ export class SupabaseService {
       regimen_id: number | null;
       regimen_ids: number[];
       actividad_ids: number[];
+      asignacion_grupo_amenidades?: HotelAmenityGroupAssignment | null;
       room_type_ids?: number[];
       horarios?: HotelHorarios | null;
       imagenes: Array<{
@@ -4988,6 +4992,7 @@ export class SupabaseService {
       regimen_id: regimenId,
       regimen_ids: regimenesIds,
       actividad_ids: actividadesIds,
+      asignacion_grupo_amenidades: payload.asignacion_grupo_amenidades,
       room_type_ids: roomTypeIds,
       catalogo_destino_id: payload.catalogo_destino_id ?? null,
       horarios: payload.horarios ?? null,

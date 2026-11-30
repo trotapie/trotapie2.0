@@ -1,3 +1,5 @@
+import type {HotelAmenityGroupAssignment} from '../../../data/models/amenity-group';
+
 type HotelData = Record<string, any>;
 
 export const HOTEL_TIME_FIELDS = [
@@ -10,6 +12,12 @@ export const HOTEL_TIME_FIELDS = [
 
 export function hotelIds(values:unknown):number[] {
   return [...new Set((Array.isArray(values)?values:[]).map(Number).filter(id=>Number.isSafeInteger(id)&&id>0))];
+}
+
+export function hotelAmenityGroupAssignment(value:Partial<HotelAmenityGroupAssignment>|null|undefined,activityIds:readonly number[]):HotelAmenityGroupAssignment|null {
+  const [groupId]=hotelIds([value?.grupo_id]);
+  if(!groupId)return null;
+  return {grupo_id:groupId,actividad_ids:hotelIds(value?.actividad_ids).filter(id=>activityIds.includes(id))};
 }
 
 export function hotelContentValue(model:HotelData|null,languageId:number,key:'nombre_hotel'|'descripcion'|'plan_todo_incluido'):string {
@@ -29,11 +37,13 @@ export function setHotelContentValue(model:HotelData,languageId:number,key:'nomb
 
 export function hotelEditorDraft(detail:HotelData):HotelData {
   const spanish=detail['traducciones']?.find((item:HotelData)=>Number(item['idioma_id'])===1);
+  const activityIds=hotelIds(detail['actividad_ids']??detail['actividades']?.map((item:HotelData)=>item['id']));
   return {...detail,
     horarios:{...(Object.hasOwn(detail,'horarios_configurados')?detail['horarios_configurados']:detail['horarios'])},
     traducciones:structuredClone(detail['traducciones']||[]),
     planDescripcion:spanish?.['plan_todo_incluido']?.descripcion||'',
-    activityIds:hotelIds(detail['actividad_ids']??detail['actividades']?.map((item:HotelData)=>item['id'])),
+    activityIds,
+    asignacion_grupo_amenidades:hotelAmenityGroupAssignment(detail['asignacion_grupo_amenidades'],activityIds),
     regimeIds:hotelIds([...(detail['regimen_ids']??detail['regimenes']?.map((item:HotelData)=>item['id'])??[]),detail['regimen_id']]),
     // Keep historical hotel links when saving; new quotes use the general catalog.
     roomTypeIds:hotelIds(detail['tipos_habitacion_ids']),
@@ -69,9 +79,11 @@ export function hotelDetailPayload(model:HotelData){
   translations.push({idioma_id:1,nombre_hotel:text(model['nombre_hotel']),descripcion:text(model['descripcion'])||null,
     plan_todo_incluido:Object.hasOwn(model,'planDescripcion')?plan(model['planDescripcion']):spanish?.['plan_todo_incluido']||null});
   const schedules=Object.fromEntries(HOTEL_TIME_FIELDS.map(field=>[field.key,model['horarios']?.[field.key]]).filter(([,value])=>!!value));
+  const activityIds=hotelIds(model['activityIds']);
   return {nombre_hotel:text(model['nombre_hotel']),descripcion:text(model['descripcion'])||null,
     orden:number(model['orden']),estrellas:number(model['estrellas']),fondo:text(model['fondo'])||null,ubicacion:text(model['ubicacion'])||null,
     destino_id:number(model['destino_id']),catalogo_destino_id:number(model['catalogo_destino_id']),descuento_id:number(model['descuento_id']),
-    regimen_id:number(model['regimen_id']),regimen_ids:hotelIds(model['regimeIds']??[model['regimen_id']]),actividad_ids:hotelIds(model['activityIds']),room_type_ids:hotelIds(model['roomTypeIds']),
+    regimen_id:number(model['regimen_id']),regimen_ids:hotelIds(model['regimeIds']??[model['regimen_id']]),actividad_ids:activityIds,room_type_ids:hotelIds(model['roomTypeIds']),
+    asignacion_grupo_amenidades:hotelAmenityGroupAssignment(model['asignacion_grupo_amenidades'],activityIds),
     horarios:Object.keys(schedules).length?schedules:null,imagenes:[...images,...removed] as any,traducciones:translations};
 }

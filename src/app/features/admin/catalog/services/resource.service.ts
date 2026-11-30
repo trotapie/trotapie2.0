@@ -20,7 +20,7 @@ export class ResourceService {
   }
  async detail(kind:string,record:TravelRecord):Promise<Row>{
  if(kind==='destinos')return await this.data.destinations.obtenerCatalogoDestinoAdmin(Number(record.id))||record.raw;
- if(kind==='hoteles'){const d:any=await this.data.hotels.infoHotel(Number(record.id),'es');if(!d)throw new Error('No encontramos este hotel.');return hotelEditorDraft({...d,catalogo_destino_id:d.catalogo_destino_id||record.raw['catalogo_destino_id_resuelto']});}
+  if(kind==='hoteles'){const d:any=await this.data.hotels.infoHotel(Number(record.id),'es',true);if(!d)throw new Error('No encontramos este hotel.');return hotelEditorDraft({...d,catalogo_destino_id:d.catalogo_destino_id||record.raw['catalogo_destino_id_resuelto']});}
  if(kind==='circuitos')return await this.data.circuits.infoCircuito(Number(record.id),'es')||record.raw;
  return{...record.raw};}
   async save(def:ResourceDefinition,v:Row,id:string|null,catalog='idiomas'){

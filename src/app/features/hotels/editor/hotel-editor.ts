@@ -21,9 +21,9 @@ import {driveImageThumbnailUrl} from '../../../data/utils/drive-image-url';
 import {classifyHotelPhoto,classifyHotelPhotos,groupHotelPhotos} from '../models/hotel-photo-classification';
 import type {TpSelectSearchOption} from '../../../shared/components/tp-select-search/tp-select-search.component';
 import {TpMultiselectComponent} from '../../../shared/components/tp-multiselect/tp-multiselect.component';
-import {HOTEL_TIME_FIELDS,hotelIds,hotelDraftValidation,hotelContentValue,setHotelContentValue,newHotelEditorDraft} from '../models/hotel-editor-model';
+import {HOTEL_TIME_FIELDS,hotelIds,hotelDraftValidation,hotelContentValue,setHotelContentValue,newHotelEditorDraft,hotelAmenityGroupAssignment} from '../models/hotel-editor-model';
 import {LanguageMenu} from '../../../shared/components/language-menu/language-menu';
-import {mergeAmenityGroup,type AmenityGroup} from '../../../data/models/amenity-group';
+import {replaceAmenityGroup,type AmenityGroup,type HotelAmenityGroupAssignment} from '../../../data/models/amenity-group';
 
 @Component({
   selector:'tp-hotel-editor',
@@ -55,13 +55,23 @@ export class HotelEditor implements OnInit {
   private readonly amenityGroups=signal<AmenityGroup[]>([]);
   readonly amenityGroupsLoading=signal(false);
   readonly amenityGroupsError=signal('');
-  readonly appliedAmenityGroup=signal<number|null>(null);
+  private readonly amenityGroupAssignment=computed<HotelAmenityGroupAssignment|null>(()=>this.model()?.['asignacion_grupo_amenidades']??null);
+  readonly appliedAmenityGroup=computed(()=>this.amenityGroupAssignment()?.grupo_id??null);
   readonly amenityGroupMessage=signal('');
   private readonly availableAmenityIds=computed(()=>new Set(this.activities().filter(option=>option.active!==false).map(option=>Number(option.value))));
-  readonly amenityGroupOptions=computed(()=>this.amenityGroups().flatMap(group=>{
-    const count=group.actividad_ids.filter(id=>this.availableAmenityIds().has(id)).length;
-    return count?[{value:group.id,label:`${group.nombre} · ${count} ${count===1?'amenidad':'amenidades'}`}]:[];
-  }));
+  readonly amenityGroupOptions=computed(()=>{
+    const available=this.availableAmenityIds();
+    const options:TpSelectSearchOption[]=this.amenityGroups().flatMap(group=>{
+      const count=group.actividad_ids.filter(id=>available.has(id)).length;
+      return count?[{value:group.id,label:`${group.nombre} · ${count} ${count===1?'amenidad':'amenidades'}`}]:[];
+    });
+    const applied=this.appliedAmenityGroup();
+    if(applied!==null&&!options.some(option=>option.value===applied)){
+      const name=this.amenityGroups().find(group=>group.id===applied)?.nombre??`Grupo #${applied}`;
+      options.unshift({value:applied,label:`${name} (no disponible)`,disabled:true});
+    }
+    return options;
+  });
   readonly discounts=signal<TpSelectSearchOption[]>([]);
   readonly languages=signal<Array<{id:number;codigo:string;nombre:string}>>([]);
   readonly contentLanguage=signal('es');
@@ -126,7 +136,7 @@ export class HotelEditor implements OnInit {
       const destination=this.route.snapshot.queryParamMap.get('destino');
       const model=this.id===null?newHotelEditorDraft(destination):
         await this.resources.detail('hoteles',{id:this.id,title:'',subtitle:'',image:'',status:'',raw:{catalogo_destino_id_resuelto:Number(destination)||undefined}});
-      this.model.set(model);this.changes.capture(model);this.selectedPhotos.set(new Set());this.bulkPhotoType=null;
+      this.model.set(model);this.changes.capture(model);this.amenityGroupMessage.set('');this.selectedPhotos.set(new Set());this.bulkPhotoType=null;
     }catch(error){this.error.set(error instanceof Error?error.message:'No pudimos cargar el hotel.');}
     finally{this.loading.set(false);}
   }
@@ -164,16 +174,14 @@ export class HotelEditor implements OnInit {
 
   applyAmenityGroup(value:string|number|null){
     const model=this.model();
-    if(!model||this.createdId()||this.saving()||this.optionsLoading()||this.optionsError()||this.amenityGroupsLoading()||this.amenityGroupsError())return;
-    const group=this.amenityGroups().find(item=>item.id===Number(value));
-    if(!group)return;
-    const current=hotelIds(model['activityIds']);
-    const next=mergeAmenityGroup(current,group.actividad_ids,this.availableAmenityIds());
-    const added=next.length-current.length;
-    if(added)this.changeSelection('activityIds',next);
-    this.appliedAmenityGroup.set(group.id);
-    this.amenityGroupMessage.set(added===0?`Las amenidades de ${group.nombre} ya estaban seleccionadas.`:
-      `${group.nombre}: ${added===1?'se agregó 1 amenidad':`se agregaron ${added} amenidades`}.`);
+    if(!model||this.createdId()||this.saving())return;
+    const groupId=value===null?null:Number(value);
+    if(groupId===this.appliedAmenityGroup())return;
+    const group=this.amenityGroups().find(item=>item.id===groupId)??null;
+    if(groupId!==null&&(!group||!this.amenityGroupOptions().some(option=>option.value===groupId&&!option.disabled)))return;
+    const next=replaceAmenityGroup(hotelIds(model['activityIds']),this.amenityGroupAssignment(),group,this.availableAmenityIds());
+    this.model.set({...model,activityIds:next.activityIds,asignacion_grupo_amenidades:next.assignment});
+    this.amenityGroupMessage.set(group?`Grupo aplicado: ${group.nombre}.`:'Grupo quitado. Se conservaron las selecciones manuales.');
   }
 
   selectionOptions(key:'regimeIds'|'activityIds',options:TpSelectSearchOption[]):TpSelectSearchOption[]{
@@ -184,8 +192,16 @@ export class HotelEditor implements OnInit {
   primaryRegimeOptions(){return [{value:'',label:'Sin régimen principal'},...this.selectionOptions('regimeIds',this.regimes()).filter(option=>hotelIds(this.model()?.['regimeIds']).includes(Number(option.value)))];}
   changeSelection(key:'regimeIds'|'activityIds',values:unknown){
     const ids=hotelIds(values);
-    if(key==='activityIds')this.amenityGroupMessage.set('');
-    this.model.update(model=>{const next={...model!,[key]:ids};if(key==='regimeIds'&&!ids.includes(Number(next['regimen_id'])))next['regimen_id']=ids.length===1?ids[0]:null;return next;});
+    if(key==='activityIds'){
+      this.amenityGroupMessage.set('');
+      const assignment=hotelAmenityGroupAssignment(this.amenityGroupAssignment(),ids);
+      this.model.update(model=>({...model!,activityIds:ids,asignacion_grupo_amenidades:assignment}));
+      return;
+    }
+    this.model.update(model=>{
+      const primary=model?.['regimen_id'];
+      return {...model!,regimeIds:ids,regimen_id:ids.includes(Number(primary))?primary:ids.length===1?ids[0]:null};
+    });
   }
   async translate(){
     const model=this.model();if(!model||this.translating()||this.saving())return;
