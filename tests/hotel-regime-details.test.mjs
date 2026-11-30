@@ -34,9 +34,10 @@ test('hotels without a primary still show their assigned regimes, even without d
   assert.deepEqual(hotelRegimeDetails(null,[],1),[]);
 });
 
-test('regime catalog offers SVG preview and truncates the general description column',()=>{
+test('regime catalog offers SVG preview, rich text editing and a truncated plain-text summary',()=>{
   const catalog=catalogDefinition('regimen_hotel');
   assert.deepEqual(catalog.fields.map(field=>field.key),['descripcion','icono_svg','descripcion_general']);
   assert.equal(catalog.fields.find(field=>field.key==='icono_svg').svgPreview,true);
-  assert.deepEqual(catalog.columns,[{key:'descripcion_general',label:'Descripción general',truncate:true}]);
+  assert.equal(catalog.fields.find(field=>field.key==='descripcion_general').type,'rich-text');
+  assert.deepEqual(catalog.columns,[{key:'descripcion_resumen',label:'Descripción general',truncate:true}]);
 });

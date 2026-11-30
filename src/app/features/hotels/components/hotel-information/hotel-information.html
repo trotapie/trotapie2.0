@@ -35,7 +35,13 @@
       }
       @default {
         <h3>{{ tab.label }}</h3>
-        @if (tab.description) { <p class="description">{{ tab.description }}</p> }
+        @if (tab.description) {
+          @if (hasRichTextMarkup(tab.description)) {
+            <div class="description tp-rich-text" [innerHTML]="tab.description"></div>
+          } @else {
+            <p class="description">{{ tab.description }}</p>
+          }
+        }
         @if (tab.hotelPlan && tab.hotelPlan !== tab.description) {
           @if (tab.description) { <h4>{{ text('Detalles de este hotel', 'Details for this hotel') }}</h4> }
           <p class="description">{{ tab.hotelPlan }}</p>

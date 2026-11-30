@@ -1,6 +1,6 @@
 <form #form="ngForm" (ngSubmit)="form.valid&&!busy()&&!disabled()&&!invalidSvg()&&saved.emit(model())">
   <div class="form-grid">@for(field of fields();track field.key){@if(visible(field)&&(!field.only||field.only==='edit'&&editing()||field.only==='create'&&!editing())){
-    <div [class.form-full]="field.type==='textarea'||field.key==='ubicacion'">
+    <div [class.form-full]="field.type==='textarea'||field.type==='rich-text'||field.key==='ubicacion'">
       @if(field.key==='ubicacion'){
         <tp-location-editor [value]="model()[field.key]" [name]="model()['nombre_hotel']||model()['nombre']||field.label" [disabled]="disabled()||busy()" (changed)="set(field.key,$event)"/>
         <input type="hidden" [name]="field.key" [ngModel]="model()[field.key]" [required]="!!field.required" [disabled]="disabled()||busy()"/>
@@ -29,6 +29,13 @@
             </div>
           }
         </div>
+      }@else if(field.type==='rich-text'){
+        @defer (on immediate) {
+          <tp-rich-text-editor [label]="field.label" [value]="model()[field.key]||''" [disabled]="disabled()||busy()" (changed)="set(field.key,$event)"/>
+        } @placeholder {
+          <small role="status">Cargando editor…</small>
+        }
+        <input type="hidden" [name]="field.key" [ngModel]="model()[field.key]" [required]="!!field.required" [disabled]="disabled()||busy()"/>
       }@else if(field.type==='textarea'){
         <app-tp-textarea [label]="field.label" [name]="field.key" [ngModel]="model()[field.key]" [required]="!!field.required" [disabled]="disabled()||busy()" (ngModelChange)="set(field.key,$event)" />
       }@else{

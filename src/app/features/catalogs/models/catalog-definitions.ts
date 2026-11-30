@@ -22,7 +22,7 @@ catalogFields['origen_reservacion']=reservationOriginFields;
 catalogFields['regimen_hotel']=[
   {key:'descripcion',label:'Nombre del régimen',required:true},
   {key:'icono_svg',label:'Icono SVG',svgPreview:true},
-  {key:'descripcion_general',label:'Descripción general',type:'textarea',hint:'Se traduce al guardar y se muestra en todos los hoteles que tengan este régimen.'},
+  {key:'descripcion_general',label:'Descripción general',type:'rich-text',hint:'Escribe en español. El texto se traduce al guardar y se muestra en todos los hoteles que tengan este régimen.'},
 ];
 catalogFields['tipo_imagen']=[{key:'descripcion',label:'Nombre',required:true}];
 export function catalogKey(key:string){return catalogAliases[key]||key;}
@@ -43,7 +43,7 @@ catalogFields['grupos_amenidades']=[
 ];
 catalogOverviewKeys.push('grupos_amenidades');
 const catalogColumns:Record<string,ResourceDefinition['columns']>={
-  regimen_hotel:[{key:'descripcion_general',label:'Descripción general',truncate:true}],
+  regimen_hotel:[{key:'descripcion_resumen',label:'Descripción general',truncate:true}],
   grupos_amenidades:[{key:'amenity_count',label:'Amenidades'}],
   tipos_habitacion:[{key:'camas_configuradas',label:'Camas configuradas',detailsKey:'camas_detalle'}],
 };
