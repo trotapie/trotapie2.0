@@ -10,7 +10,7 @@ import {COPY_LIMIT, QUOTE_COPY, validCopyText, type CopyBlock} from '../../../..
   templateUrl:'./quote-copy-preview.html',
   styleUrls:[
     '../../quotations/quote-editor/quote-editor.scss',
-    '../../quotations/components/room-picker/room-picker.scss',
+    '../../quotations/components/traveler-picker/traveler-picker.scss',
     './quote-copy-preview.scss',
   ],
 })
@@ -19,6 +19,7 @@ export class QuoteCopyPreview {
   readonly busy = input(false);
   readonly textChanged = output<{group:string;key:string;value:string}>();
   readonly screen = signal(0);
+  readonly roomsExpanded = signal(false);
   readonly editing = signal<{slot:HTMLElement;group:string;key:string;previous:string;value:string}|null>(null);
   readonly limit = COPY_LIMIT;
   readonly valid = validCopyText;

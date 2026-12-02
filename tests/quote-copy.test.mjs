@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
-import {cleanCopy,changedCopy,mergeCopyTranslations,copyOverride,COPY_GROUPS} from '../supabase/functions/_shared/quote-copy.ts';
+import {cleanCopy,changedCopy,mergeCopyTranslations,copyOverride,COPY_GROUPS,QUOTE_COPY} from '../supabase/functions/_shared/quote-copy.ts';
 import {QueryCache} from '../src/app/core/utils/query-cache.ts';
 
 test('quote copy uses stable, distinct keys and rejects variables and unknown fields',()=>{
@@ -14,6 +14,29 @@ test('quote copy uses stable, distinct keys and rejects variables and unknown fi
   assert.throws(()=>cleanCopy({__proto__:null,constructor:{name:'x'}}));
   assert.equal(copyOverride(cleanCopy({habitaciones:{titulo:' Suite '}}),'Habitación'),'Suite');
   assert.equal(copyOverride({},'Habitación'),undefined);
+});
+
+test('saved traveler labels retain room numbers and guest counts',()=>{
+  const source=readFileSync(new URL('../src/app/features/quotations/components/traveler-picker/traveler-picker.ts',import.meta.url),'utf8');
+  const methods=source.slice(source.indexOf('  text(label:'),source.indexOf('  canChangeParty('));
+  const code=ts.transpile(`class Picker {${methods}}`,{target:ts.ScriptTarget.ES2022});
+  const Picker=new Function('copyOverride','QUOTE_COPY',`${code};return Picker;`)(copyOverride,QUOTE_COPY);
+  const picker=new Picker();
+  let texts={};
+  picker.copy=()=>texts;
+  picker.language={language:()=> 'es',formatText:(label,params)=>label.replace(/\{(\w+)\}/g,(_,key)=>params[key])};
+  assert.equal(picker.adultCount(2),'2 adultos');
+  assert.equal(picker.numbered('titulo','Habitación {number}',3),'Habitación 3');
+  texts=cleanCopy({habitaciones:{
+    encabezado:'Tu estancia', seccion:'Datos de los viajeros', requiereTipos:'Elige una categoría',
+    titulo:'Suite', adulto:'viajero', adultosConteo:'viajeros',
+  }});
+  assert.equal(picker.text('Habitaciones y viajeros'),'Tu estancia');
+  assert.equal(picker.text(picker.labels.seccion),'Datos de los viajeros');
+  assert.equal(picker.text('Selecciona el tipo de cada habitación para continuar.'),'Elige una categoría');
+  assert.equal(picker.numbered('titulo','Habitación {number}',3),'Suite 3');
+  assert.equal(picker.adultCount(1),'1 viajero');
+  assert.equal(picker.adultCount(2),'2 viajeros');
 });
 
 test('publishing merges only changed translations and drops restored defaults',()=>{

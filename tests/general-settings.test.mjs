@@ -21,17 +21,18 @@ function editor({allowed=true,loadError=false,saveError=false,hotelLoadError=fal
   const hotels={load:async()=>{if(hotelLoadError)throw new Error('Horarios no disponibles');return {check_in_desde:'15:00',check_out:'12:00'};},save:async value=>{hotelWrites.push(value);if(hotelSaveError)throw new Error('Error al guardar horarios');return normalizarHorarios(value)||{};}};
   const textWrites=[];
   const textSections=[];
+  const errorToasts=[];
   const texts={loadOriginal:async section=>({version:{inicio:5,cotizacion:1,destino:9,hotel:3}[section],textos:published[section]??{}}),save:async (value,section)=>{
     textWrites.push(value);
     textSections.push(section);
     if(textSaveError)throw new Error('No se pudo traducir');
     return {...value,version:value.version+1};
   }};
-  const dependencies=[settings,{hasPermission:()=>allowed},{success:()=>{}},hotels,texts];
+  const dependencies=[settings,{hasPermission:()=>allowed},{success:()=>{},error:message=>errorToasts.push(message)},hotels,texts];
   const code=classCode('src/app/features/configuration/general-settings/general-settings.ts','GeneralSettings');
   const groups={cotizacion:COPY_GROUPS,inicio:copyGroups(HOME_COPY),destino:copyGroups(DESTINATION_COPY),hotel:copyGroups(HOTEL_COPY)};
   const Editor=new Function('inject','signal','computed','protectUnsavedChanges','QuoteSettingsService','AuthService','TpToastService','HotelSettingsService','HOTEL_TIME_FIELDS','QuoteCopyService','TEXT_GROUPS','TEXT_SECTIONS','emptyDraft','validCopyText','hotelInheritsDestinationCopy',`${code};return GeneralSettings;`)(()=>dependencies.shift(),signal,fn=>fn,(dirty,busy)=>({sync(){},confirm:()=>!busy()&&!dirty()}),null,null,null,null,HOTEL_TIME_FIELDS,null,groups,Object.keys(groups),()=>({saved:null,textos:{},error:''}),validCopyText,hotelInheritsDestinationCopy);
-  return {page:new Editor(),writes,hotelWrites,textWrites,textSections};
+  return {page:new Editor(),writes,hotelWrites,textWrites,textSections,errorToasts};
 }
 
 test('quote copy saves a single nested block of overrides and leaves other settings alone',async()=>{
@@ -46,12 +47,13 @@ test('quote copy saves a single nested block of overrides and leaves other setti
   assert.deepEqual(writes,[]);
 });
 
-test('quote copy rejects variables and keeps valid edits when translation fails',async()=>{
-  const {page,textWrites}=editor({textSaveError:true});await page.load();page.tab.set('texts');
+test('quote copy rejects variables and shows a toast without discarding valid edits when translation fails',async()=>{
+  const {page,textWrites,errorToasts}=editor({textSaveError:true});await page.load();page.tab.set('texts');
   page.setText('habitaciones','titulo','Habitación {numero}');await page.save();
   assert.equal(textWrites.length,0);
   page.setText('habitaciones','titulo','Estancia');await page.save();
-  assert.equal(page.textError(),'No se pudo traducir');
+  assert.deepEqual(errorToasts,['No se pudo traducir']);
+  assert.equal(page.textError(),'');
   assert.equal(page.textValue('habitaciones','titulo','Habitación'),'Estancia');
   assert.equal(page.canDeactivate(),false);
 });

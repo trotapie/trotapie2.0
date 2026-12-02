@@ -3,7 +3,8 @@
 .copy-slot{max-width:100%;min-width:0}
 .copy-trigger[hidden]{display:none}
 .copy-target{border:0;background:none;padding:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:inherit;line-height:inherit;max-width:100%;overflow-wrap:anywhere;cursor:pointer}
-.copy-target{text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,currentColor 48%,transparent);text-underline-offset:.2em}
+.copy-target,.copy-button-label{text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,currentColor 48%,transparent);text-underline-offset:.2em}
+.copy-trigger:is(:hover,:focus-visible) .copy-button-label{text-decoration-color:currentColor}
 .copy-target:hover,.extra-copy summary:hover{color:var(--brand)}
 .step-copy{flex:1;min-width:0;max-width:100%;display:flex;align-items:center;gap:8px}
 .step-label{min-width:0;flex:1}
@@ -18,7 +19,9 @@
 .copy-input[aria-invalid=true]{outline:2px solid var(--danger)}
 .step-copy .copy-input{width:100%}
 .page-heading>div{min-width:0}
-.rooms>.copy-slot>.btn,.hotel-choices>.copy-slot>.btn{width:100%}
+.custom-actions>.copy-slot>.btn,.hotel-choices>.copy-slot>.btn{width:100%}
+.sample-custom-toggle,.sample-custom-toggle:hover{cursor:default;background:var(--surface);border-color:var(--line)}
+.traveler-picker .counter{flex:none}
 .copy-slot>.btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .sample-field{display:grid;gap:6px;font-size:12px;min-width:0;color:var(--muted)}
 .sample-control{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--muted-surface);color:var(--ink);font-size:14px}

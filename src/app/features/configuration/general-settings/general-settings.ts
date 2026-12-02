@@ -4,7 +4,7 @@ import {AuthService} from '../../../core/services/auth.service';
 import {protectUnsavedChanges} from '../../../core/guards/unsaved-changes.guard';
 import {QuoteSettingsService} from '../../quotations/services/quote-settings.service';
 import {QuoteRoomLimits} from '../../quotations/models/room';
-import {PageHeader} from '../../../shared/components/page-header/page-header';
+import {UiTextPipe} from '../../../shared/pipes/ui-text.pipe';
 import {Button} from '../../../shared/components/button/button';
 import {Field} from '../../../shared/components/field/field';
 import {State} from '../../../shared/components/state/state';
@@ -29,7 +29,7 @@ const emptyDraft = (): TextDraft => ({saved: null, textos: {}, error: ''});
 
 @Component({
   selector:'tp-general-settings',
-  imports:[FormsModule, RouterLink, PageHeader, Button, Field, State, QuoteCopyPreview, PublicPage, InlineCopy],
+  imports:[FormsModule, RouterLink, UiTextPipe, Button, Field, State, QuoteCopyPreview, PublicPage, InlineCopy],
   templateUrl:'./general-settings.html',
   styleUrl:'./general-settings.scss',
 })
@@ -159,7 +159,7 @@ export class GeneralSettings implements OnInit {
       this.toast.success('Configuración de '+(this.tab()==='hotels'?'hoteles':'cotizaciones')+' guardada.');
     }catch(error){
       const message=error instanceof Error?error.message:'No pudimos guardar la configuración general.';
-      if(this.tab()==='texts')this.updateTextDraft(section,{error:message});
+      if(this.tab()==='texts')this.toast.error(message);
       else (this.tab()==='hotels'?this.hotelError:this.error).set(message);
     }
     finally{this.saving.set(false);this.pending.sync();}

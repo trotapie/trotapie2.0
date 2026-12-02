@@ -35,7 +35,7 @@
  @if(preview){<div class="preview-notice">{{text('Vista previa del flujo. Inicia sesión para registrar una propuesta.')}}</div>}
  <ol class="quote-stepper" [attr.aria-label]="text('Pasos de la cotización')">@for(label of ['Cliente y viaje','Destino y hoteles','Revisar propuesta'];track $index;let i=$index){<li [class.is-current]="step()===i" [class.is-complete]="step()>i" [attr.aria-current]="step()===i?'step':null"><span>{{i+1}}</span>{{text(label)}}</li>}</ol>
  @if(error()){<div class="error-banner" role="alert">{{text(error())}}</div>}
- <form #form="ngForm" (ngSubmit)="form.valid&&save()" class="quote-workflow" [attr.inert]="busy() ? '' : null">
+ <form #form="ngForm" (ngSubmit)="step()===2&&form.valid&&save()" class="quote-workflow" [attr.inert]="busy() ? '' : null">
  <section class="panel quote-main">
   @if(step()===0){
     <div class="panel-heading"><div><h2>{{text('Las personas detrás del viaje')}}</h2><p>{{text('Los datos del cliente y su estancia.')}}</p></div><tp-icon name="people"/></div>
@@ -54,7 +54,12 @@
         }
       </div>
     </div>
-     @if(limitsReady()){<div class="room-section"><h2>{{text('¿Quiénes viajan?')}}</h2><p>{{text('Indica la distribución y la edad de cada menor al viajar.')}}</p><tp-room-picker [rooms]="rooms()" [roomTypes]="roomTypes()" [maxRooms]="roomLimits().maxRooms" [maxPeoplePerRoom]="roomLimits().maxPeoplePerRoom" [showConfigurationHints]="!publicRequest" [copy]="copy()" (roomsChange)="rooms.set($event)"/></div>}
+    @if(limitsReady()){
+      @let hotel = selectedHotels().length === 1 ? selectedHotels()[0] : undefined;
+      <tp-traveler-picker class="room-section" [(party)]="party" [limits]="roomLimits()" [copy]="copy()"
+        [hotelName]="hotel?.title ?? ''" [destinationName]="hotel?.subtitle ?? ''"
+         [roomTypes]="roomTypes()" />
+    }
   }
  @if(step()===1){<div class="panel-heading"><div><h2>{{text(multiple?'Opciones para comparar':'Encuentra la estancia ideal')}}</h2><p>{{text(multiple?'Selecciona dos o más hoteles para ofrecer alternativas.':'Elige un destino, hotel y régimen.')}}</p></div><tp-icon name="hotel"/></div>
  @if(!publicRequest){<app-tp-select-search [label]="text('Destino')" name="destinationId" [options]="destinationOptions()" [(ngModel)]="destinationId" (ngModelChange)="loadHotels()" [placeholder]="text('Seleccionar destino')" [searchPlaceholder]="text('Buscar destino')" [emptyMessage]="text('No encontramos destinos con ese nombre.')" [showClear]="false" [required]="true" [disabled]="busy() || loadingHotels()"/>}
@@ -72,7 +77,7 @@
       @for(hotel of selectedHotels();track hotel.id){<strong>{{hotel.title}}</strong>}
     </section>
   }
-  @let guests = rooms().reduce(totalGuests,0);
+  @let guests = party().adults + party().childAges.length;
   @let hotelsSelected = selectedHotels().length;
   <div><tp-icon name="calendar"/><span>{{countText(nightCount(),'noche','noches',nightCount()===1?'{count} noche':'{count} noches')}}</span></div><div><tp-icon name="people"/><span>{{countText(guests,'persona','personas',guests===1?'{count} persona':'{count} personas')}}</span></div><div><tp-icon name="hotel"/><span>{{countText(hotelsSelected,'hotel','hoteles',hotelsSelected===1?'{count} hotel seleccionado':'{count} hoteles seleccionados')}}</span></div><p>{{text('Las cotizaciones son propuestas. Los precios se confirman con tu asesor.')}}</p></aside>
  </form>
