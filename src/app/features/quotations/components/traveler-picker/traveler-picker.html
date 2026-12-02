@@ -1,0 +1,121 @@
+<section class="traveler-picker" aria-labelledby="traveler-picker-title">
+  <header class="picker-header">
+    <h2 id="traveler-picker-title"><tp-icon name="hotel" aria-hidden="true" />{{ text('Habitaciones y viajeros') }}</h2>
+    @if (hotelName()) {
+      <p>{{ hotelName() }}@if (destinationName()) { · {{ destinationName() }} }</p>
+    }
+  </header>
+
+  <div class="picker-block">
+    <h3>{{ text('¿Quiénes viajarán?') }}</h3>
+    <div class="traveler-count">
+      <div><strong>{{ text('Adultos') }}</strong><small>{{ text('18 años o más') }}</small></div>
+      <div class="counter" role="group" [attr.aria-label]="text('Adultos')">
+        <button type="button" [attr.aria-label]="text('Quitar un adulto')" [disabled]="!canChangeParty('adults', -1)" (click)="changeParty('adults', -1)"><tp-icon name="minus" aria-hidden="true" /></button>
+        <output>{{ number(party().adults) }}</output>
+        <button type="button" [attr.aria-label]="text('Agregar un adulto')" [disabled]="!canChangeParty('adults', 1)" (click)="changeParty('adults', 1)"><tp-icon name="plus" aria-hidden="true" /></button>
+      </div>
+    </div>
+    <div class="traveler-count">
+      <div><strong>{{ text('Menores') }}</strong><small>{{ text('0 a 17 años') }}</small></div>
+      <div class="counter" role="group" [attr.aria-label]="text('Menores')">
+        <button type="button" [attr.aria-label]="text('Quitar un menor')" [disabled]="!canChangeParty('children', -1)" (click)="changeParty('children', -1)"><tp-icon name="minus" aria-hidden="true" /></button>
+        <output>{{ number(party().childAges.length) }}</output>
+        <button type="button" [attr.aria-label]="text('Agregar un menor')" [disabled]="!canChangeParty('children', 1)" (click)="changeParty('children', 1)"><tp-icon name="plus" aria-hidden="true" /></button>
+      </div>
+    </div>
+    @if (party().childAges.length) {
+      <div class="child-fields">
+        @for (age of party().childAges; track $index; let child = $index) {
+          <label>
+            {{ numbered('edad', 'Edad del menor {number}', child + 1) }}
+              <select [ngModel]="age" (ngModelChange)="setAge(child, $event)" [ngModelOptions]="{standalone:true}" required>
+                <option [ngValue]="null" disabled>{{ text('Seleccionar') }}</option>
+              @for (option of ageOptions; track option) {
+                  <option [ngValue]="option">{{ text(option === 1 ? '{count} año' : '{count} años', { count: option }) }}</option>
+              }
+            </select>
+          </label>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="picker-block">
+    <h3 class="distribution-heading"><tp-icon name="sparkles" aria-hidden="true" />{{ text(party().custom ? 'Distribución personalizada' : 'Distribución recomendada') }}</h3>
+    <ul class="room-summary">
+      @for (room of rooms(); track $index; let index = $index) {
+        <li>
+          <span class="room-icon"><tp-icon name="hotel" aria-hidden="true" /></span>
+          <div>
+            <strong>{{ numbered('titulo', 'Habitación {number}', index + 1) }}</strong>
+            <small>{{ text(room.adults === 1 ? '{count} adulto' : '{count} adultos', { count: room.adults }) }} · {{ text(room.children === 1 ? '{count} menor' : '{count} menores', { count: room.children }) }}</small>
+          </div>
+          @if (room.adults > 0) { <tp-icon class="room-check" name="check-circle" aria-hidden="true" /> }
+        </li>
+      }
+    </ul>
+    <p class="distribution-note">{{ text('La categoría de habitación y su disponibilidad se confirmarán con el hotel.') }}</p>
+    @if (!allocationValid()) {
+      <p class="allocation-error" role="status">{{ text('Asigna a todos los viajeros. Cada habitación debe tener al menos un adulto.') }}</p>
+    }
+  </div>
+
+  <div class="picker-block">
+    <button class="custom-toggle" type="button" [attr.aria-expanded]="expanded()" aria-controls="custom-traveler-distribution" (click)="toggleCustom()">
+      <tp-icon name="sliders" aria-hidden="true" />
+      <span><strong>{{ text('Personalizar distribución') }}</strong><small>{{ text('Elige cómo repartir a tus acompañantes entre habitaciones') }}</small></span>
+      <tp-icon class="custom-chevron" [name]="expanded() ? 'chevron-up' : 'chevron-down'" aria-hidden="true" />
+    </button>
+    <div id="custom-traveler-distribution" [hidden]="!expanded()">
+      @if (expanded()) {
+        @let custom = editableDistribution();
+        @if (unassignedAdults() > 0) {
+          <p class="allocation-error" role="status">{{ text('Adultos por asignar: {count}', { count: unassignedAdults() }) }}</p>
+        }
+        <ul class="custom-rooms">
+          @for (room of rooms(); track $index; let index = $index) {
+            <li>
+              <div>
+                <strong>{{ numbered('titulo', 'Habitación {number}', index + 1) }}</strong>
+                <small>{{ text('Adultos') }}</small>
+              </div>
+              <div class="custom-room-actions">
+                <div class="counter" role="group" [attr.aria-label]="numbered('titulo', 'Habitación {number}', index + 1)">
+                  <button type="button" [attr.aria-label]="text('Quitar un adulto')" [disabled]="room.adults === 0" (click)="changeRoomAdults(index, -1)"><tp-icon name="minus" aria-hidden="true" /></button>
+                  <output>{{ number(room.adults) }}</output>
+                  <button type="button" [attr.aria-label]="text('Agregar un adulto')" [disabled]="unassignedAdults() === 0 || room.adults + room.children >= limits().maxPeoplePerRoom" (click)="changeRoomAdults(index, 1)"><tp-icon name="plus" aria-hidden="true" /></button>
+                </div>
+                @if (rooms().length > 1) {
+                  <button class="remove-room" type="button" [attr.aria-label]="text('Quitar habitación {number}', { number: index + 1 })" (click)="removeRoom(index)"><tp-icon name="trash" aria-hidden="true" /></button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+        @if (party().childAges.length) {
+          <div class="child-fields">
+            @for (age of party().childAges; track $index; let child = $index) {
+              <label>
+                {{ text('Habitación del menor {number}', { number: child + 1 }) }}
+                @if (age !== null) { <small>{{ text(age === 1 ? '{count} año' : '{count} años', { count: age }) }}</small> }
+                <select [ngModel]="custom.roomsByChild[child]" (ngModelChange)="setChildRoom(child, $event)" [ngModelOptions]="{standalone:true}" required>
+                  <option [ngValue]="null">{{ text('Sin asignar') }}</option>
+                  @for (room of rooms(); track $index; let index = $index) {
+                    <option [ngValue]="index" [disabled]="custom.roomsByChild[child] !== index && room.adults + room.children >= limits().maxPeoplePerRoom">{{ numbered('titulo', 'Habitación {number}', index + 1) }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+        }
+        <div class="custom-actions">
+          <button type="button" [disabled]="rooms().length >= party().adults || rooms().length >= limits().maxRooms" (click)="addRoom()">{{ text('Agregar habitación') }}</button>
+          @if (party().custom) {
+            <button type="button" (click)="useRecommendation()">{{ text('Usar distribución recomendada') }}</button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</section>
