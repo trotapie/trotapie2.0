@@ -11,9 +11,12 @@ export class QuoteWorkflowService {
   if(!draft.name.trim()||!draft.phone.trim()||!nights(draft.start,draft.end)||!validRooms(draft.rooms)||!draft.hotels.length)throw new Error('Revisa los datos del cliente, las fechas, las habitaciones y el hotel.');
    const limits=await this.settings.load();
    if(!validRooms(draft.rooms,limits))throw new Error(`Se permiten hasta ${limits.maxRooms} habitaciones y ${limits.maxPeoplePerRoom} personas por habitación, entre adultos y menores.`);
-  const types=await this.data.catalogs.obtenerTiposHabitacionCamas(draft.language);
-  if(!draft.rooms.every(room=>validRoomConfiguration(room,types)))throw new Error('Selecciona un tipo de habitación con capacidad suficiente y revisa las camas elegidas, si las indicaste.');
-  draft={...draft,rooms:draft.rooms.map(room=>reconcileRoom(room,types))};
+   const types=await this.data.catalogs.obtenerTiposHabitacionCamas(draft.language);
+   const rooms=draft.rooms.map(room=>{
+     if(!validRoomConfiguration(room,types))throw new Error('Selecciona un tipo de habitación con capacidad suficiente y revisa las camas elegidas, si las indicaste.');
+    return reconcileRoom(room,types);
+  });
+  draft={...draft,rooms};
  await Promise.all(draft.hotels.map(async hotel=>{
    const configured=await this.data.hotels.obtenerRegimenesCotizacionHotel(hotel.id,draft.language);
    if(configured.length && hotel.regimeId===null)throw new Error(`Selecciona un régimen de alojamiento para ${hotel.name}.`);

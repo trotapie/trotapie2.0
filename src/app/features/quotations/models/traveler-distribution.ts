@@ -5,10 +5,13 @@ export interface CustomDistribution {
   roomsByChild: (number | null)[];
 }
 
+export type RoomPreference = Pick<Room, 'roomTypeId' | 'roomTypeName' | 'bedTypeId' | 'bedTypeName'>;
+
 export interface TravelParty {
   adults: number;
   childAges: Room['childAges'];
   custom: CustomDistribution | null;
+  roomPreferences?: (RoomPreference | null)[];
 }
 
 export function canAccommodate(adults: number, children: number, limits: QuoteRoomLimits): boolean {
@@ -42,6 +45,10 @@ export function customizeRooms(rooms: Room[]): CustomDistribution {
 }
 
 export function allocatedRooms(party: TravelParty, limits: QuoteRoomLimits): Room[] {
+  return distributeParty(party, limits).map((room, index) => ({ ...room, ...party.roomPreferences?.[index] }));
+}
+
+function distributeParty(party: TravelParty, limits: QuoteRoomLimits): Room[] {
   const { custom, childAges } = party;
   if (!custom) return recommendRooms(party, limits);
 

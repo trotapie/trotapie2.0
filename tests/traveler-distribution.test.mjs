@@ -35,6 +35,17 @@ test('automatic distribution respects configured limits, including a single adul
   assert.equal(canAccommodate(2, 8, DEFAULT_ROOM_LIMITS), true);
 });
 
+test('DEV room limits allow up to 56 travellers with an adult in each room', () => {
+  const limits = { maxRooms: 7, maxPeoplePerRoom: 8 };
+  const party = createParty(7, Array(49).fill(12));
+  const rooms = recommendRooms(party, limits);
+  assert.equal(rooms.length, 7);
+  assert.ok(validRooms(rooms, limits));
+  assert.ok(hasAllocatedParty(party, rooms));
+  assert.equal(canAccommodate(7, 50, limits), false);
+  assert.equal(canAccommodate(6, 49, limits), false);
+});
+
 test('a custom allocation keeps the selected ages in their rooms and detects unassigned travellers', () => {
   const party = createParty(4, [0, 17]);
   party.custom = customizeRooms(recommendRooms(party, DEFAULT_ROOM_LIMITS));
@@ -54,7 +65,7 @@ test('a custom allocation keeps the selected ages in their rooms and detects una
   assert.equal(validRooms(allocatedRooms(party, DEFAULT_ROOM_LIMITS), DEFAULT_ROOM_LIMITS), false);
 });
 
-test('a public request stores the custom distribution and ages without a room category', async () => {
+test('both forms require a room category and the public request stores it with the custom distribution and ages', async () => {
   const source = readFileSync(new URL('../src/app/features/quotations/services/quote-workflow.service.ts', import.meta.url), 'utf8');
   const classText = source.slice(source.indexOf('export class')).replace('export class', 'class');
   const code = ts.transpile(classText, { target: ts.ScriptTarget.ES2022 });
@@ -64,7 +75,9 @@ test('a public request stores the custom distribution and ages without a room ca
   const writes = [];
   const data = {
     auth: { hasPermission: () => true },
-    catalogs: { obtenerTiposHabitacionCamas: async () => [] },
+    catalogs: { obtenerTiposHabitacionCamas: async () => [
+      { id: 1, nombre_habitacion: 'Familiar', capacidad_maxima: 3, camas: [] },
+    ] },
     employees: { asesoresCotizacion: async () => ({ data: [{ id: 2 }], error: null }) },
     hotels: { obtenerRegimenesCotizacionHotel: async () => [] },
     legacy: {
@@ -85,9 +98,13 @@ test('a public request stores the custom distribution and ages without a room ca
     hotels: [{ id: 159, name: 'Hotel de prueba', regimeId: null }],
     rooms: allocatedRooms(party, DEFAULT_ROOM_LIMITS),
   };
-  await workflow.create(draft, true);
+  for (const publicRequest of [false, true]) {
+    await assert.rejects(() => workflow.create(draft, publicRequest), /tipo de habitación/);
+  }
+  assert.equal(writes.length, 0);
+  const rooms = draft.rooms.map(room => ({ ...room, roomTypeId: 1 }));
+  await workflow.create({ ...draft, rooms }, true);
   assert.deepEqual(writes[0].habitaciones.distribucion, [{ adultos: 1, menores: 1 }, { adultos: 2, menores: 1 }]);
-  assert.match(writes[0].habitaciones.es, /Habitacion 1: 1 adulto.*edades: 12\nHabitacion 2: 2 adultos.*edades: 0/);
-  await assert.rejects(() => workflow.create(draft, false), /tipo de habitación/);
+  assert.match(writes[0].habitaciones.es, /Habitacion 1: 1 adulto.*edades: 12 · Tipo: Familiar\nHabitacion 2: 2 adultos.*edades: 0 · Tipo: Familiar/);
   assert.equal(writes.length, 1);
 });

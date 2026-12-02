@@ -1,5 +1,9 @@
 import { Component, input, computed } from '@angular/core';
 const icons: Record<string,string> = {
+  minus: 'M5 12h14',
+  sparkles: 'M10 3c0 4-2 6-6 7 4 1 6 3 6 7 1-4 3-6 7-7-4-1-6-3-7-7ZM19 2v6m-3-3h6m-3 11v5m-2.5-2.5h5',
+  sliders: 'M4 7h4m4 0h8M4 12h8m4 0h4M4 17h4m4 0h8M8 5v4m4 1v4m-4 1v4',
+  'check-circle': 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8.5 12l2.5 2.5 4.5-5',
   info: 'M12 11v5m0-8v.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
   undo: 'M9 5 4 10l5 5m-5-5h10a6 6 0 0 1 6 6v2',
   redo: 'm15 5 5 5-5 5m5-5H10a6 6 0 0 0-6 6v2',

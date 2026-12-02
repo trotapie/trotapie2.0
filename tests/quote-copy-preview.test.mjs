@@ -61,7 +61,8 @@ test('settings presents an icon and screen picker; the preview has no real quote
   assert.match(template,/<button class="copy-target copy-trigger step-label"[^>]*\(click\)="edit\(stepSlot,'pasos',key\)"/);
   assert.match(template,/<button class="step-number"[^>]*\(click\)="screen\.set\(i\)"/);
   assert.doesNotMatch(template,/<tp-icon name="edit"/);
-  assert.doesNotMatch(template,/group:'acciones',key:'(?:anterior|continuar)'/);
+  assert.doesNotMatch(template,/group:'acciones',key:'anterior'/);
+  assert.match(template,/group:'acciones',key:'continuar'/);
   assert.match(template,/\(click\)="screen\.set\(screen\(\)-1\)"/);
   assert.match(template,/\(click\)="screen\.set\(screen\(\)\+1\)"/);
   assert.match(template,/@if\(screen\(\)<2\)\{\s*<details class="extra-copy">/);

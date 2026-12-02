@@ -6,7 +6,7 @@ import {quoteAdminSegment} from '../src/app/features/quotations/models/quote-rou
 // Exercise the actual handler without bootstrapping Angular or contacting the backend.
 const source=readFileSync(new URL('../src/app/features/quotations/quote-editor/quote-editor.ts',import.meta.url),'utf8');
 const template=readFileSync(new URL('../src/app/features/quotations/quote-editor/quote-editor.html',import.meta.url),'utf8');
-const handler=source.slice(source.indexOf('async save(){'),source.indexOf('removeRoom(')).trim();
+const handler=source.slice(source.indexOf('async save(){'),source.lastIndexOf('}')).trim();
 const signal=value=>Object.assign(()=>value,{set:next=>{value=next;}});
 
 function setup({publicRequest=true,preview=false,multiple=false}={}){

@@ -15,7 +15,7 @@
     @if(icon){
       <button tpButton type="button" class="copy-trigger" [attr.hidden]="field?.slot===slot ? '' : null"
         [icon]="icon" [variant]="variant || 'secondary'" [disabled]="busy()" [attr.aria-label]="'Editar: '+(value || 'Texto requerido')"
-        (click)="edit(slot,group,key)">{{value || 'Texto requerido'}}</button>
+         (click)="edit(slot,group,key)"><span class="copy-button-label">{{value || 'Texto requerido'}}</span></button>
     } @else {
       <button type="button" class="copy-target copy-trigger" [attr.hidden]="field?.slot===slot ? '' : null"
         [disabled]="busy()" [attr.aria-label]="'Editar: '+(value || 'Texto requerido')" (click)="edit(slot,group,key)">{{value || 'Texto requerido'}}</button>
@@ -34,6 +34,16 @@
       @if(placeholder || value){<tp-icon name="chevron-down" aria-hidden="true"/>}
     </div>
   </div>
+</ng-template>
+<ng-template #roomText let-key let-icon="icon">
+  <ng-container *ngTemplateOutlet="copy;context:{group:'habitaciones',key,icon}"/>
+</ng-template>
+<ng-template #sampleCounter let-count>
+  <span class="counter" aria-hidden="true">
+    <button type="button" disabled><tp-icon name="minus"/></button>
+    <output>{{count}}</output>
+    <button type="button" disabled><tp-icon name="plus"/></button>
+  </span>
 </ng-template>
 
 <header class="page-heading">
@@ -88,22 +98,81 @@
               </div>
             </div></div>
           </div>
-          <div class="room-section">
-            <h2><ng-container *ngTemplateOutlet="copy;context:{group:'habitaciones',key:'seccion'}"/></h2>
-            <p><ng-container *ngTemplateOutlet="copy;context:{group:'habitaciones',key:'descripcion'}"/></p>
-            <div class="rooms">
-              <section class="room">
-                <header><h3><ng-container *ngTemplateOutlet="copy;context:{group:'habitaciones',key:'titulo'}"/> 1</h3></header>
-                <div class="form-grid">
-                  <ng-container *ngTemplateOutlet="sampleField;context:{group:'habitaciones',key:'adultos',value:'2 adultos'}"/>
-                  <ng-container *ngTemplateOutlet="sampleField;context:{group:'habitaciones',key:'menores',value:'0 menores'}"/>
-                  <ng-container *ngTemplateOutlet="sampleField;context:{group:'habitaciones',key:'tipo',placeholder:'seleccionar',required:true}"/>
-                  <ng-container *ngTemplateOutlet="sampleField;context:{group:'habitaciones',key:'camas',placeholder:'requiereTipo'}"/>
+          <section class="room-section traveler-picker" aria-labelledby="room-copy-title">
+            <header class="picker-header">
+              <h2 id="room-copy-title"><tp-icon name="hotel" aria-hidden="true"/><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'encabezado'}"/></h2>
+              <p>Hotel de ejemplo · Destino de ejemplo</p>
+            </header>
+            <div class="picker-block">
+              <h3><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'seccion'}"/></h3>
+              @if(texts()['habitaciones']?.['descripcion'] !== undefined){
+                <p class="party-note"><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'descripcion'}"/></p>
+              }
+              <div class="traveler-count">
+                <div>
+                  <strong><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'adultos'}"/></strong>
+                  <small><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'edadAdultos'}"/></small>
                 </div>
-              </section>
-              <ng-container *ngTemplateOutlet="copy;context:{group:'habitaciones',key:'agregar',icon:'plus'}"/>
+                <ng-container *ngTemplateOutlet="sampleCounter;context:{$implicit:2}"/>
+              </div>
+              <div class="traveler-count">
+                <div>
+                  <strong><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'menores'}"/></strong>
+                  <small><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'edadMenores'}"/></small>
+                </div>
+                <ng-container *ngTemplateOutlet="sampleCounter;context:{$implicit:0}"/>
+              </div>
             </div>
-          </div>
+            <div class="picker-block">
+              <h3 class="distribution-heading"><tp-icon name="sparkles" aria-hidden="true"/><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'recomendada'}"/></h3>
+              <ul class="room-summary">
+                <li>
+                  <span class="room-icon"><tp-icon name="hotel" aria-hidden="true"/></span>
+                  <div>
+                    <strong><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'titulo'}"/> 1</strong>
+                    <small>2 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'adultosConteo'}"/> · 0 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'menoresConteo'}"/></small>
+                  </div>
+                  <tp-icon class="room-check" name="check-circle" aria-hidden="true"/>
+                </li>
+              </ul>
+              <p class="distribution-note"><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'notaRecomendada'}"/></p>
+            </div>
+            <div class="picker-block">
+              <div class="custom-toggle sample-custom-toggle">
+                <tp-icon name="sliders" aria-hidden="true"/>
+                <div>
+                  <strong><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'personalizar'}"/></strong>
+                  <small><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'requiereTipos'}"/></small>
+                </div>
+                <button tpButton variant="icon" [icon]="roomsExpanded() ? 'chevron-up' : 'chevron-down'" type="button"
+                  [attr.aria-expanded]="roomsExpanded()" aria-controls="quote-copy-custom-rooms"
+                  [attr.aria-label]="roomsExpanded() ? 'Ocultar distribución personalizada' : 'Ver distribución personalizada'"
+                  (click)="roomsExpanded.set(!roomsExpanded())"></button>
+              </div>
+              <div id="quote-copy-custom-rooms" [hidden]="!roomsExpanded()">
+                <ul class="custom-rooms">
+                  <li>
+                    <div class="custom-room-row">
+                      <span class="room-icon"><tp-icon name="hotel" aria-hidden="true"/></span>
+                      <strong><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'titulo'}"/> 1</strong>
+                    </div>
+                    <div class="traveler-count">
+                      <small><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'adultos'}"/></small>
+                      <ng-container *ngTemplateOutlet="sampleCounter;context:{$implicit:2}"/>
+                    </div>
+                    <div class="form-grid room-configuration">
+                      <ng-container *ngTemplateOutlet="sampleField;context:{group:'habitaciones',key:'tipo',placeholder:'seleccionar',required:true}"/>
+                      <ng-container *ngTemplateOutlet="sampleField;context:{group:'habitaciones',key:'camas',placeholder:'requiereTipo'}"/>
+                    </div>
+                  </li>
+                </ul>
+                <div class="custom-actions">
+                  <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'agregar',icon:'plus'}"/>
+                  <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'usarRecomendada',icon:'sparkles'}"/>
+                </div>
+              </div>
+            </div>
+          </section>
         }
         @case(1){
           <div class="panel-heading"><div>
@@ -168,8 +237,15 @@
         @switch(screen()){
           @case(0){
             <ng-container *ngTemplateOutlet="copy;context:{group:'cliente',key:'buscarAsesor'}"/>
-            <span><ng-container *ngTemplateOutlet="copy;context:{group:'habitaciones',key:'edad'}"/> 1</span>
-            <ng-container *ngTemplateOutlet="copy;context:{group:'habitaciones',key:'seleccionarCamas'}"/>
+            @for(key of ['descripcion','ayudaPersonalizar','pendientes','minimoAdultos','seleccionarCamas','sinOpciones','sinHabitaciones','sinTipos','sinCamas','seleccionarEdad'];track key){
+              <ng-container *ngTemplateOutlet="roomText;context:{$implicit:key}"/>
+            }
+            <span><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'edad'}"/> 1</span>
+            <span>1 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'adulto'}"/></span>
+            <span>1 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'menor'}"/></span>
+            <span>1 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'anio'}"/></span>
+            <span>2 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'anios'}"/></span>
+            <ng-container *ngTemplateOutlet="copy;context:{group:'acciones',key:'continuar'}"/>
           }
           @case(1){
             <ng-container *ngTemplateOutlet="copy;context:{group:'destino',key:'buscar'}"/>

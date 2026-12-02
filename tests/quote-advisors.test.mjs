@@ -68,7 +68,7 @@ for(const publicRequest of [false,true]){
   test(`loads the same restricted advisor list (${publicRequest?'public':'internal'})`,async()=>{
     const editor=Object.assign(new Editor(),{
       publicRequest,hotelId:0,employeeId:99,employees:signal([]),treatments:signal([]),roomTypes:signal([]),error:signal(''),loading:signal(true),
-      settings:{load:async()=>({maxRooms:8,maxPeoplePerRoom:8})},roomLimits:signal({}),limitsReady:signal(false),rooms:{update(){}},
+      settings:{load:async()=>({maxRooms:7,maxPeoplePerRoom:8})},roomLimits:signal({}),limitsReady:signal(false),party:{update(){}},
       async loadDestinations(){},changes:{capture(){}},draft:()=>({}),
       data:{auth:{identity:()=>({employeeId:99})},legacy:{obtenerTratamientosActivos:async()=>[]},
         catalogs:{obtenerTiposHabitacionCamas:async()=>roomTypes},language:{language:()=> 'es'},
@@ -79,6 +79,8 @@ for(const publicRequest of [false,true]){
     assert.equal(editor.employeeId,null);
     assert.equal(editor.error(),'');
     assert.equal(editor.loading(),false);
+    assert.deepEqual(editor.roomLimits(),{maxRooms:7,maxPeoplePerRoom:8});
+    assert.deepEqual(editor.roomTypes(),roomTypes);
   });
 }
 
@@ -90,13 +92,15 @@ test('rejects insufficient room capacity or an unrelated bed before saving',asyn
   }
 });
 
-test('saved quotation uses catalog names rather than untrusted draft labels',async()=>{
-  const {workflow,draft,writes}=setup();
-  draft.rooms[0].roomTypeName='Nombre obsoleto';
-  await workflow.create(draft);
-  assert.match(writes[1].habitaciones.es,/Tipo: Doble · Camas: King/);
-  assert.doesNotMatch(writes[1].habitaciones.es,/obsoleto/);
-});
+for(const publicRequest of [false,true]){
+  test(`saved quotation uses catalog names rather than untrusted draft labels (${publicRequest?'public':'internal'})`,async()=>{
+    const {workflow,draft,writes}=setup();
+    draft.rooms[0].roomTypeName='Nombre obsoleto';
+    await workflow.create(draft,publicRequest);
+    assert.match(writes[1].habitaciones.es,/Tipo: Doble · Camas: King/);
+    assert.doesNotMatch(writes[1].habitaciones.es,/obsoleto/);
+  });
+}
 test('saves a quotation without selecting beds',async()=>{
   const {workflow,draft,writes}=setup();
   draft.rooms[0].bedTypeId=null;
