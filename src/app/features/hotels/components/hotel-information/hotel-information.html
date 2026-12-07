@@ -8,9 +8,12 @@
       <h3 class="accordion-heading" [class.row-start]="$index % columns() === 0" [class.row-end]="($index + 1) % columns() === 0 || $last"
         [class.next-row]="$index >= columns()" [style.grid-column]="$index % columns() + 1" [style.grid-row]="tabRow($index)">
         <button type="button" [id]="tabId(tab.key)" [attr.aria-expanded]="selected() === tab.key" [attr.aria-controls]="panelId(tab.key)" [class.selected]="selected() === tab.key" (click)="select(tab.key)" (keydown)="navigateTabs($event, $index)">
-          @if (tab.svg; as icon) { <tp-svg-path-icon [icon]="icon" /> }
-          @else { <tp-icon [name]="tab.icon" /> }
-          <span>{{ tab.label }}</span><tp-icon class="expand-icon" [name]="selected() === tab.key ? 'close' : 'chevron-down'" />
+          <span class="tab-label">
+            @if (tab.svg; as icon) { <tp-svg-path-icon [icon]="icon" /> }
+            @else { <tp-icon [name]="tab.icon" /> }
+            <span>{{ tab.label }}</span>
+          </span>
+          <tp-icon [name]="selected() === tab.key ? 'close' : 'chevron-down'" />
         </button>
       </h3>
       <div class="hotel-panel-collapse" [class.open]="selected() === tab.key" role="region" [id]="panelId(tab.key)" [attr.aria-labelledby]="tabId(tab.key)" [attr.aria-hidden]="selected() !== tab.key" [attr.inert]="selected() !== tab.key ? '' : null">
