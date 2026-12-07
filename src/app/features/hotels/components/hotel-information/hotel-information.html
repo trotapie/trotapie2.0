@@ -34,22 +34,27 @@
         <h3>{{ text('Detalles que hacen la diferencia', 'Details that make a difference') }}</h3>
         @if (hotel().actividades?.length) {
           <ul class="amenity-grid">@for (item of hotel().actividades; track $index) { <li><tp-icon name="check" /><span>{{ item.descripcion || item.nombre }}</span></li> }</ul>
+          <p class="note"><strong>{{ text('Nota') }}:</strong> {{ text('Algunas amenidades pueden tener un costo adicional.') }}</p>
         } @else { <p class="note">{{ text('Consulta con tu asesor las amenidades disponibles en este hotel.', 'Ask your adviser about amenities available at this hotel.') }}</p> }
       }
       @default {
-        <h3>{{ tab.label }}</h3>
-        @if (tab.description) {
-          @if (tab.formattedDescription !== undefined) {
-            <div class="description tp-rich-text" [innerHTML]="tab.formattedDescription"></div>
-          } @else {
-            <p class="description">{{ tab.description }}</p>
-          }
-        }
-        @if (tab.hotelPlan && tab.hotelPlan !== tab.description) {
-          @if (tab.description) { <h4>{{ text('Detalles de este hotel', 'Details for this hotel') }}</h4> }
-          <p class="description">{{ tab.hotelPlan }}</p>
-        } @else if (!tab.description) {
-          <p class="description">{{ text('Consulta con tu asesor qué incluye este régimen y las condiciones de tu reserva.', 'Ask your adviser what this plan includes and about your booking conditions.') }}</p>
+        @for (regime of tab.regimes; track regime.id) {
+          <section class="meal-plan">
+            <h3>{{ regime.label }}</h3>
+            @if (regime.description) {
+              @if (regime.formattedDescription !== undefined) {
+                <div class="description tp-rich-text" [innerHTML]="regime.formattedDescription"></div>
+              } @else {
+                <p class="description">{{ regime.description }}</p>
+              }
+            }
+            @if (regime.hotelPlan && regime.hotelPlan !== regime.description) {
+              @if (regime.description) { <h4>{{ text('Detalles de este hotel', 'Details for this hotel') }}</h4> }
+              <p class="description">{{ regime.hotelPlan }}</p>
+            } @else if (!regime.description) {
+              <p class="description">{{ text('Consulta con tu asesor qué incluye este régimen y las condiciones de tu reserva.', 'Ask your adviser what this plan includes and about your booking conditions.') }}</p>
+            }
+          </section>
         }
       }
     }

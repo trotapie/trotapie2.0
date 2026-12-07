@@ -320,6 +320,12 @@ const ui = {
     de: 'Fragen Sie Ihren Berater nach den Annehmlichkeiten in diesem Hotel.',
     pt: 'Consulte seu assessor sobre as comodidades disponíveis neste hotel.',
   },
+  'Régimen de alimentos': {
+    en: 'Meal plans',
+    fr: 'Formules de repas',
+    de: 'Verpflegungsoptionen',
+    pt: 'Regime de alimentação',
+  },
   'Consulta con tu asesor qué incluye este régimen y las condiciones de tu reserva.': {
     en: 'Ask your adviser what this plan includes and about your booking conditions.',
     fr: 'Consultez votre conseiller pour savoir ce que comprend cette formule.',
