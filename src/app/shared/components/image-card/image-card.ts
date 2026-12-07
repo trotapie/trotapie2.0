@@ -9,11 +9,19 @@ import type { TravelRecord } from '../../../data/facades/travel-data.service';
   selector: 'tp-image-card',
   hostDirectives: [MotionDirective],
   imports: [CatalogIcon,Icon, Badge,NgTemplateOutlet],
+  host: { '[class.destination-photo-card]': 'destination()' },
   templateUrl: './image-card.html',
   styleUrl: './image-card.scss',
 })
 export class ImageCard {
   record = input.required<TravelRecord>();
+  destination = input(false);
+  readonly destinationLocation = computed(() => {
+    const { raw, subtitle, title } = this.record();
+    const area = String(raw['division_area_nombre'] || (subtitle !== title ? subtitle : '')).trim();
+    const country = String(raw['pais_nombre'] || '').trim();
+    return [...new Set([area, country].filter(Boolean))].join(', ');
+  });
   label = input('Descubrir destino');
   labelTemplate = input<TemplateRef<unknown>|null>(null);
   imageFit = input<'cover' | 'contain'>('cover');

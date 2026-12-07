@@ -8,7 +8,7 @@
     @if (record().image) {
       <img
         [src]="record().image"
-        [alt]="record().title"
+        [alt]="destination() ? '' : record().title"
         loading="lazy"
         decoding="async"
         (load)="imageLoaded($event)"
@@ -19,6 +19,18 @@
     }
     <span class="card-arrow"><tp-icon name="arrow" /></span>
   </div>
+  @if (destination()) {
+    <div class="destination-card-body">
+      <h3>{{ record().title }}</h3>
+      @if (destinationLocation(); as location) {
+        <span class="destination-card-location"><tp-icon name="pin" />{{ location }}</span>
+      }
+      <div class="destination-card-action">
+        <ng-container *ngTemplateOutlet="actionLabel" />
+        <span class="destination-card-action-icon"><tp-icon name="right" /></span>
+      </div>
+    </div>
+  } @else {
   <div class="image-card-body">
     @if (record().subtitle) {
       <span class="image-card-kicker">{{ record().subtitle }}</span>
@@ -30,9 +42,13 @@
       @if (showStatus() && record().status) {
         <tp-badge [label]="record().status" />
       } @else {
-        <span>@if(labelTemplate(); as template){<ng-container *ngTemplateOutlet="template"/>}@else{ {{ label() }} }</span>
+        <ng-container *ngTemplateOutlet="actionLabel" />
       }
       @if(!hasActions()){<tp-icon name="right" />}
     </div>
   </div>
+  }
+</ng-template>
+<ng-template #actionLabel>
+  <span>@if(labelTemplate(); as template){<ng-container *ngTemplateOutlet="template"/>}@else{ {{ label() }} }</span>
 </ng-template>

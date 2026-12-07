@@ -257,19 +257,16 @@
             "
           />
         } @else {
-          <div class="card-grid" [attr.id]="homeEditor()?null:'public-catalog-results'" [attr.aria-busy]="loadingMoreHotels()">
+          <div class="card-grid" [class.destination-card-grid]="showsDestinationCards"
+            [attr.id]="homeEditor()?null:'public-catalog-results'" [attr.aria-busy]="loadingMoreHotels()">
             @for (record of homeCards(); track record.id) {
               <tp-image-card
                 class="responsive-photo-card"
                 [record]="record"
+                [destination]="showsDestinationCards"
                 [stars]="mode==='hoteles'&&id ? record.raw['estrellas'] : 0"
                 [country]="type()==='INTERNACIONAL' ? record.raw['pais_nombre'] || '' : ''"
                 [showStatus]="false"
-                [imageFit]="
-                  mode === 'home' || mode === 'destinos' || (mode === 'hoteles' && !id)
-                    ? 'contain'
-                    : 'cover'
-                "
                 (selected)="open($event)"
                 [label]="
                   mode === 'destino' || (mode === 'hoteles' && id)

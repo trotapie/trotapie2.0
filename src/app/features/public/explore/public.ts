@@ -108,6 +108,9 @@ export class PublicPage implements OnInit, OnDestroy {
   ];
   readonly homeCards = computed(()=>
     this.homeEditor()&&!this.loading()&&!this.page().items.length ? [PREVIEW_DESTINATION] : this.page().items);
+  get showsDestinationCards() {
+    return this.mode === 'home' || this.mode === 'destinos' || (this.mode === 'hoteles' && !this.id);
+  }
   get id(){return this.hotelEditor() ? HOTEL_PREVIEW_ID : this.destinationEditor() ? DESTINATION_PREVIEW_ID : Number(this.route.snapshot.paramMap.get('id'));}
   loading = signal(true);
   error = signal('');
