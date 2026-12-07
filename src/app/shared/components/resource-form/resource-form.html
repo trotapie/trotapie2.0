@@ -10,7 +10,16 @@
         <tp-hotel-destination-select [label]="field.label" [value]="model()[field.key]" [required]="!!field.required" [disabled]="disabled()||busy()" (changed)="set(field.key,$event)"/>
         <input type="hidden" [name]="field.key" [ngModel]="model()[field.key]" [required]="!!field.required" [disabled]="disabled()||busy()"/>
       }@else if(field.type==='multiselect'){
-        <app-tp-multiselect [label]="field.label" [name]="field.key" [options]="$any(field.options||[])" [ngModel]="model()[field.key]||[]" [required]="!!field.required" [disabled]="disabled()||busy()" (ngModelChange)="set(field.key,$event)"/>
+        @let values = model()[field.key] || [];
+        <div [class.multiselect-with-preview]="!!field.selectionPreview">
+          <app-tp-multiselect [label]="field.label" [name]="field.key" [options]="$any(field.options||[])" [ngModel]="values" [required]="!!field.required" [disabled]="disabled()||busy()" (ngModelChange)="set(field.key,$event)"/>
+          @if(field.selectionPreview; as selection){
+            <button tpButton class="selection-preview-button" type="button" variant="icon" icon="eye"
+              [attr.aria-label]="'Ver '+selection.title.toLowerCase()"
+              [title]="'Ver '+selection.title.toLowerCase()" aria-haspopup="dialog"
+              (click)="selectionPreviewKey.set(field.key)"></button>
+          }
+        </div>
       }@else if(field.type==='select'){
         <app-tp-select-search [label]="field.label" [name]="field.key" [options]="$any(field.options||[])" [ngModel]="model()[field.key]" [required]="!!field.required" [disabled]="disabled()||busy()" (ngModelChange)="set(field.key,$event)" />
       }@else if(field.svgPreview){
@@ -55,5 +64,36 @@
     <button tpButton icon="check" variant="primary" type="submit" [busy]="busy()" [disabled]="form.invalid||busy()||disabled()||invalidSvg()">{{ busy()?busyLabel():submitLabel() }}</button>
   </div>
 </form>
+@let selection = selectionPreview();
+<tp-dialog [open]="!!selection" [title]="selection?.title ?? ''" [fixedChrome]="true"
+  (closed)="selectionPreviewKey.set(null)" (keydown)="$event.stopPropagation()">
+  @if(selection){
+    <p class="selection-preview-note" role="status">
+      @if(!selection.items.length){
+        No hay amenidades seleccionadas.
+        @if(selection.required && !disabled()){ Selecciona al menos una para guardar el grupo. }
+      } @else if(!disabled()){
+        Las amenidades que quites se actualizarán al guardar el grupo.
+      }
+    </p>
+    @if(selection.items.length){
+      <ul class="selection-preview-list" role="list">
+        @for(item of selection.items; track item.value){
+          <li>
+            <span>{{ item.label }}</span>
+            @if(!disabled()){
+              <button tpButton type="button" icon="close" variant="icon" [disabled]="busy()"
+                [attr.aria-label]="'Quitar '+item.label" [title]="'Quitar '+item.label"
+                (click)="removePreviewSelection(item.value,$event)"></button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+  <div class="dialog-actions">
+    <button tpButton type="button" icon="check" data-close-selection (click)="selectionPreviewKey.set(null)">Cerrar</button>
+  </div>
+</tp-dialog>
 <tp-image-preview [open]="!!preview()" [src]="preview()?.url || ''" [title]="preview()?.title || 'Vista previa de la imagen'" (closed)="preview.set(null)" />
 

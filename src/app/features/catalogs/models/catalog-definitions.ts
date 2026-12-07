@@ -38,7 +38,8 @@ catalogOverviewKeys.push('tipos_cama');
 catalogLabels['grupos_amenidades']='Grupos de amenidades';
 catalogFields['grupos_amenidades']=[
   name,
-  {key:'actividad_ids',label:'Amenidades del grupo',type:'multiselect',ref:'amenity-group-members',required:true,hint:'Solo las amenidades activas se aplican al crear un hotel.'},
+  {key:'actividad_ids',label:'Amenidades del grupo',type:'multiselect',ref:'amenity-group-members',required:true,
+    selectionPreview:{title:'Amenidades seleccionadas',nameKey:'nombre'},hint:'Solo las amenidades activas se aplican al crear un hotel.'},
   {...active,hint:'Los grupos inactivos no se ofrecen al crear hoteles.'},
 ];
 catalogOverviewKeys.push('grupos_amenidades');
