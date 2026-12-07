@@ -14,14 +14,19 @@ import { SvgPathIcon } from '../../../../shared/components/svg-path-icon/svg-pat
 import { hasRichTextMarkup, richTextTemplate } from '../../../../shared/utils/rich-text';
 
 type InformationKey = keyof typeof HOTEL_COPY.informacion;
+type RegimeContent = {
+  id: number;
+  label: string;
+  description: string;
+  formattedDescription?: string;
+  hotelPlan?: string;
+};
 type HotelSection = {
   key: string;
   label: string;
   icon: string;
   svg?: ReturnType<typeof parseSvgPathIcon>;
-  description?: string;
-  formattedDescription?: string;
-  hotelPlan?: string;
+  regimes?: RegimeContent[];
 };
 
 export interface HotelInformationData {
@@ -57,18 +62,35 @@ export class HotelInformation {
   private selectionVersion = 0;
   private static nextId = 0;
   private instanceId = `hotel-information-${HotelInformation.nextId++}`;
-  tabs = computed<HotelSection[]>(() => [
-    { key: 'hours', label: this.text('Check-in / Horarios', 'Check-in / Times'), icon: 'clock' },
-    { key: 'description', label: this.text('Descripción', 'Description'), icon: 'quote' },
-    { key: 'amenities', label: this.text('Amenidades', 'Amenities'), icon: 'star' },
-    ...(this.hotel().regimenes ?? []).map(regime => ({
-      key: `regime-${regime.id}`, label: regime.descripcion, icon: 'utensils',
-      svg: parseSvgPathIcon(regime.icono_svg), description: regime.descripcion_general,
-      formattedDescription: hasRichTextMarkup(regime.descripcion_general)
-        ? richTextTemplate(this.document, regime.descripcion_general).innerHTML : undefined,
-      hotelPlan: regime.muestra_plan_todo_incluido ? this.hotel().plan_todo_incluido?.descripcion : undefined,
-    })),
-  ]);
+  tabs = computed<HotelSection[]>(() => {
+    const hotel = this.hotel();
+    const tabs: HotelSection[] = [
+      { key: 'hours', label: this.text('Check-in / Horarios', 'Check-in / Times'), icon: 'clock' },
+      { key: 'description', label: this.text('Descripción', 'Description'), icon: 'quote' },
+      { key: 'amenities', label: this.text('Amenidades', 'Amenities'), icon: 'star' },
+    ];
+    const regimes = hotel.regimenes ?? [];
+    const [firstRegime] = regimes;
+    if (!firstRegime) return tabs;
+
+    const grouped = regimes.length > 1;
+    const iconRegime = grouped ? regimes.find(regime => regime.muestra_plan_todo_incluido) : firstRegime;
+    tabs.push({
+      key: grouped ? 'meal-plans' : `regime-${firstRegime.id}`,
+      label: grouped ? this.text('Régimen de alimentos') : firstRegime.descripcion,
+      icon: 'utensils',
+      svg: parseSvgPathIcon(iconRegime?.icono_svg),
+      regimes: regimes.map(regime => ({
+        id: regime.id,
+        label: regime.descripcion,
+        description: regime.descripcion_general,
+        formattedDescription: hasRichTextMarkup(regime.descripcion_general)
+          ? richTextTemplate(this.document, regime.descripcion_general).innerHTML : undefined,
+        hotelPlan: regime.muestra_plan_todo_incluido ? hotel.plan_todo_incluido?.descripcion : undefined,
+      })),
+    });
+    return tabs;
+  });
   readonly columns = computed(() => Math.min(this.tabs().length, 4));
   readonly panelRow = computed(() => Math.ceil(this.tabs().length / this.columns()) + 1);
   schedules = computed(() => {

@@ -15,10 +15,10 @@
 .hotel-panel-collapse.open { grid-template-rows:1fr; visibility:visible; }
 .hotel-panel-clip { min-height:0; overflow:hidden; }
 .hotel-panel { padding:28px 0 20px; }
+.meal-plan + .meal-plan { margin-top:28px; }
 @media(min-width:701px) {
-  .hotel-panel > h3 { text-align:center; }
+  .hotel-panel > h3, .meal-plan > h3 { text-align:center; }
   .hotel-panel .description { max-width:none; }
-  .amenity-grid li { justify-content:center; text-align:center; }
 }
 h3 { margin:0 0 20px; font-size:20px; letter-spacing:-.03em; }
 .schedule-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
