@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {hotelCatalogFilters,hotelStatusColumnAvailable,activeHotelDestinationOptions,hasHotelDestination} from '../src/app/data/utils/hotel-catalog-filters.ts';
+import {filterHotelRegimes,hotelRegimeIds,hotelCatalogFilters,hotelStatusColumnAvailable,activeHotelDestinationOptions,hasHotelDestination} from '../src/app/data/utils/hotel-catalog-filters.ts';
 import {normalizeRecord} from '../src/app/data/models/travel-record.ts';
 
-function query(){return {calls:[],ilike(...args){this.calls.push(['ilike',...args]);return this;},eq(...args){this.calls.push(['eq',...args]);return this;}};}
+function query(){return {calls:[],ilike(...args){this.calls.push(['ilike',...args]);return this;},eq(...args){this.calls.push(['eq',...args]);return this;},in(...args){this.calls.push(['in',...args]);return this;},or(...args){this.calls.push(['or',...args]);return this;}};}
 test('general hotel catalog has no implicit destination or state filter',()=>{
   const q=query();hotelCatalogFilters(q,'',undefined,'',true);assert.deepEqual(q.calls,[]);
 });
@@ -45,7 +45,10 @@ test('a valid destination is required before listing hotels',()=>{
   assert.equal(hasHotelDestination(12),true);
 });
 
-test('regime filter combines with the selected destination, search and hotel status',()=>{
-  const q=query();hotelCatalogFilters(q,'Mar',12,'activo',true,{regimeId:3});
-  assert.deepEqual(q.calls,[['ilike','nombre_hotel','%Mar%'],['eq','catalogo_destino_id_resuelto',12],['eq','activo',true],['eq','regimen_id',3]]);
+test('regime filter matches any selected plan, including the primary plan, alongside the other filters',()=>{
+  const q=query();hotelCatalogFilters(q,'Mar',12,'activo',true);
+  filterHotelRegimes(q,hotelRegimeIds(['3',2,'3','invalid',0]));
+  assert.deepEqual(q.calls,[['ilike','nombre_hotel','%Mar%'],['eq','catalogo_destino_id_resuelto',12],['eq','activo',true],
+    ['in','regimeMatches.regimen_id',[2,3]],['or','regimen_id.in.(2,3),regimeMatches.not.is.null']]);
+  const unfiltered=query();filterHotelRegimes(unfiltered,[]);assert.deepEqual(unfiltered.calls,[]);
 });

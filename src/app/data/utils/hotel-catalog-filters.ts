@@ -1,12 +1,24 @@
-export interface HotelExtraFilters {regimeId?:number|null;stars?:number|null;sort?:string;}
+export interface HotelExtraFilters {regimeIds?:number[];stars?:number|null;sort?:string;}
+
+export const HOTEL_REGIME_FILTER_EMBED = ',regimeMatches:regimen_hotel()';
+
+export function hotelRegimeIds(values:unknown):number[]{
+  if(!Array.isArray(values))return [];
+  return [...new Set(values.map(Number).filter(id=>Number.isSafeInteger(id)&&id>0))].sort((a,b)=>a-b);
+}
+
+export function filterHotelRegimes<T extends {in(column:string,values:number[]):T;or(filters:string):T}>(query:T,ids:number[]):T{
+  if(!ids.length)return query;
+  return query.in('regimeMatches.regimen_id',ids)
+    .or(`regimen_id.in.(${ids.join(',')}),regimeMatches.not.is.null`);
+}
 
 export function hasHotelDestination(destinationId:number|undefined):boolean{return Number.isSafeInteger(destinationId)&&Number(destinationId)>0;}
 
-export function hotelCatalogFilters<T extends {ilike(column:string,value:string):T;eq(column:string,value:string|number|boolean):T}>(query:T,search:string,destinationId:number|undefined,status:string,statusAvailable:boolean,extras:HotelExtraFilters={}):T {
+export function hotelCatalogFilters<T extends {ilike(column:string,value:string):T;eq(column:string,value:string|number|boolean):T}>(query:T,search:string,destinationId:number|undefined,status:string,statusAvailable:boolean):T {
   if(search.trim())query=query.ilike('nombre_hotel',`%${search.replace(/[%_,]/g,'').trim()}%`);
   if(destinationId)query=query.eq('catalogo_destino_id_resuelto',destinationId);
   if(statusAvailable&&status)query=query.eq('activo',status==='activo');
-  if(extras.regimeId)query=query.eq('regimen_id',extras.regimeId);
   return query;
 }
 

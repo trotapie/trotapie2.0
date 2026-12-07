@@ -13,7 +13,7 @@ import { CircuitosService } from '../queries/circuitos.service';
 import { LanguageService } from '../../core/services/language.service';
 import {QuoteFilters,emptyQuoteFilters,quoteDateBounds} from '../../features/quotes/models/quote-filters';
 import { summarizeDashboard } from '../models/dashboard-statistics';
-import {hotelCatalogFilters,hotelStatusColumnAvailable,activeHotelDestinationOptions,hasHotelDestination,type HotelExtraFilters} from '../utils/hotel-catalog-filters';
+import {filterHotelRegimes,HOTEL_REGIME_FILTER_EMBED,hotelCatalogFilters,hotelStatusColumnAvailable,activeHotelDestinationOptions,hasHotelDestination,type HotelExtraFilters} from '../utils/hotel-catalog-filters';
 
 import {Row,TravelRecord,Page,PAGE_SIZE,normalizeRecord} from '../models/travel-record';
 import {employeeAccessLabel,filterEmployees} from '../../features/employees/models/employee-management';
@@ -50,8 +50,11 @@ export class TravelDataService {
     if(activeDestinationIds&&(!activeDestinationIds.length||destinationId&&!activeDestinationIds.includes(destinationId)))return {items:[],total:0,page};
     const available=await this.hotelStatusAvailable();
     return this.cached(`hotel-admin:${page}:${search}:${destinationId||''}:${status}:${available}:${activeDestinationIds?.join(',')??'all'}:${JSON.stringify(extras)}`,async()=>{
-      let query=this.backend.client.from(available?'v_hoteles_gestion_admin':'v_hoteles_catalogo_admin').select('*',{count:'exact'});
-      query=hotelCatalogFilters(query,search,destinationId,status,available,extras);
+      const regimeIds=extras.regimeIds??[];
+      const columns='*'+(regimeIds.length?HOTEL_REGIME_FILTER_EMBED:'');
+      let query=this.backend.client.from(available?'v_hoteles_gestion_admin':'v_hoteles_catalogo_admin').select(columns,{count:'exact'});
+      query=hotelCatalogFilters(query,search,destinationId,status,available);
+      query=filterHotelRegimes(query,regimeIds);
       if(extras.sort==='nombre-asc'||extras.sort==='nombre-desc')query=query.order('nombre_hotel',{ascending:extras.sort==='nombre-asc'});
       else query=query.order('orden',{ascending:extras.sort!=='orden-desc'});
       query=query.order('id');

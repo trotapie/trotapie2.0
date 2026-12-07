@@ -4,12 +4,13 @@
   }
 
   <button
+    #triggerButton
     type="button"
     class="tp-multiselect__trigger"
     [disabled]="disabled"
     [attr.aria-expanded]="abierto"
     [attr.aria-haspopup]="'listbox'"
-    [attr.aria-label]="label || placeholder"
+    [attr.aria-label]="label || text(placeholder)"
     (click)="abierto ? cerrar() : abrir()"
     cdkOverlayOrigin
     #trigger="cdkOverlayOrigin">
@@ -29,19 +30,19 @@
     [cdkConnectedOverlayFlexibleDimensions]="true"
     (overlayKeydown)="$event.key==='Escape' && cerrar()" (backdropClick)="cerrar()"
     (detach)="cerrar()">
-    <section tpMotion="menu" tpPopupKeyboard (dismissed)="cerrar()" class="tp-multiselect__panel" role="listbox" [attr.aria-label]="label || placeholder" aria-multiselectable="true">
+    <section tpMotion="menu" tpPopupKeyboard (dismissed)="cerrar()" class="tp-multiselect__panel" role="listbox" [attr.aria-label]="label || text(placeholder)" aria-multiselectable="true">
       <div class="tp-multiselect__search">
         <tp-icon [name]="'search'"></tp-icon>
         <input
           #searchInput
           type="search"
-          [placeholder]="searchPlaceholder"
+          [placeholder]="text(searchPlaceholder)"
           [value]="busqueda"
           (input)="busqueda = $any($event.target).value"
           
-          aria-label="Filtrar opciones" />
+          [attr.aria-label]="text('Filtrar opciones')" />
         @if (busqueda) {
-          <button type="button" aria-label="Limpiar búsqueda" (click)="busqueda = ''; searchInput.focus()">
+          <button type="button" [attr.aria-label]="text('Limpiar búsqueda')" (click)="busqueda = ''; searchInput.focus()">
             <tp-icon [name]="'close'"></tp-icon>
           </button>
         }
@@ -49,10 +50,10 @@
 
       <div class="tp-multiselect__actions">
         <button type="button" class="tp-multiselect__action" (click)="alternarTodas()">
-          {{ todasLasVisiblesSeleccionadas ? 'Quitar visibles' : 'Seleccionar visibles' }}
+          {{ text(todasLasVisiblesSeleccionadas ? 'Quitar visibles' : 'Seleccionar visibles') }}
         </button>
         <button type="button" class="tp-multiselect__action" [disabled]="!valoresSeleccionados.length" (click)="limpiar()">
-          Limpiar
+          {{ text('Limpiar') }}
         </button>
       </div>
 
@@ -66,7 +67,7 @@
             </label>
           }
         } @else {
-          <p class="tp-multiselect__empty">{{ emptyMessage }}</p>
+          <p class="tp-multiselect__empty">{{ text(emptyMessage) }}</p>
         }
       </div>
     </section>

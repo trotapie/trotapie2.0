@@ -4,7 +4,7 @@ import {RangeSlider} from '../../../shared/components/range-slider/range-slider'
 import {Dialog} from '../../../shared/components/dialog/dialog';
 import {FormsModule} from '@angular/forms';
 import {TpInputComponent} from '../../../shared/components/tp-input/tp-input.component';
-import {TpSelectSearchComponent} from '../../../shared/components/tp-select-search/tp-select-search.component';
+import {TpMultiselectComponent} from '../../../shared/components/tp-multiselect/tp-multiselect.component';
 import { DestinationFacts } from '../../destinations/components/destination-facts/destination-facts';
 import { destinationPhotos } from '../../destinations/utils/destination-photos';
 import { PhotoCarousel } from '../../../shared/components/photo-carousel/photo-carousel';
@@ -13,7 +13,7 @@ import { Component, computed, effect, inject, input, signal, OnInit, OnDestroy, 
 import { NgTemplateOutlet } from '@angular/common';
 import { gsap } from 'gsap';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
-import { PublicTravelService } from '../../../data/public/public-travel.service';
+import { emptyPublicHotelFilters, PublicTravelService } from '../../../data/public/public-travel.service';
 import { PublicBrowseStateService } from '../../../data/public/public-browse-state.service';
 import { TravelRecord, Page, normalizeRecord } from '../../../data/models/travel-record';
 import { shuffleArray } from '../../../core/utils/random-sample';
@@ -30,6 +30,7 @@ import { HotelInformation } from '../../hotels/components/hotel-information/hote
 import {InternationalFilters} from '../../../shared/components/international-filters/international-filters';
 import {InternationalCountry} from '../../../data/models/international-geography';
 import {appendHotelPage} from '../../../data/utils/append-hotel-page';
+import {hotelRegimeIds} from '../../../data/utils/hotel-catalog-filters';
 import {QuoteCopyService} from '../../quotations/services/quote-copy.service';
 import {HOME_COPY} from '../../../../../supabase/functions/_shared/home-copy';
 import {DESTINATION_COPY} from '../../../../../supabase/functions/_shared/destination-copy';
@@ -52,7 +53,7 @@ const PREVIEW_HOTEL: TravelRecord = {
 const normalizeExperience = (value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 @Component({
   selector: 'tp-public',
-  imports: [PublicNavigation,RangeSlider,Dialog,FormsModule,TpInputComponent,TpSelectSearchComponent,
+  imports: [PublicNavigation,RangeSlider,Dialog,FormsModule,TpInputComponent,TpMultiselectComponent,
     ImagenesCarruselComponent,
     InternationalFilters,
     HotelInformation,
@@ -148,17 +149,24 @@ export class PublicPage implements OnInit, OnDestroy {
     const destinationId = this.detail()?.catalogo_destino_id || previousDestinationId;
     return destinationId ? `/hoteles/${destinationId}` : '/hoteles';
   }
-  hotelFilters=signal<{search:string;starsMin:number|null;starsMax:number|null;regime:number|null}>({search:'',starsMin:null,starsMax:null,regime:null});
+  hotelFilters=signal(emptyPublicHotelFilters());
   hotelRegimes=signal<{value:number;label:string}[]>([]);
   hotelStarRangeValid=computed(()=>{const {starsMin,starsMax}=this.hotelFilterDraft();return starsMin===null||starsMax===null||starsMin<=starsMax;});
   hotelFiltersOpen=signal(false);
-  hotelFilterDraft=signal<{search:string;starsMin:number|null;starsMax:number|null;regime:number|null}>({search:'',starsMin:null,starsMax:null,regime:null});
-  hotelFilterCount=computed(()=>Number(!!this.hotelFilters().search.trim())+Number(this.hotelFilters().starsMin!==null||this.hotelFilters().starsMax!==null)+Number(this.hotelFilters().regime!==null));
+  hotelFilterDraft=signal(emptyPublicHotelFilters());
+  hotelFilterCount=computed(()=>{
+    const {search,starsMin,starsMax,regimeIds}=this.hotelFilters();
+    return Number(!!search.trim())+Number(starsMin!==null||starsMax!==null)+Number(regimeIds.length>0);
+  });
   openHotelFilters(){this.hotelFilterDraft.set({...this.hotelFilters()});this.hotelFiltersOpen.set(true);}
-  changeHotelFilter(key:'search'|'starsMin'|'starsMax'|'regime',value:any){this.hotelFilterDraft.update(filters=>({...filters,[key]:key==='search'?value:value===null?null:Number(value)}));}
-  resetHotelDraft(){this.hotelFilterDraft.set({search:'',starsMin:null,starsMax:null,regime:null});}
+  changeHotelFilter(key:'search'|'starsMin'|'starsMax',value:string|number|null){this.hotelFilterDraft.update(filters=>({...filters,[key]:key==='search'?value:value===null?null:Number(value)}));}
+  changeHotelRegimes(values:(string|number)[]){
+    const regimeIds=hotelRegimeIds(values);
+    this.hotelFilterDraft.update(filters=>({...filters,regimeIds}));
+  }
+  resetHotelDraft(){this.hotelFilterDraft.set(emptyPublicHotelFilters());}
   applyHotelFilters(){if(!this.hotelStarRangeValid())return;clearTimeout(this.timer);this.hotelFilters.set({...this.hotelFilterDraft(),search:this.hotelFilterDraft().search.trim()});this.hotelFiltersOpen.set(false);void this.load(0);}
-  clearHotelFilters(){clearTimeout(this.timer);this.hotelFilters.set({search:'',starsMin:null,starsMax:null,regime:null});void this.load(0);}
+  clearHotelFilters(){clearTimeout(this.timer);this.hotelFilters.set(emptyPublicHotelFilters());void this.load(0);}
   hotelPageSize=signal(12);
   loadingMoreHotels=signal(false);
   moreHotelsError=signal('');

@@ -2,9 +2,10 @@ import {PopupKeyboardDirective} from '../../directives/popup-keyboard.directive'
 import {Icon} from '../icon/icon';
 import {MotionDirective} from '../../directives/motion.directive';
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, forwardRef, Input, ViewChild } from '@angular/core';
+import { Component, ElementRef, forwardRef, inject, Input, ViewChild } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
+import {LanguageService} from '../../../core/services/language.service';
 
 export interface TpMultiselectOption {
   value: string | number;
@@ -21,6 +22,9 @@ export interface TpMultiselectOption {
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => TpMultiselectComponent), multi: true }]
 })
 export class TpMultiselectComponent implements ControlValueAccessor {
+  private language=inject(LanguageService);
+  text(value:string){return this.language.translateText(value);}
+
   @Input() label = '';
   @Input() placeholder = 'Seleccionar';
   @Input() searchPlaceholder = 'Buscar opciones';
@@ -29,6 +33,7 @@ export class TpMultiselectComponent implements ControlValueAccessor {
   @Input() required = false;
 
   @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('triggerButton') private triggerButton?: ElementRef<HTMLButtonElement>;
 
   abierto = false;
   busqueda = '';
@@ -58,11 +63,11 @@ export class TpMultiselectComponent implements ControlValueAccessor {
   }
 
   get textoSeleccion(): string {
-    if (!this.valoresSeleccionados.length) return this.placeholder;
+    if (!this.valoresSeleccionados.length) return this.text(this.placeholder);
     if (this.valoresSeleccionados.length === 1) {
-      return this.options.find((option) => this.sameValue(option.value, this.valoresSeleccionados[0]))?.label ?? '1 seleccionado';
+      return this.options.find((option) => this.sameValue(option.value, this.valoresSeleccionados[0]))?.label ?? this.text('1 seleccionado');
     }
-    return `${this.valoresSeleccionados.length} seleccionados`;
+    return this.language.formatText('{count} seleccionados',{count:this.valoresSeleccionados.length});
   }
 
   writeValue(value: Array<string | number> | null): void {
@@ -84,13 +89,17 @@ export class TpMultiselectComponent implements ControlValueAccessor {
   abrir(): void {
     if (this.disabled) return;
     this.abierto = true;
-    setTimeout(() => this.searchInput?.nativeElement.focus());
+    setTimeout(() => {
+      if (this.abierto) this.searchInput?.nativeElement.focus();
+    });
   }
 
   cerrar(): void {
+    if (!this.abierto) return;
     this.abierto = false;
     this.busqueda = '';
     this.onTouched();
+    this.triggerButton?.nativeElement.focus();
   }
 
   alternar(option: TpMultiselectOption): void {

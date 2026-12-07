@@ -348,5 +348,29 @@
   (closed)="mapOpen.set(false)"
 />
 
-<tp-dialog [open]="hotelFiltersOpen()" [title]="text('Filtrar hoteles','Filter hotels')" placement="adaptive" (closed)="hotelFiltersOpen.set(false)"><div class="hotel-filters-dialog"><tp-input [label]="text('Buscar hotel','Find a hotel')" [placeholder]="text('Nombre del hotel…','Hotel name…')" [ngModel]="hotelFilterDraft().search" (ngModelChange)="changeHotelFilter('search',$event)"/><fieldset class="star-range"><legend>{{text('Rango de estrellas','Star range')}}</legend><div class="star-range-inputs"><tp-range-slider [min]="0.5" [max]="5" [step]="0.5" [label]="text('Rango de estrellas','Star range')" [lowerLabel]="text('Estrellas mínimas','Minimum stars')" [upperLabel]="text('Estrellas máximas','Maximum stars')" [lower]="hotelFilterDraft().starsMin" [upper]="hotelFilterDraft().starsMax" (changed)="changeHotelFilter('starsMin',$event.lower);changeHotelFilter('starsMax',$event.upper)"/></div>@if(!hotelStarRangeValid()){<p class="range-error" role="alert">{{text('El mínimo no puede ser mayor que el máximo.','The minimum cannot exceed the maximum.')}}</p>}</fieldset><tp-select-search [label]="text('Régimen de hospedaje','Stay plan')" [placeholder]="text('Todos los regímenes','All plans')" [options]="hotelRegimes()" [ngModel]="hotelFilterDraft().regime" (ngModelChange)="changeHotelFilter('regime',$event)"/></div><div class="dialog-actions"><button tpButton icon="refresh" (click)="resetHotelDraft()">{{text('Limpiar','Clear')}}</button><button tpButton (click)="hotelFiltersOpen.set(false)">{{text('Cancelar','Cancel')}}</button><button tpButton icon="check" variant="primary" [disabled]="!hotelStarRangeValid()" (click)="applyHotelFilters()">{{text('Aplicar filtros','Apply filters')}}</button></div></tp-dialog>
+<tp-dialog [open]="hotelFiltersOpen()" [title]="text('Filtrar hoteles','Filter hotels')" placement="adaptive" (closed)="hotelFiltersOpen.set(false)">
+  <div class="hotel-filters-dialog">
+    <tp-input [label]="text('Buscar hotel','Find a hotel')" [placeholder]="text('Nombre del hotel…','Hotel name…')"
+      [ngModel]="hotelFilterDraft().search" (ngModelChange)="changeHotelFilter('search',$event)"/>
+    <fieldset class="star-range">
+      <legend>{{text('Rango de estrellas','Star range')}}</legend>
+      <div class="star-range-inputs">
+        <tp-range-slider [min]="0.5" [max]="5" [step]="0.5" [label]="text('Rango de estrellas','Star range')"
+          [lowerLabel]="text('Estrellas mínimas','Minimum stars')" [upperLabel]="text('Estrellas máximas','Maximum stars')"
+          [lower]="hotelFilterDraft().starsMin" [upper]="hotelFilterDraft().starsMax"
+          (changed)="changeHotelFilter('starsMin',$event.lower);changeHotelFilter('starsMax',$event.upper)"/>
+      </div>
+      @if(!hotelStarRangeValid()){
+        <p class="range-error" role="alert">{{text('El mínimo no puede ser mayor que el máximo.','The minimum cannot exceed the maximum.')}}</p>
+      }
+    </fieldset>
+    <tp-multiselect [label]="text('Régimen de hospedaje','Stay plan')" [placeholder]="text('Todos los regímenes','All plans')"
+      [options]="hotelRegimes()" [ngModel]="hotelFilterDraft().regimeIds" (ngModelChange)="changeHotelRegimes($event)"/>
+  </div>
+  <div class="dialog-actions">
+    <button tpButton icon="refresh" (click)="resetHotelDraft()">{{text('Limpiar','Clear')}}</button>
+    <button tpButton (click)="hotelFiltersOpen.set(false)">{{text('Cancelar','Cancel')}}</button>
+    <button tpButton icon="check" variant="primary" [disabled]="!hotelStarRangeValid()" (click)="applyHotelFilters()">{{text('Aplicar filtros','Apply filters')}}</button>
+  </div>
+</tp-dialog>
 }
