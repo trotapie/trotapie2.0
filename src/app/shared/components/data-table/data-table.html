@@ -1,11 +1,16 @@
 <div class="table-scroll" [class.sticky-header]="stickyHeader()" [attr.tabindex]="stickyHeader()?0:null" [attr.role]="stickyHeader()?'region':null" [attr.aria-label]="stickyHeader()?'Listado de registros':null">
   <table [class.truncated-table]="hasTruncatedColumn()">
-    <thead><tr><th scope="col" class="record-name">{{title() | uiText}}</th>@for(c of columns();track c.key){<th scope="col" [class.column-details]="!!c.detailsKey">{{c.label | uiText}}</th>}<th scope="col" class="record-status">{{'Estado' | uiText}}</th>@if(actionable()){<th scope="col" class="record-actions"><span class="sr-only">{{'Acciones' | uiText}}</span></th>}</tr></thead>
+    <thead><tr>@if(selectedIds()){<th scope="col" class="record-selection"><span class="sr-only">Selección</span></th>}<th scope="col" class="record-name">{{title() | uiText}}</th>@for(c of columns();track c.key){<th scope="col" [class.column-details]="!!c.detailsKey">{{c.label | uiText}}</th>}<th scope="col" class="record-status">{{'Estado' | uiText}}</th>@if(actionable()){<th scope="col" class="record-actions"><span class="sr-only">{{'Acciones' | uiText}}</span></th>}</tr></thead>
     <tbody>@for(r of records();track r.id){
-      <tr class="record-row">
+      <tr class="record-row" [class.selectable-row]="selectedIds() !== null">
+        @if(selectedIds(); as ids){
+          <td class="record-selection">
+            <input type="checkbox" [checked]="ids.has(r.id)" [attr.aria-label]="'Seleccionar '+r.title" (change)="selectionChanged.emit(r.id)">
+          </td>
+        }
         <td class="record-name"><div class="table-identity">@if(r.image){<img [src]="r.image" [alt]="r.title" loading="lazy" (error)="imageError($event)"/>}@else if(svgIcons().get(r.id); as icon){<span class="table-initial"><tp-svg-path-icon [icon]="icon"/></span>}@else if(r.raw['icono']){<span class="table-initial"><tp-catalog-icon [value]="r.raw['icono']"/></span>}@else{<span class="table-initial">{{r.title.slice(0,1)}}</span>}<div><strong>{{r.title}}</strong><small>{{r.subtitle}}</small></div></div></td>
         @for(c of columns();track c.key){
-          <td [attr.data-label]="c.label | uiText" [class.column-details]="!!c.detailsKey">
+          <td [attr.data-label]="c.label | uiText" [class.column-details]="!!c.detailsKey" [class.cell-wrap]="c.wrap">
             @if(c.truncate){
               <span class="cell-truncated" [attr.title]="r.raw[c.key] || null">{{r.raw[c.key] || '—'}}</span>
             }@else{

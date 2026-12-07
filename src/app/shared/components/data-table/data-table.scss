@@ -1,5 +1,6 @@
 :host { display:block; min-width:0; max-width:100%; }
 .cell-with-details{display:inline-flex;align-items:center;gap:8px}
+.cell-wrap{white-space:normal;min-width:12ch}
 th.column-details,td.column-details{text-align:center}
 td.column-details .cell-with-details{justify-content:center;width:100%}
 .cell-info{display:inline-grid;place-items:center;flex:0 0 auto;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
@@ -15,6 +16,8 @@ td.column-details .cell-with-details{justify-content:center;width:100%}
 .cell-truncated{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .truncated-table .table-identity>div{min-width:0;overflow:hidden}
 .truncated-table .table-initial{flex-shrink:0}
+.record-selection{width:1%;text-align:center}
+.record-selection input{width:18px;height:18px;margin:0;vertical-align:middle;accent-color:var(--brand);cursor:pointer}
 @media(min-width:601px){
  .truncated-table{table-layout:fixed}
  .truncated-table th.record-name{width:30%}
@@ -27,14 +30,18 @@ td.column-details .cell-with-details{justify-content:center;width:100%}
  table,tbody{display:block;width:100%;white-space:normal}
  thead{display:none}
  .record-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
- .record-row td{display:block;border:0;padding:0;min-width:0;overflow-wrap:anywhere;font-size:12px}
+  .record-row td{display:block;border:0;padding:0;min-width:0;overflow-wrap:anywhere;font-size:12px}
  .record-row td[data-label]{grid-column:1/-1;display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;line-height:1.6}
  .record-row td[data-label]::before{content:attr(data-label);color:var(--muted);font-size:11px}
- .record-row .record-name{grid-column:1/-1;margin-bottom:4px}
+  .record-row .record-name{grid-column:1/-1;margin-bottom:4px}
+  .selectable-row{grid-template-columns:auto minmax(0,1fr) auto}
+  .selectable-row td.record-selection{grid-column:1;width:auto;align-self:start;padding-top:3px}
+  .selectable-row .record-name{grid-column:2/-1}
  .record-name .table-identity{align-items:flex-start}
  .record-name strong{white-space:normal;line-height:1.5}
  .record-name small{white-space:normal;line-height:1.5}
  .record-row td.record-status{grid-column:1;display:flex;align-items:center;padding-top:4px}
  .record-status::before{display:none}
- .record-row td.record-actions{grid-column:2;grid-row:auto;align-self:end;justify-self:end}
+  .record-row td.record-actions{grid-column:2;grid-row:auto;align-self:end;justify-self:end}
+  .selectable-row td.record-actions{grid-column:3}
 }

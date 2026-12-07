@@ -88,6 +88,9 @@
         </div>
       }
       <button tpButton icon="filter" type="button" (click)="openHotelFilters()">Filtros{{hotelFilterCount()?' ('+hotelFilterCount()+')':''}}</button>
+      @if(hotelAssignmentAvailable()){
+        <button tpButton icon="check" type="button" [attr.aria-pressed]="hotelSelection()!==null" (click)="toggleHotelSelection()">Asignar régimen</button>
+      }
       @if(hotelFilterCount()){<button tpButton variant="quiet" icon="close" (click)="clearHotelFilters()">Limpiar</button>}
     }
     <div class="view-options" role="group" aria-label="Vista de registros">
@@ -122,6 +125,16 @@
     ></button>
     -->
   </tp-filter-bar>
+  @if(hotelAssignmentAvailable() ? hotelSelection() : null; as selection){
+    <div class="hotel-selection-bar">
+      <span role="status">{{selection.size}} {{selection.size===1?'hotel seleccionado':'hoteles seleccionados'}}</span>
+      <button tpButton type="button" icon="check" [busy]="selectingAllHotels()"
+        [disabled]="selectingAllHotels()||loading()||!!error()||!page().total"
+        (click)="selectAllFilteredHotels()">Seleccionar todo</button>
+      <button tpButton variant="quiet" type="button" (click)="toggleHotelSelection()">Cancelar</button>
+      <button tpButton variant="primary" type="button" [disabled]="!selection.size||loading()||selectingAllHotels()" (click)="openHotelRegimeAssignment()">Seleccionar régimen</button>
+    </div>
+  }
   @if(kind==='hoteles'&&!hotelDestinationId&&!hotelDestinations().length){
     <span class="hotel-destination-empty" role="status">{{loading()?'Cargando destinos…':hotelFiltersError()?'No se pudieron cargar los destinos.':'No hay destinos activos en esta categoría.'}}</span>
   }
@@ -146,6 +159,11 @@
       <div class="card-grid">
         @for (record of page().items; track record.id) {
           <div class="record-card">
+          @if(hotelSelection(); as selection){
+            <label class="hotel-card-selection">
+              <input type="checkbox" [checked]="selection.has(record.id)" [attr.aria-label]="'Seleccionar '+record.title" (change)="toggleSelectedHotel(record.id)">
+            </label>
+          }
           <tp-image-card
             [record]="record"
             [hasActions]="kind==='destinos'||kind==='hoteles'||kind==='empleados'"
@@ -162,6 +180,8 @@
         [stickyHeader]="true"
         [records]="page().items"
         [columns]="tableColumns()"
+        [selectedIds]="hotelSelection()"
+        (selectionChanged)="toggleSelectedHotel($event)"
         [actions]="rowActions"
         (actionSelected)="recordAction($event)"
         [title]="kind === 'cotizaciones' ? 'Cliente / pasajero' : 'Nombre'"
@@ -236,6 +256,38 @@
   <p>Puedes preparar tus filtros en cualquier momento. Se aplicarán a los hoteles del destino que selecciones.</p>
   <tp-resource-form submitLabel="Aplicar filtros" [fields]="hotelModalFields()" [value]="hotelFilterDraft()" (saved)="applyHotelFilters($event)" (cancelled)="hotelFiltersOpen.set(false)"/>
 </tp-dialog>
+@if(kind==='hoteles'){
+  @let regimeDialog=hotelRegimeDialog();
+  <tp-dialog [open]="regimeDialog!==null"
+    [title]="regimeDialog?.mode==='edit'?'Cambiar regímenes a '+regimeDialog.record.title:'Seleccionar régimen'"
+    placement="adaptive" [explicitClose]="true" [busy]="hotelRegimesSaving()" (closed)="hotelRegimeDialog.set(null)">
+    @if(regimeDialog; as dialog){
+      @if(dialog.mode==='assign'){
+        <p>Agrega regímenes a {{dialog.hotelIds.length}} {{dialog.hotelIds.length===1?'hotel seleccionado':'hoteles seleccionados'}}. Se conservan los regímenes actuales y el principal.</p>
+      }
+      @if(hotelRegimesError()){
+        <div class="error-banner" role="alert">{{hotelRegimesError()}}</div>
+      }
+      <form class="hotel-regime-form" (ngSubmit)="saveHotelRegimes()">
+        @if(dialog.mode==='edit'){
+          <app-tp-select-search label="Régimen principal" placeholder="Sin régimen principal" [showClear]="false"
+            [options]="hotelPrimaryRegimeOptions()" [ngModel]="hotelRegimeDraft().primary??''" [ngModelOptions]="{standalone:true}"
+            [disabled]="hotelRegimesSaving()" (ngModelChange)="changeHotelPrimaryRegime($event)"/>
+        }
+        <tp-multiselect label="Regímenes" placeholder="Selecciona uno o más regímenes"
+          [options]="hotelRegimes()" [ngModel]="hotelRegimeDraft().ids" [ngModelOptions]="{standalone:true}"
+          [disabled]="hotelRegimesSaving()" (ngModelChange)="changeHotelRegimeDraft($event)"/>
+        <div class="dialog-actions">
+          <button tpButton type="button" icon="close" [disabled]="hotelRegimesSaving()" (click)="hotelRegimeDialog.set(null)">Cancelar</button>
+          <button tpButton type="submit" icon="check" variant="primary" [busy]="hotelRegimesSaving()"
+            [disabled]="hotelRegimesSaving()||(dialog.mode==='assign'&&!hotelRegimeDraft().ids.length)">
+            {{dialog.mode==='assign'?'Asignar regímenes':'Guardar cambios'}}
+          </button>
+        </div>
+      </form>
+    }
+  </tp-dialog>
+}
 <tp-dialog [open]="filtersOpen()" title="Filtrar destinos" eyebrow="Encuentra tu próximo destino" placement="adaptive" (closed)="filtersOpen.set(false)">
   @if(filterLoading()){<tp-state mode="loading" />}
   @else if(filterError()){<tp-state mode="error" [message]="filterError()" (retry)="openDestinationFilters()" />}

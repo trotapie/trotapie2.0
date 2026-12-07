@@ -9,6 +9,8 @@ import {SvgPathIcon} from '../svg-path-icon/svg-path-icon';
 import {parseSvgPathIcon} from '../../utils/svg-path-icon';
 @Component({selector:'tp-data-table',imports:[UiTextPipe,OverlayModule,CatalogIcon,Badge,TpActionsMenuComponent,DatePipe,SvgPathIcon],templateUrl: './data-table.html', styleUrl: './data-table.scss'})
 export class DataTable {stickyHeader=input(false);records=input<TravelRecord[]>([]);title=input('Nombre');columns=input<TableColumn[]>([]);actionable=input(true);actions=input<(record:TravelRecord)=>TpActionMenuItem[]>(()=>[{id:'open',label:'Consultar registro',icon:'arrow'}]);selected=output<TravelRecord>();actionSelected=output<{id:string;record:TravelRecord}>();act(id:string,record:TravelRecord){this.actionSelected.emit({id,record});if(id==='open')this.selected.emit(record);}imageError(e:Event){(e.target as HTMLImageElement).src='/brand/iso.png';}
+  selectedIds=input<ReadonlySet<string>|null>(null);
+  selectionChanged=output<string>();
   private static nextId=0;
   private detailsPrefix=`table-details-${DataTable.nextId++}`;
   detailsOpen=signal<string|null>(null);
