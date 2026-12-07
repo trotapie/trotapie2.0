@@ -1,1 +1,9 @@
-<div class="filter-bar">@if(showSearch()){<app-tp-search-input class="filter-search" label="Buscar registros" [placeholder]="placeholder()" [ngModel]="search()" (ngModelChange)="searchChanged.emit($event)" />}<div class="filter-options"><ng-content/></div></div>
+<div class="filter-bar">
+  <div class="filter-fields">
+    @if(showSearch()){
+      <app-tp-search-input class="filter-search" label="Buscar registros" [placeholder]="placeholder()" [ngModel]="search()" (ngModelChange)="searchChanged.emit($event)" />
+    }
+    <div class="filter-leading"><ng-content select="[filter-leading]"/></div>
+  </div>
+  <div class="filter-options"><ng-content/></div>
+</div>

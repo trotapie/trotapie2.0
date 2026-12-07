@@ -62,6 +62,9 @@
 </section>
 <section class="panel catalog-panel" tpCatalogScroll>
   <tp-filter-bar [search]="search()" (searchChanged)="changeSearch($event)">
+    @if(kind==='hoteles'&&!hotelDestinationId){
+      <app-tp-select-search filter-leading class="hotel-destination-select" [label]="'Destinos '+(hotelDestinationType()==='NACIONAL'?'nacionales':'internacionales')" placeholder="Selecciona un destino" [showClear]="false" [options]="hotelDestinations()" [ngModel]="hotelFilterDestination()" (ngModelChange)="changeHotelDestination($event)"/>
+    }
     @if (kind === 'cotizaciones') {
       <!-- Oculto temporalmente: selector de tipo de cotización.
       <app-tp-select-search class="quote-type-select" label="Tipo de cotización" [options]="quoteTypeOptions" [ngModel]="multiple() ? 'comparativa' : 'individual'" (ngModelChange)="changeQuoteType($event==='comparativa')" [showClear]="false" [showSearch]="false"/>
@@ -119,11 +122,8 @@
     ></button>
     -->
   </tp-filter-bar>
-  @if(kind==='hoteles'&&!hotelDestinationId){
-    <section class="hotel-destination-nav" aria-label="Elegir destino activo">
-      <app-tp-select-search class="hotel-destination-select" [label]="'Destinos '+(hotelDestinationType()==='NACIONAL'?'nacionales':'internacionales')" placeholder="Selecciona un destino" [showClear]="false" [options]="hotelDestinations()" [ngModel]="hotelFilterDestination()" (ngModelChange)="changeHotelDestination($event)"/>
-      @if(!hotelDestinations().length){<span class="hotel-destination-empty" role="status">{{loading()?'Cargando destinos…':hotelFiltersError()?'No se pudieron cargar los destinos.':'No hay destinos activos en esta categoría.'}}</span>}
-    </section>
+  @if(kind==='hoteles'&&!hotelDestinationId&&!hotelDestinations().length){
+    <span class="hotel-destination-empty" role="status">{{loading()?'Cargando destinos…':hotelFiltersError()?'No se pudieron cargar los destinos.':'No hay destinos activos en esta categoría.'}}</span>
   }
   @if(kind==='hoteles'&&!loading()&&!hotelStatusReady()){<p class="hotel-status-note" role="status">La activación e inactivación de hoteles requiere habilitar el campo de estado en Supabase. Puedes consultar, crear y editar hoteles mientras tanto.</p>}
   @if (loading()) {

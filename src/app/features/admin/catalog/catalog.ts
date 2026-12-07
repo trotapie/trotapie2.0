@@ -35,9 +35,14 @@ export class Catalog implements OnInit,OnDestroy {toast=inject(TpToastService);
  hotelDestinationId=Number(inject(ActivatedRoute).snapshot.paramMap.get('destinationId'))||undefined;
  destinationName=inject(ActivatedRoute).snapshot.queryParamMap.get('nombre')||'este destino';
   returnTo=inject(ActivatedRoute).snapshot.queryParamMap.get('volver')||'';
-  hotelFilterDestination=signal<number|null>(null);
-  hotelDestinations=signal<{value:number;label:string}[]>([]);
-  hotelDestinationType=signal<'NACIONAL'|'INTERNACIONAL'>('NACIONAL');
+   hotelDestinations=signal<{value:number;label:string}[]>([]);
+   hotelDestinationType=signal<'NACIONAL'|'INTERNACIONAL'>('NACIONAL');
+   private hotelDestinationByType=signal<Record<'NACIONAL'|'INTERNACIONAL',number|null>>({
+     NACIONAL:null,
+     INTERNACIONAL:null,
+   });
+   hotelFilterDestination=computed(()=>this.hotelDestinationByType()[this.hotelDestinationType()]);
+   private otherHotelDestinationType=computed(()=>this.hotelDestinationType()==='NACIONAL'?'INTERNACIONAL':'NACIONAL');
   hotelFilterStatus=signal('');
    hotelSelectedRegimeIds=signal<number[]>([]);
   hotelStars=signal<number|null>(null);
@@ -64,12 +69,22 @@ export class Catalog implements OnInit,OnDestroy {toast=inject(TpToastService);
     if(generation!==this.generation)return;
     this.hotelStatusReady.set(ready);
     this.hotelDestinations.set(destinations);
-    if(!this.hotelDestinationId&&!destinations.some(destination=>destination.value===this.hotelFilterDestination()))this.hotelFilterDestination.set(destinations[0]?.value??null);
+     if(!this.hotelDestinationId&&!destinations.some(destination=>destination.value===this.hotelFilterDestination())){
+       this.setHotelFilterDestination(destinations[0]?.value??null);
+     }
     this.hotelRegimes.set(regimes.map(row=>({value:Number(row.id),label:row.descripcion})));
     this.hotelFiltersError.set('');
   }catch(e){if(generation===this.generation)this.hotelFiltersError.set('No pudimos cargar los destinos activos. Intenta actualizar nuevamente.');throw e;}}
-  changeHotelType(type:'NACIONAL'|'INTERNACIONAL'){this.hotelDestinationType.set(type);this.hotelFilterDestination.set(null);this.hotelDestinations.set([]);void this.load();}
-  changeHotelDestination(value:number|null){const id=Number(value)||null;this.hotelFilterDestination.set(id&&this.hotelDestinations().some(option=>option.value===id)?id:null);this.page.set({items:[],total:0,page:0});void this.load();}
+   changeHotelType(type:'NACIONAL'|'INTERNACIONAL'){
+     if(type===this.hotelDestinationType())return;
+     this.hotelDestinationType.set(type);
+     this.hotelDestinations.set([]);
+     void this.load();
+   }
+   private setHotelFilterDestination(id:number|null){
+     this.hotelDestinationByType.update(selected=>({...selected,[this.hotelDestinationType()]:id}));
+   }
+   changeHotelDestination(value:number|null){const id=Number(value)||null;this.setHotelFilterDestination(id&&this.hotelDestinations().some(option=>option.value===id)?id:null);this.page.set({items:[],total:0,page:0});void this.load();}
    clearHotelFilters(){this.hotelFilterStatus.set('');this.hotelSelectedRegimeIds.set([]);this.hotelStars.set(null);this.hotelSort.set('catalogo');void this.load();}
   async toggleHotel(record:TravelRecord){if(!this.canEdit()||this.saving()||!this.hotelStatusReady())return;this.saving.set(true);try{await this.resources.hotelActive(record.id,record.status==='Inactivo');this.toast.success('Estado del hotel actualizado.');await this.load(this.page().page);}catch(e){this.toast.error(e instanceof Error?e.message:'No pudimos cambiar el estado del hotel.');}finally{this.saving.set(false);}}
  tableColumns=computed(()=>this.kind==='destinos'?[{key:'tipo_turistico_nombre',label:'Clasificación'},{key:'prioridad_label',label:'Prioridad'},{key:'ubicacion_label',label:'Ubicación'}]:this.definition().columns);
@@ -178,20 +193,27 @@ export class Catalog implements OnInit,OnDestroy {toast=inject(TpToastService);
  definition=computed<ResourceDefinition>(()=>this.kind==='catalogos'||this.kind==='atracciones'?catalogDefinition(this.catalog(),this.kind==='atracciones'):definitions[this.kind]||{kind:'cotizaciones',title:'Cotizaciones',description:'Cada propuesta es el comienzo de una historia. Consulta y da seguimiento a tus solicitudes.',singular:'cotización',icon:'quote',permission:'cotizaciones.edit',fields:[],columns:[{key:'hotel_nombre',label:'Hotel'},{key:'empleado_nombre',label:'Asesor'},{key:'created_at',label:'Fecha'}]});
  canEdit(){return !this.preview&&this.data.auth.hasPermission(this.definition().permission);}
  ngOnInit(){if(this.kind==='catalogos'){let initialized=false;combineLatest([this.route.paramMap,this.route.queryParamMap]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(([params,query])=>{const key=catalogKey(params.get('catalog')||query.get('catalog')||'idiomas');if(initialized&&key===this.catalog())return;initialized=true;clearTimeout(this.timer);this.catalog.set(key);this.search.set(query.get('buscar')||'');this.editorOpen.set(false);this.removeOpen.set(false);this.selected.set(null);this.view.set(this.definition().visual?'cards':'table');void this.load(0);});return;}const q=this.route.snapshot.queryParamMap;if(this.kind==='destinos'){this.destinationType.set(q.get('tipo')==='INTERNACIONAL'?'INTERNACIONAL':'NACIONAL');this.destinationFilters.set({soloActivos:q.get('activos')==='true',divisionAreaId:Number(q.get('division'))||null,regionId:Number(q.get('region'))||null,paisId:Number(q.get('pais'))||null,tipoTuristicoId:Number(q.get('clasificacion'))||null});}this.view.set(this.kind==='destinos'?'table':this.definition().visual?'cards':'table');void this.load(this.kind==='destinos'?Math.max(0,Number(q.get('pagina'))||0):0);}ngOnDestroy(){clearTimeout(this.timer);this.generation++;}
-  private hotelFiltersRestored=false;
-  private restoreHotelFilters(){
-    if(this.hotelFiltersRestored)return;
-    this.hotelFiltersRestored=true;
+   private hotelViewRestored=false;
+   private restoreHotelView(){
+     if(this.hotelViewRestored)return;
+     this.hotelViewRestored=true;
     const q=this.route.snapshot.queryParamMap;
     this.hotelDestinationType.set(q.get('tipoHotel')==='INTERNACIONAL'?'INTERNACIONAL':'NACIONAL');
-    this.hotelFilterDestination.set(Number(q.get('destinoHotel'))||null);
+     this.hotelDestinationByType.set({
+       NACIONAL:null,
+       INTERNACIONAL:null,
+       [this.hotelDestinationType()]:Number(q.get('destinoHotel'))||null,
+       [this.otherHotelDestinationType()]:Number(q.get('otroDestinoHotel'))||null,
+     });
      this.hotelSelectedRegimeIds.set(hotelRegimeIds(q.getAll('regimenHotel')));
     this.hotelStars.set(Number(q.get('estrellasHotel'))||null);
     this.hotelSort.set(q.get('ordenHotel')||'catalogo');
-    this.hotelFilterStatus.set(q.get('estadoHotel')||'');
+     this.hotelFilterStatus.set(q.get('estadoHotel')||'');
+     const view=q.get('vistaHotel');
+     if(view==='cards'||view==='table')this.view.set(view);
   }
   async load(page=0){const generation=++this.generation;this.loading.set(true);this.error.set('');try{let data:Page;
-  if(this.kind==='hoteles'){this.restoreHotelFilters();await this.prepareHotels(generation);if(generation!==this.generation)return;}
+   if(this.kind==='hoteles'){this.restoreHotelView();await this.prepareHotels(generation);if(generation!==this.generation)return;}
  if(this.kind==='destinos')data=await this.destinationPage(page);
    else if(this.kind==='hoteles')data=await this.data.hotelAdminPage(page,this.search(),this.hotelDestinationId||this.hotelFilterDestination()||undefined,this.hotelFilterStatus(),this.hotelDestinationId?undefined:this.hotelDestinations().map(option=>option.value),{regimeIds:this.hotelSelectedRegimeIds(),stars:this.hotelStars(),sort:this.hotelSort()});
  else if(this.preview){if(this.kind==='hoteles')data=await this.data.resource('hoteles',page,this.search(),this.catalog(),this.destinationType(),this.hotelDestinationId);else if(this.kind==='circuitos'){const rows=await this.data.circuits.listCircuitosPublicos();data={items:rows.map(r=>({id:String(r.id),title:r.nombre,subtitle:'Circuito',image:r.imagen_principal,status:'Activo',raw:r})),total:rows.length,page};}else data={items:[],total:0,page};}
@@ -201,7 +223,20 @@ export class Catalog implements OnInit,OnDestroy {toast=inject(TpToastService);
  changeSearch(text:string){this.search.set(text);clearTimeout(this.timer);this.timer=setTimeout(()=>void this.load(),300);}
  async open(record:TravelRecord|null){if(this.kind==='cotizaciones'){if(record)await this.router.navigate(['/admin/cotizaciones',this.multiple()?record.raw['public_id']||record.id:quoteAdminSegment(record.raw['id']||record.id,record.raw['public_id'])],{queryParams:{tipo:this.multiple()?'comparativa':'individual'}});return;}
    if(this.kind==='hoteles'&&this.canEdit()){
-      const volver=this.router.createUrlTree([], {relativeTo:this.route,queryParams:{...this.route.snapshot.queryParams,buscar:this.search()||null,tipoHotel:this.hotelDestinationType(),destinoHotel:this.hotelFilterDestination(),regimenHotel:this.hotelSelectedRegimeIds(),estrellasHotel:this.hotelStars(),ordenHotel:this.hotelSort(),estadoHotel:this.hotelFilterStatus()||null}}).toString();
+      const volver=this.router.createUrlTree([], {relativeTo:this.route,queryParams:{
+        ...this.route.snapshot.queryParams,
+        buscar:this.search()||null,
+        tipoHotel:this.hotelDestinationType(),
+        destinoHotel:this.hotelFilterDestination(),
+        otroDestinoHotel:this.hotelDestinationByType()[this.otherHotelDestinationType()],
+        regimenHotel:this.hotelSelectedRegimeIds(),
+        estrellasHotel:this.hotelStars(),
+        ordenHotel:this.hotelSort(),
+        estadoHotel:this.hotelFilterStatus()||null,
+        vistaHotel:this.view(),
+      }}).toString();
+      // Keep the filtered listing in browser history and in the editor's return link.
+      if(this.router.url!==volver&&!await this.router.navigateByUrl(volver,{replaceUrl:true}))return;
      const route=record?['/admin/hoteles',record.id,'editar']:['/admin/hoteles','nuevo'];
      await this.router.navigate(route,{queryParams:{volver,destino:record?.raw['catalogo_destino_id_resuelto']||this.hotelDestinationId||this.hotelFilterDestination()}});
      return;

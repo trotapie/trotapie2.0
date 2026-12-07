@@ -19,7 +19,7 @@
 .tp-search-input__field {
   display: flex;
   align-items: center;
-  min-height: 3rem;
+  min-height: var(--tp-control-min-height, 3rem);
   gap: .5rem;
   padding: .35rem .45rem .35rem .9rem;
   border: 1px solid var(--line);
