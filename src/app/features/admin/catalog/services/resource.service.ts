@@ -42,11 +42,12 @@ export class ResourceService {
  case 'catalogos':case 'atracciones':{
  const key=(def.kind==='atracciones'?'atracciones':catalog) as CatalogoAdminKey;
  let payload=v;
- if(key==='meses_disponibles'){
+  if(key==='meses_disponibles'){
    const meses=Number(v['meses']);
    if(!Number.isInteger(meses)||meses<1)throw new Error('Captura un número de meses entero mayor que cero.');
-   payload={meses,activo:v['activo']!==false};
- }
+    payload={meses,activo:v['activo']!==false};
+  }
+  if(key==='tipos_turisticos'&&!id)payload={...v,clave:destinationSlug(txt(v['nombre']))};
  if(id)await this.data.catalogs.actualizarCatalogoAdmin(key,n,payload);else await this.data.catalogs.crearCatalogoAdmin(key,payload);break;
  }
   }this.data.invalidate();return createdHotelId;}

@@ -15,6 +15,14 @@ export interface PublicHotelFilters {
   regimeIds: number[];
 }
 
+export interface DestinationExperiences {
+  options: Array<{id:number;slug:string;nombre:string;label:string;iconSvg:string|null}>;
+  cabinIconSvg: string | null;
+}
+
+export const normalizeExperience = (value:string) =>
+  value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+
 export function emptyPublicHotelFilters(): PublicHotelFilters {
   return {search:'', starsMin:null, starsMax:null, regimeIds:[]};
 }
@@ -131,10 +139,10 @@ export class PublicTravelService {
       return [...countries.values()].sort((a,b)=>a.name.localeCompare(b.name,'es'));
     },300_000);
   }
-  async experienceOptions(type: 'NACIONAL' | 'INTERNACIONAL' = 'NACIONAL'): Promise<Array<{id:number;slug:string;nombre:string;label:string}>> {
+  async destinationExperiences(type: 'NACIONAL' | 'INTERNACIONAL' = 'NACIONAL'): Promise<DestinationExperiences> {
     return this.cached('public-experience-options:' + type, async () => {
       const [types, translations, available] = await Promise.all([
-        this.backend.client.from('catalogo_tipos_turisticos').select('id,slug,nombre').eq('activo',true).order('orden').order('id'),
+        this.backend.client.from('catalogo_tipos_turisticos').select('id,slug,nombre,icono_svg').eq('activo',true).order('orden').order('id'),
         this.backend.client.from('catalogo_tipos_turisticos_traducciones').select('tipo_turistico_id,nombre,idioma:idiomas(codigo)'),
         this.availableExperienceIds(type),
       ]);
@@ -143,7 +151,17 @@ export class PublicTravelService {
       const names = new Map((translations.data || [])
         .filter((item:any)=>item.idioma?.codigo===this.language.language())
         .map((item:any)=>[Number(item.tipo_turistico_id),String(item.nombre || '').trim()]));
-      return (types.data||[]).filter(item=>available.has(Number(item.id))).map((item:any)=>({id:Number(item.id),slug:String(item.slug||''),nombre:String(item.nombre||''),label:names.get(Number(item.id)) || String(item.nombre||'')}));
+      const catalog = (types.data || []).map(item=>({
+        id:Number(item.id), slug:item.slug, nombre:item.nombre,
+        label:names.get(Number(item.id)) || item.nombre, iconSvg:item.icono_svg ?? null,
+      }));
+      // Cabañas has its own public button even before destinations are configured for it.
+      const cabins = catalog.find(item=>[item.slug,item.nombre].some(value=>
+        ['cabana','cabanas'].includes(normalizeExperience(value))));
+      return {
+        options: catalog.filter(item=>available.has(item.id)),
+        cabinIconSvg: cabins?.iconSvg ?? null,
+      };
     });
   }
   private async availableExperienceIds(type: 'NACIONAL' | 'INTERNACIONAL'): Promise<Set<number>> {
@@ -166,7 +184,8 @@ export class PublicTravelService {
     const normalize=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,'-');
     const wanted=normalize(slug);
     const aliases=wanted==='playas'?['playa','playas']: [wanted];
-    const item=(await this.experienceOptions()).find(option=>aliases.includes(normalize(option.slug))||aliases.includes(normalize(option.nombre)));
+    const {options}=await this.destinationExperiences();
+    const item=options.find(option=>aliases.includes(normalize(option.slug))||aliases.includes(normalize(option.nombre)));
     return item?.id ?? null;
   }
   async hotelRegimeOptions(){return this.cached('hotel-regime-options',async()=>{const [result,languageId]=await Promise.all([this.backend.client.from('regimen').select('id,traducciones:regimen_traducciones(idioma_id,descripcion)'),this.hotelLanguageId()]);if(result.error)throw result.error;return (result.data||[]).map((item:any)=>({value:Number(item.id),label:item.traducciones?.find((t:any)=>t.idioma_id===languageId)?.descripcion||item.traducciones?.find((t:any)=>t.idioma_id===1)?.descripcion||''})).filter(item=>item.label);});}

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Page } from '../models/travel-record';
 import { InternationalCountry } from '../models/international-geography';
-import type { PublicHotelFilters } from './public-travel.service';
+import type { DestinationExperiences, PublicHotelFilters } from './public-travel.service';
 
 export interface PublicBrowseState {
   search: string;
@@ -9,7 +9,7 @@ export interface PublicBrowseState {
   region: number | null;
   country: number | null;
   experience: string;
-  experiences: Array<{id:number;slug:string;nombre:string;label:string}>;
+  experiences: DestinationExperiences;
   experienceConfigured: boolean;
   countries: InternationalCountry[];
   page: Page;
