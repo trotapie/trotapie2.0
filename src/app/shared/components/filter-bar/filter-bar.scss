@@ -3,3 +3,23 @@
 :host { min-width:0; max-width:100%; }
 .filter-bar { flex-wrap:wrap; }
 .filter-options { min-width:0; max-width:100%; }
+.filter-fields { display:contents; }
+.filter-fields:has(.filter-leading:not(:empty)) {
+  --tp-control-min-height:3.5rem;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:end;
+  gap:16px;
+  flex:1 1 380px;
+  min-width:0;
+  max-width:716px;
+}
+.filter-fields:has(.filter-leading:not(:empty)) .filter-search,
+.filter-leading { min-width:0; }
+.filter-leading:empty { display:none; }
+@media(max-width:600px){
+  .filter-fields:has(.filter-leading:not(:empty)) {
+    grid-template-columns:minmax(0,1fr);
+    flex-basis:100%;
+  }
+}

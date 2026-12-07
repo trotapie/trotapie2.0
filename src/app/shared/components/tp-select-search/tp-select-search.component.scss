@@ -3,7 +3,7 @@
 .tp-select-search__label { display: block; margin: 0 0 .45rem .2rem; color: var(--muted); font-size: .72rem; font-weight: 500; letter-spacing: .02em; }
 .tp-select-search--booking .tp-select-search__label { color: var(--brand, #15803d); font-weight: 500; line-height: 1rem; }
 .tp-select-search__label--required::after { margin-left: .2rem; color: #c2413d; content: '*'; }
-.tp-select-search__trigger { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3rem; gap: .75rem; padding: .75rem .9rem; color: var(--ink); border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); text-align: left; transition: border-color .18s ease, box-shadow .18s ease; }
+.tp-select-search__trigger { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--tp-control-min-height, 3rem); gap: .75rem; padding: .75rem .9rem; color: var(--ink); border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); text-align: left; transition: border-color .18s ease, box-shadow .18s ease; }
 .tp-select-search__trigger:hover, .tp-select-search--open .tp-select-search__trigger { border-color: var(--brand, #00a67c); box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand, #00a67c) 20%, transparent); }
 .tp-select-search--no-hover-highlight .tp-select-search__trigger:hover { border-color: var(--line); box-shadow: none; }
 .tp-select-search__trigger:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand, #00a67c) 35%, transparent); outline-offset: 2px; }
