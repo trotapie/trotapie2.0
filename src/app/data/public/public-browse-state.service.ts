@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Page } from '../models/travel-record';
 import { InternationalCountry } from '../models/international-geography';
+import type { PublicHotelFilters } from './public-travel.service';
 
 export interface PublicBrowseState {
   search: string;
@@ -14,7 +15,7 @@ export interface PublicBrowseState {
   page: Page;
   cover: {url_imagen?:string;nombre_destino?:string} | null;
   heroPhotos: Array<{src:string;location:string;homeStyle?:unknown}>;
-  hotelFilters: {search:string;starsMin:number|null;starsMax:number|null;regime:number|null};
+  hotelFilters: PublicHotelFilters;
   hotelRegimes: Array<{value:number;label:string}>;
   hotelPageSize: number;
   homeSection: 'home' | 'destinations';

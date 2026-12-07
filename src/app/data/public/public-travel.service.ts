@@ -4,9 +4,20 @@ import { LanguageService } from '../../core/services/language.service';
 import { Page, PAGE_SIZE, normalizeRecord, Row } from '../models/travel-record';
 import { randomSample } from '../../core/utils/random-sample';
 import {InternationalCountry} from '../models/international-geography';
-import {hotelStatusColumnAvailable} from '../utils/hotel-catalog-filters';
+import {filterHotelRegimes,HOTEL_REGIME_FILTER_EMBED,hotelStatusColumnAvailable} from '../utils/hotel-catalog-filters';
 const HOTEL_COLUMNS =
   'id,estrellas,fondo,orden,ubicacion,traducciones:hotel_traducciones(idioma_id,nombre_hotel,descripcion),catalogoDestino:catalogo_destino_id!inner(id,nombre)';
+
+export interface PublicHotelFilters {
+  search: string;
+  starsMin: number | null;
+  starsMax: number | null;
+  regimeIds: number[];
+}
+
+export function emptyPublicHotelFilters(): PublicHotelFilters {
+  return {search:'', starsMin:null, starsMax:null, regimeIds:[]};
+}
 
 @Injectable({ providedIn: 'root' })
 export class PublicTravelService {
@@ -159,16 +170,16 @@ export class PublicTravelService {
     return item?.id ?? null;
   }
   async hotelRegimeOptions(){return this.cached('hotel-regime-options',async()=>{const [result,languageId]=await Promise.all([this.backend.client.from('regimen').select('id,traducciones:regimen_traducciones(idioma_id,descripcion)'),this.hotelLanguageId()]);if(result.error)throw result.error;return (result.data||[]).map((item:any)=>({value:Number(item.id),label:item.traducciones?.find((t:any)=>t.idioma_id===languageId)?.descripcion||item.traducciones?.find((t:any)=>t.idioma_id===1)?.descripcion||''})).filter(item=>item.label);});}
-  async hotelPage(id: number, page = 0, pageSize = 10, filters:{search:string;starsMin:number|null;starsMax:number|null;regime:number|null}={search:'',starsMin:null,starsMax:null,regime:null}): Promise<Page> {
+  async hotelPage(id: number, page = 0, pageSize = 10, filters = emptyPublicHotelFilters()): Promise<Page> {
     return this.cached('hotels:' + id + ':' + page + ':' + pageSize + ':' + JSON.stringify(filters), async () => {
       const languageId=await this.hotelLanguageId();
       const columns=filters.search.trim()?HOTEL_COLUMNS.replace('traducciones:hotel_traducciones(', 'traducciones:hotel_traducciones!inner('):HOTEL_COLUMNS;
-      let query=this.backend.client.from('hoteles').select(columns+(filters.regime?',regimenes:regimen_hotel!inner(regimen_id)':''),{count:'exact'}).eq('catalogo_destino_id',id);
+      let query=this.backend.client.from('hoteles').select(columns+(filters.regimeIds.length?HOTEL_REGIME_FILTER_EMBED:''),{count:'exact'}).eq('catalogo_destino_id',id);
       if(await this.hotelStatusAvailable())query=query.eq('activo',true);
       if(filters.search.trim())query=query.ilike('traducciones.nombre_hotel','%'+filters.search.replace(/[%_,]/g,'').trim()+'%').eq('traducciones.idioma_id',languageId);
       if(filters.starsMin!==null)query=query.gte('estrellas',filters.starsMin);
       if(filters.starsMax!==null)query=query.lte('estrellas',filters.starsMax);
-      if(filters.regime!==null)query=query.eq('regimenes.regimen_id',filters.regime);
+      query=filterHotelRegimes(query,filters.regimeIds);
       const result=await query.order('orden').order('id').range(page*pageSize,(page+1)*pageSize-1);
       if (result.error) throw result.error;
       return {

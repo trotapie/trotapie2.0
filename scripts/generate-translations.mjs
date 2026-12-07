@@ -9,6 +9,13 @@ const de = JSON.parse(fs.readFileSync('public/i18n/de.json', 'utf8'));
 const pt = JSON.parse(fs.readFileSync('public/i18n/pt.json', 'utf8'));
 
 const ui = {
+  'Régimen de hospedaje': {en:'Stay plan',fr:'Formule de séjour',de:'Verpflegung',pt:'Regime de hospedagem'},
+  'Todos los regímenes': {en:'All plans',fr:'Toutes les formules',de:'Alle Verpflegungsarten',pt:'Todos os regimes'},
+  'Seleccionar visibles': {en:'Select visible options',fr:'Sélectionner les options visibles',de:'Sichtbare Optionen auswählen',pt:'Selecionar opções visíveis'},
+  'Quitar visibles': {en:'Deselect visible options',fr:'Désélectionner les options visibles',de:'Sichtbare Optionen abwählen',pt:'Desmarcar opções visíveis'},
+  'Limpiar búsqueda': {en:'Clear search',fr:'Effacer la recherche',de:'Suche löschen',pt:'Limpar busca'},
+  '1 seleccionado': {en:'1 selected',fr:'1 sélection',de:'1 ausgewählt',pt:'1 selecionado'},
+  '{count} seleccionados': {en:'{count} selected',fr:'{count} sélections',de:'{count} ausgewählt',pt:'{count} selecionados'},
   'Inicio': { en: 'Home', fr: 'Accueil', de: 'Startseite', pt: 'Início' },
   'Destinos': { en: 'Destinations', fr: 'Destinations', de: 'Reiseziele', pt: 'Destinos' },
   'Circuitos': { en: 'Tours', fr: 'Circuits', de: 'Rundreisen', pt: 'Circuitos' },

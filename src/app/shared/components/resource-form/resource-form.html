@@ -12,7 +12,7 @@
       }@else if(field.type==='multiselect'){
         @let values = model()[field.key] || [];
         <div [class.multiselect-with-preview]="!!field.selectionPreview">
-          <app-tp-multiselect [label]="field.label" [name]="field.key" [options]="$any(field.options||[])" [ngModel]="values" [required]="!!field.required" [disabled]="disabled()||busy()" (ngModelChange)="set(field.key,$event)"/>
+          <app-tp-multiselect [label]="field.label" [name]="field.key" [placeholder]="field.placeholder ?? 'Seleccionar'" [options]="$any(field.options||[])" [ngModel]="values" [required]="!!field.required" [disabled]="disabled()||busy()" (ngModelChange)="set(field.key,$event)"/>
           @if(field.selectionPreview; as selection){
             <button tpButton class="selection-preview-button" type="button" variant="icon" icon="eye"
               [attr.aria-label]="'Ver '+selection.title.toLowerCase()"
