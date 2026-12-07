@@ -91,8 +91,6 @@ export class HotelInformation {
     });
     return tabs;
   });
-  readonly columns = computed(() => Math.min(this.tabs().length, 4));
-  readonly panelRow = computed(() => Math.ceil(this.tabs().length / this.columns()) + 1);
   schedules = computed(() => {
     const hours = this.hotel().horarios;
     return [
@@ -111,7 +109,6 @@ export class HotelInformation {
   }
   tabId(key: string) { return `${this.instanceId}-tab-${key}`; }
   panelId(key: string) { return `${this.instanceId}-panel-${key}`; }
-  tabRow(index: number) { return Math.floor(index / this.columns()) + 1; }
   private range(start?: string, end?: string) { return [start, end].filter(Boolean).join(' – '); }
   select(key: string) {
     this.selected.update(current => current === key ? null : key);
