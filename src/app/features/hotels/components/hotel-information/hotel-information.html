@@ -3,10 +3,9 @@
     <span class="eyebrow"><ng-container *ngTemplateOutlet="label; context:{key:'antetitulo',en:'Everything for your stay'}"/></span>
     <h2><ng-container *ngTemplateOutlet="label; context:{key:'titulo',en:'Get to know your hotel'}"/></h2>
   </div>
-  <div class="hotel-tabs" [inert]="!!copyEditor()" [style.--tab-columns]="columns()" [style.--panel-row]="panelRow()">
+  <div class="hotel-tabs" [inert]="!!copyEditor()" [style.--tab-columns]="tabs().length">
     @for (tab of tabs(); track tab.key) {
-      <h3 class="accordion-heading" [class.row-start]="$index % columns() === 0" [class.row-end]="($index + 1) % columns() === 0 || $last"
-        [class.next-row]="$index >= columns()" [style.grid-column]="$index % columns() + 1" [style.grid-row]="tabRow($index)">
+      <h3 class="accordion-heading">
         <button type="button" [id]="tabId(tab.key)" [attr.aria-expanded]="selected() === tab.key" [attr.aria-controls]="panelId(tab.key)" [class.selected]="selected() === tab.key" (click)="select(tab.key)" (keydown)="navigateTabs($event, $index)">
           <span class="tab-label">
             @if (tab.svg; as icon) { <tp-svg-path-icon [icon]="icon" /> }
@@ -33,8 +32,15 @@
       @case ('amenities') {
         <h3>{{ text('Detalles que hacen la diferencia', 'Details that make a difference') }}</h3>
         @if (hotel().actividades?.length) {
-          <ul class="amenity-grid">@for (item of hotel().actividades; track $index) { <li><tp-icon name="check" /><span>{{ item.descripcion || item.nombre }}</span></li> }</ul>
-          <p class="note"><strong>{{ text('Nota') }}:</strong> {{ text('Algunas amenidades pueden tener un costo adicional.') }}</p>
+          <ul class="amenity-grid">
+            @for (item of hotel().actividades; track $index) {
+              <li>{{ item.descripcion || item.nombre }}</li>
+            }
+          </ul>
+          <p class="note amenity-note">
+            <tp-icon name="check" />
+            <span>{{ text('Algunas amenidades pueden tener un costo adicional.') }}</span>
+          </p>
         } @else { <p class="note">{{ text('Consulta con tu asesor las amenidades disponibles en este hotel.', 'Ask your adviser about amenities available at this hotel.') }}</p> }
       }
       @default {
