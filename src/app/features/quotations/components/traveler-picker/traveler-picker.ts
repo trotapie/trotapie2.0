@@ -1,8 +1,9 @@
-import { Component, computed, inject, input, model, signal } from '@angular/core';
+import { Component, computed, inject, input, model, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { copyOverride, QUOTE_COPY, type CopyBlock } from '../../../../../../supabase/functions/_shared/quote-copy';
 import { LanguageService } from '../../../../core/services/language.service';
 import { Button } from '../../../../shared/components/button/button';
+import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { TpSelectSearchComponent } from '../../../../shared/components/tp-select-search/tp-select-search.component';
 import { DEFAULT_ROOM_LIMITS, type Room } from '../../models/room';
@@ -14,11 +15,11 @@ import {
 
 @Component({
   selector: 'tp-traveler-picker',
-  imports: [FormsModule, Button, Icon, TpSelectSearchComponent],
+  imports: [FormsModule, Button, Dialog, Icon, TpSelectSearchComponent],
   templateUrl: './traveler-picker.html',
   styleUrl: './traveler-picker.scss',
 })
-export class TravelerPicker {
+export class TravelerPicker implements OnInit {
   private readonly language = inject(LanguageService);
   readonly party = model.required<TravelParty>();
   readonly limits = input(DEFAULT_ROOM_LIMITS);
@@ -27,13 +28,21 @@ export class TravelerPicker {
   readonly roomTypes = input<RoomType[]>([]);
   readonly copy = input<CopyBlock>({});
   readonly expanded = signal(false);
+  readonly ageDialog = signal<{
+    room: number;
+    action: string;
+    children: { index: number; age: number | null }[];
+  } | null>(null);
+  readonly canSaveAges = computed(() =>
+    this.ageDialog()?.children.every(({ age }) => age !== null && Number.isInteger(age) && age >= 0 && age <= 17) ?? false);
   readonly ageOptions = computed(() => Array.from({ length: 18 }, (_, age) => ({
     value: age,
-    label: this.countText(age, 'anio', 'anios', '{count} año', '{count} años'),
+    label: this.ageText(age),
   })));
   readonly rooms = computed(() => allocatedRooms(this.party(), this.limits()));
   readonly recommendedRooms = computed(() => recommendRooms(this.party(), this.limits()));
   readonly editableDistribution = computed(() => this.party().custom ?? customizeRooms(this.rooms()));
+  readonly recommendedAssignments = computed(() => customizeRooms(this.recommendedRooms()).roomsByChild);
   readonly unassignedAdults = computed(() => this.party().adults
     - this.rooms().reduce((total, room) => total + room.adults, 0));
   readonly unassignedChildren = computed(() => this.party().childAges.length
@@ -41,6 +50,10 @@ export class TravelerPicker {
   readonly allocationValid = computed(() => hasAllocatedParty(this.party(), this.rooms())
     && this.rooms().every(room => room.adults > 0));
   readonly roomTypesValid = computed(() => this.rooms().every(room => validRoomConfiguration(room, this.roomTypes())));
+
+  ngOnInit(): void {
+    this.expanded.set(this.party().custom !== null);
+  }
 
   text(label: string, params: Record<string, number | string> = {}): string {
     return copyOverride(this.copy(), label) ?? this.language.formatText(label, params);
@@ -62,6 +75,10 @@ export class TravelerPicker {
 
   childCount(count: number): string {
     return this.countText(count, 'menor', 'menoresConteo', '{count} menor', '{count} menores');
+  }
+
+  ageText(age: number): string {
+    return this.countText(age, 'anio', 'anios', '{count} año', '{count} años');
   }
 
   capacityNotice(count: number): string {
@@ -98,19 +115,51 @@ export class TravelerPicker {
     });
   }
 
-  setAge(child: number, age: string | number | null): void {
-    const value = age === null ? null : Number(age);
-    this.party.update(party => ({
-      ...party,
-      childAges: party.childAges.map((current, index) => index === child ? value : current),
+  childrenInRoom(room: number, assignments: (number | null)[]): number[] {
+    return assignments.flatMap((assignedRoom, index) => assignedRoom === room ? [index] : []);
+  }
+
+  ageAction(ages: Room['childAges']): string {
+    return ages.every(age => age !== null) ? 'Editar edades' : 'Asignar edades de menores';
+  }
+
+  openAgeDialog(room: number, children: number[]): void {
+    const { childAges } = this.party();
+    const entries = children.map(index => ({ index, age: childAges[index] }));
+    this.ageDialog.set({
+      room,
+      action: this.ageAction(entries.map(child => child.age)),
+      children: entries,
+    });
+  }
+
+  setDraftAge(index: number, age: string | number | null): void {
+    this.ageDialog.update(dialog => dialog && ({
+      ...dialog,
+      children: dialog.children.map(child => child.index === index
+        ? { ...child, age: age === null ? null : Number(age) }
+        : child),
     }));
   }
 
+  saveAges(): void {
+    const dialog = this.ageDialog();
+    if (!dialog || !this.canSaveAges()) return;
+    const childAges = [...this.party().childAges];
+    for (const { index, age } of dialog.children) childAges[index] = age;
+    this.party.update(party => ({ ...party, childAges }));
+    this.ageDialog.set(null);
+  }
+
   toggleCustom(): void {
-    const opening = !this.expanded();
-    this.expanded.set(opening);
+    if (this.expanded()) {
+      this.useRecommendation();
+      return;
+    }
+
+    this.expanded.set(true);
     const party = this.party();
-    if (!opening || party.custom || party.roomPreferences?.some(Boolean)) return;
+    if (party.custom || party.roomPreferences?.some(Boolean)) return;
 
     this.updateDistribution({
       ...party,
@@ -123,6 +172,7 @@ export class TravelerPicker {
 
   useRecommendation(): void {
     this.updateDistribution({ ...this.party(), custom: null });
+    this.expanded.set(false);
   }
 
   canChangeRoomAdults(index: number, change: -1 | 1): boolean {

@@ -1758,6 +1758,12 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "de": "Noch zu verteilende Reisende",
     "pt": "Viajantes sem quarto"
   },
+  "Asigna todas las edades de los menores para continuar.": {
+    "en": "Enter all children’s ages to continue.",
+    "fr": "Renseignez l’âge de chaque enfant pour continuer.",
+    "de": "Geben Sie das Alter aller Kinder an, um fortzufahren.",
+    "pt": "Informe a idade de todas as crianças para continuar."
+  },
   "Cada habitación debe tener al menos un adulto.": {
     "en": "Each room needs at least one adult.",
     "fr": "Chaque chambre doit accueillir au moins un adulte.",
@@ -1877,6 +1883,36 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "fr": "Âge de l’enfant {number}",
     "de": "Alter von Kind {number}",
     "pt": "Idade da criança {number}"
+  },
+  "Asignar edades de menores": {
+    "en": "Set children’s ages",
+    "fr": "Renseigner l’âge des enfants",
+    "de": "Alter der Kinder angeben",
+    "pt": "Informar a idade das crianças"
+  },
+  "Editar edades": {
+    "en": "Edit ages",
+    "fr": "Modifier les âges",
+    "de": "Altersangaben bearbeiten",
+    "pt": "Editar idades"
+  },
+  "Guardar edades": {
+    "en": "Save ages",
+    "fr": "Enregistrer les âges",
+    "de": "Altersangaben speichern",
+    "pt": "Salvar idades"
+  },
+  "Menor {number}": {
+    "en": "Child {number}",
+    "fr": "Enfant {number}",
+    "de": "Kind {number}",
+    "pt": "Criança {number}"
+  },
+  "Edad pendiente": {
+    "en": "Age not set",
+    "fr": "Âge à renseigner",
+    "de": "Alter fehlt",
+    "pt": "Idade não informada"
   },
   "Seleccionar edad": {
     "en": "Select age",

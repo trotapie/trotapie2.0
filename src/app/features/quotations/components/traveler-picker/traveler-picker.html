@@ -27,44 +27,49 @@
         <button type="button" [attr.aria-label]="text('Agregar un menor')" [disabled]="!canChangeParty('children', 1)" (click)="changeParty('children', 1)"><tp-icon name="plus" aria-hidden="true" /></button>
       </div>
     </div>
-    @if (party().childAges.length) {
-      <div class="child-fields">
-        @for (age of party().childAges; track $index; let child = $index) {
-          <app-tp-select-search [label]="numbered('edad', 'Edad del menor {number}', child + 1)"
-            [options]="ageOptions()" [ngModel]="age" (ngModelChange)="setAge(child, $event)"
-            [ngModelOptions]="{ standalone: true }" [placeholder]="text(labels.seleccionarEdad)"
-            [required]="true" [showClear]="false" [showSearch]="false" />
-        }
-      </div>
-    }
   </div>
 
   <div class="picker-block">
     <h3 class="distribution-heading"><tp-icon name="sparkles" aria-hidden="true" />{{ text('Distribución recomendada') }}</h3>
     <ul class="room-summary" aria-live="polite">
       @for (room of recommendedRooms(); track $index; let index = $index) {
+        @let roomTitle = numbered('titulo', 'Habitación {number}', index + 1);
+        @let children = childrenInRoom(index, recommendedAssignments());
         <li>
           <span class="room-icon"><tp-icon name="hotel" aria-hidden="true" /></span>
           <div>
-            <strong>{{ numbered('titulo', 'Habitación {number}', index + 1) }}</strong>
+            <strong>{{ roomTitle }}</strong>
             <small>{{ adultCount(room.adults) }} · {{ childCount(room.children) }}</small>
           </div>
-          @if (room.adults > 0 && room.adults + room.children <= limits().maxPeoplePerRoom) {
-            <tp-icon class="room-check" name="check-circle" aria-hidden="true" />
-          }
+          <div class="room-summary-actions">
+            @let agesPending = room.childAges.includes(null);
+            @if (children.length) {
+              @let action = text(ageAction(room.childAges));
+              <button tpButton type="button" class="ages-button" aria-haspopup="dialog"
+                [attr.aria-label]="action + ' · ' + roomTitle"
+                (click)="openAgeDialog(index, children)">{{ action }}</button>
+            }
+            @if (room.adults > 0 && room.adults + room.children <= limits().maxPeoplePerRoom) {
+              <tp-icon class="room-check" [class.room-check-pending]="agesPending"
+                [name]="agesPending ? 'info' : 'check-circle'" aria-hidden="true" />
+            }
+          </div>
         </li>
       }
     </ul>
+    <div role="status">
+      @if (party().childAges.includes(null)) {
+        <p class="allocation-status">
+          <tp-icon name="info" aria-hidden="true" />
+          {{ text('Asigna todas las edades de los menores para continuar.') }}
+        </p>
+      }
+    </div>
     <p class="distribution-note">{{ text('Distribución ilustrativa. La categoría de habitación y su disponibilidad se confirmarán con el hotel.') }}</p>
-    @if (party().custom && !expanded()) {
-      <div class="custom-actions">
-        <button tpButton icon="sparkles" type="button" (click)="useRecommendation()">{{ text('Usar distribución recomendada') }}</button>
-      </div>
-    }
   </div>
 
   <div class="picker-block">
-    <button class="custom-toggle" type="button" [attr.aria-expanded]="expanded()" aria-controls="custom-traveler-distribution" (click)="toggleCustom()">
+    <button #customToggle class="custom-toggle" type="button" [attr.aria-expanded]="expanded()" aria-controls="custom-traveler-distribution" (click)="toggleCustom()">
       <tp-icon name="sliders" aria-hidden="true" />
       <span>
         <strong>{{ text('Personalizar distribución') }}</strong>
@@ -79,7 +84,7 @@
       <tp-icon class="custom-chevron" [name]="expanded() ? 'chevron-up' : 'chevron-down'" aria-hidden="true" />
     </button>
     <div role="status">
-      @if (!allocationValid()) {
+      @if (expanded() && !allocationValid()) {
         @let adultsToAssign = unassignedAdults();
         @let childrenToAssign = unassignedChildren();
         <div class="allocation-status">
@@ -107,7 +112,8 @@
       @if (expanded()) {
         <ul class="custom-rooms">
           @for (room of rooms(); track $index; let index = $index) {
-            @let roomTitle = numbered('titulo', 'Habitación {number}', index + 1);
+             @let roomTitle = numbered('titulo', 'Habitación {number}', index + 1);
+             @let children = childrenInRoom(index, editableDistribution().roomsByChild);
             <li>
               <div class="custom-room-row">
                 <span class="room-icon"><tp-icon name="hotel" aria-hidden="true" /></span>
@@ -132,8 +138,22 @@
                     <output>{{ number(room.children) }}</output>
                     <button type="button" [attr.aria-label]="text('Agregar un menor')" [disabled]="!canChangeRoomChildren(index, 1)" (click)="changeRoomChildren(index, 1)"><tp-icon name="plus" aria-hidden="true" /></button>
                   </div>
-                </div>
-              }
+                 </div>
+               }
+               @if (children.length) {
+                 @let action = text(ageAction(room.childAges));
+                 <div class="room-children">
+                   <ul>
+                     @for (child of children; track child) {
+                       @let age = party().childAges[child];
+                       <li>{{ text('Menor {number}', { number: child + 1 }) }} · {{ age === null ? text('Edad pendiente') : ageText(age) }}</li>
+                     }
+                   </ul>
+                   <button tpButton type="button" class="ages-button" aria-haspopup="dialog"
+                     [attr.aria-label]="action + ' · ' + roomTitle"
+                     (click)="openAgeDialog(index, children)">{{ action }}</button>
+                 </div>
+               }
               @let types = typeOptions(room);
               @let beds = bedOptions(room);
               <div class="form-grid room-configuration">
@@ -156,9 +176,29 @@
         </ul>
         <div class="custom-actions">
           <button tpButton icon="plus" type="button" [disabled]="rooms().length >= party().adults || rooms().length >= limits().maxRooms" (click)="addRoom()">{{ text('Agregar habitación') }}</button>
-          <button tpButton icon="sparkles" type="button" [disabled]="!party().custom" (click)="useRecommendation()">{{ text('Usar distribución recomendada') }}</button>
+          <button tpButton icon="sparkles" type="button" [disabled]="!party().custom" (click)="useRecommendation(); customToggle.focus()">{{ text('Usar distribución recomendada') }}</button>
         </div>
       }
     </div>
   </div>
 </section>
+
+<tp-dialog [open]="ageDialog() !== null" [title]="text(ageDialog()?.action ?? 'Asignar edades de menores')"
+  [eyebrow]="ageDialog() ? numbered('titulo', 'Habitación {number}', ageDialog()!.room + 1) : ''"
+  placement="adaptive" [explicitClose]="true" (closed)="ageDialog.set(null)">
+  @if (ageDialog(); as dialog) {
+    <div class="child-fields">
+      @for (child of dialog.children; track child.index) {
+        <app-tp-select-search [label]="numbered('edad', 'Edad del menor {number}', child.index + 1)"
+          [options]="ageOptions()" [ngModel]="child.age" (ngModelChange)="setDraftAge(child.index, $event)"
+          [ngModelOptions]="{ standalone: true }" [placeholder]="text(labels.seleccionarEdad)"
+          [required]="true" [showClear]="false" [showSearch]="false" />
+      }
+    </div>
+  }
+  <div class="dialog-actions">
+    <button tpButton type="button" icon="close" (click)="ageDialog.set(null)">{{ text('Cancelar') }}</button>
+    <button tpButton type="button" variant="primary" icon="check" [disabled]="!canSaveAges()"
+      (click)="saveAges()">{{ text('Guardar edades') }}</button>
+  </div>
+</tp-dialog>

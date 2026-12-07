@@ -33,6 +33,7 @@
   font-size: 14px;
 }
 .distribution-heading tp-icon, .room-check { color: var(--brand); }
+.room-check-pending { color: var(--warning); }
 .traveler-count,
 .room-summary li,
 .custom-room-row {
@@ -89,7 +90,20 @@
   background: var(--muted-surface);
 }
 .room-summary li, .custom-room-row { justify-content: flex-start; }
-.room-check, .custom-room-row .remove-room { margin-inline-start: auto; flex-shrink: 0; }
+.room-summary-actions, .custom-room-row .remove-room { margin-inline-start: auto; }
+.room-summary-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.room-check, .custom-room-row .remove-room { flex-shrink: 0; }
+.ages-button {
+  min-height: 44px;
+  white-space: normal;
+  background: var(--surface);
+  text-align: center;
+}
 .room-icon {
   display: grid;
   place-items: center;
@@ -139,12 +153,42 @@
 }
 .custom-room-row { margin-bottom: 12px; }
 .room-configuration { margin-top: 12px; }
+.room-children {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+.room-children ul {
+  margin: 0;
+  padding-inline-start: 18px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
 .child-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: end;
-  gap: 10px;
-  margin-top: 12px;
+  gap: 12px;
+}
+.child-fields > :only-child { grid-column: 1 / -1; }
+@media (max-width: 360px) {
+  .child-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .room-summary li:has(.ages-button) {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  .room-summary li:has(.ages-button) .room-summary-actions {
+    grid-column: 2;
+    justify-content: space-between;
+    margin-inline-start: 0;
+  }
 }
 .custom-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .counter button:focus-visible, .remove-room:focus-visible, .custom-toggle:focus-visible {
