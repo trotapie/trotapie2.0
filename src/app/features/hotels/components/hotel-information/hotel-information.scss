@@ -6,8 +6,8 @@
 .accordion-heading.row-start { --row-start:18px; }
 .accordion-heading.row-end { --row-end:18px; }
 .accordion-heading.next-row { margin-top:8px; }
-.hotel-tabs button { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:48px; border:0; border-radius:13px; padding:14px 12px; background:transparent; color:var(--muted); cursor:pointer; font:inherit; font-size:13px; min-width:0; }
-.hotel-tabs button span { overflow-wrap:anywhere; }
+.hotel-tabs button { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; border:0; border-radius:13px; padding:14px 12px; background:transparent; color:var(--muted); cursor:pointer; font:inherit; font-size:13px; min-width:0; }
+.tab-label { display:flex; flex:1; align-items:center; justify-content:center; gap:10px; min-width:0; overflow-wrap:anywhere; }
 .hotel-tabs button.selected { color:var(--surface); background:var(--brand); }
 .hotel-tabs button:focus-visible { outline:2px solid var(--brand); outline-offset:3px; }
 .hotel-tabs tp-icon { flex-shrink:0; }
@@ -33,7 +33,7 @@ h3 { margin:0 0 20px; font-size:20px; letter-spacing:-.03em; }
 .amenity-grid tp-icon { color:var(--brand); flex-shrink:0; }
 .hotel-actions { border-top:1px solid var(--line); margin-top:20px; padding-top:20px; display:flex; gap:10px; flex-wrap:wrap; }
 .hotel-actions :is(a,.preview-quote-action) { margin-left:auto; }
-@media(max-width:700px) { .hotel-information { padding:20px; border-radius:22px; } .hotel-tabs { display:flex; flex-direction:column; } .accordion-heading { border-radius:16px !important; } .accordion-heading:not(:first-child) { margin-top:8px; } .hotel-tabs button { justify-content:flex-start; padding:12px; } .expand-icon { margin-left:auto; } .hotel-panel { padding:20px 0 12px; } .schedule-grid { grid-template-columns:1fr; gap:10px; } .schedule-grid article { padding:16px; } .schedule-grid strong { font-size:20px; } .amenity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .hotel-actions>* { flex:1 1 130px; } .hotel-actions :is(a,.preview-quote-action) { margin-left:0; flex-basis:100%; } }
+@media(max-width:700px) { .hotel-information { padding:20px; border-radius:22px; } .hotel-tabs { display:flex; flex-direction:column; } .accordion-heading { border-radius:16px !important; } .accordion-heading:not(:first-child) { margin-top:8px; } .hotel-tabs button { padding:12px; } .tab-label { justify-content:flex-start; } .hotel-panel { padding:20px 0 12px; } .schedule-grid { grid-template-columns:1fr; gap:10px; } .schedule-grid article { padding:16px; } .schedule-grid strong { font-size:20px; } .amenity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .hotel-actions>* { flex:1 1 130px; } .hotel-actions :is(a,.preview-quote-action) { margin-left:0; flex-basis:100%; } }
 @media(max-width:380px) { .amenity-grid { grid-template-columns:1fr; } }
 @media(prefers-reduced-motion:reduce) { .hotel-panel-collapse { transition:none; } }
 
