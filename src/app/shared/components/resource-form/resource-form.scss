@@ -7,3 +7,54 @@
 @supports(position-area:bottom span-left){
   .svg-preview{inset:auto;margin:8px 0;position-area:bottom span-left;position-try-fallbacks:flip-block,flip-inline}
 }
+
+.multiselect-with-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.selection-preview-button {
+  width: 44px;
+  min-height: 44px;
+  margin-block-end: 2px;
+}
+
+.selection-preview-note {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.selection-preview-note:empty {
+  display: none;
+}
+
+.selection-preview-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.selection-preview-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 14px;
+}
+
+.selection-preview-list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.selection-preview-list button {
+  flex: 0 0 auto;
+}
+
+.selection-preview-list li + li {
+  border-block-start: 1px solid var(--line);
+}
