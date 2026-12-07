@@ -318,7 +318,7 @@ export class CatalogosAdminService {
       case 'tipos_turisticos': {
         const { data, error } = await this.client
           .from('catalogo_tipos_turisticos')
-          .select('id, slug, nombre, activo, orden')
+          .select('id, slug, nombre, activo, orden, icono_svg')
           .order('orden', { ascending: true })
           .order('id', { ascending: true });
         if (error) throw error;
@@ -774,7 +774,8 @@ export class CatalogosAdminService {
         const ordenMaximo = Number((ultimoRegistro as any)?.orden);
         const siguienteOrden = Number.isFinite(ordenMaximo) ? ordenMaximo + 1 : 1;
         const insertPayload = catalogo === 'tipos_turisticos'
-          ? { slug: payload.clave ?? null, nombre: payload.nombre ?? null, activo: payload.activo ?? true, orden: siguienteOrden }
+          ? { slug: payload.clave ?? null, nombre: payload.nombre ?? null, activo: payload.activo ?? true, orden: siguienteOrden,
+              icono_svg: this.validarIconoSvg(payload.icono_svg) }
           : { clave: payload.clave ?? null, nombre: payload.nombre ?? null, activo: payload.activo ?? true, orden: siguienteOrden };
         const { data, error } = await this.client.from(tabla).insert(insertPayload).select('id, nombre, activo, orden').single();
 
@@ -1201,11 +1202,17 @@ export class CatalogosAdminService {
       case 'tipos_turisticos': {
         const { data, error } = await this.client
           .from('catalogo_tipos_turisticos')
-          .update({ slug: payload.clave ?? null, nombre: payload.nombre ?? null, activo: payload.activo ?? null })
+          .update({
+            ...(payload.clave ? { slug: payload.clave } : {}),
+            nombre: payload.nombre ?? null,
+            activo: payload.activo ?? null,
+            ...(Object.hasOwn(payload, 'icono_svg') ? { icono_svg: this.validarIconoSvg(payload.icono_svg) } : {}),
+          })
           .eq('id', id)
           .select('id')
           .maybeSingle();
         if (error) throw error;
+        if (!data) throw new Error('No fue posible actualizar el tipo turístico.');
         await this.guardarTraduccionesTipoTuristico(id, String(payload.nombre ?? ''));
         return data;
       }
@@ -1517,12 +1524,17 @@ export class CatalogosAdminService {
     if (insertError) throw insertError;
   }
 
+  private validarIconoSvg(value: unknown) {
+    const icono = String(value ?? '').trim();
+    if (icono && !parseSvgPathIcon(icono)) throw new Error('El SVG no es válido o contiene elementos no admitidos.');
+    return icono || null;
+  }
+
   private async guardarRegimenHotel(id: number | null, payload: Record<string, unknown>) {
     const nombre = String(payload['descripcion'] ?? '').trim();
     const contenido = String(payload['descripcion_general'] ?? '').trim();
-    const icono = String(payload['icono_svg'] ?? '').trim();
     if (!nombre) throw new Error('El nombre del régimen es obligatorio.');
-    if (icono && !parseSvgPathIcon(icono)) throw new Error('El SVG no es válido o contiene elementos no admitidos.');
+    const icono = this.validarIconoSvg(payload['icono_svg']);
 
     const idiomas = await this.supabase.obtenerIdiomasPreviewAdmin();
     const {description: descripcion, translations: traducciones} = await translateRegimeDescription(
@@ -1552,11 +1564,11 @@ export class CatalogosAdminService {
       return { idioma_id: idioma.id, descripcion: titulo, descripcion_general: descripcion ? detalle : null };
     });
     const {data, error} = await this.client.rpc('guardar_contenido_regimen_hotel', {
-      p_id: id, p_nombre: nombre, p_icono_svg: icono || null, p_traducciones: textos,
+      p_id: id, p_nombre: nombre, p_icono_svg: icono, p_traducciones: textos,
     });
     if (error) throw error;
     return {
-      id: data, descripcion: nombre, descripcion_general: descripcion, icono_svg: icono,
+      id: data, descripcion: nombre, descripcion_general: descripcion, icono_svg: icono ?? '',
       descripcion_resumen: richTextSummary(this.document, descripcion),
     };
   }

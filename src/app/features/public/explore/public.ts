@@ -13,7 +13,7 @@ import { Component, computed, effect, inject, input, signal, OnInit, OnDestroy, 
 import { NgTemplateOutlet } from '@angular/common';
 import { gsap } from 'gsap';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
-import { emptyPublicHotelFilters, PublicTravelService } from '../../../data/public/public-travel.service';
+import { emptyPublicHotelFilters, normalizeExperience, PublicTravelService, type DestinationExperiences } from '../../../data/public/public-travel.service';
 import { PublicBrowseStateService } from '../../../data/public/public-browse-state.service';
 import { TravelRecord, Page, normalizeRecord } from '../../../data/models/travel-record';
 import { shuffleArray } from '../../../core/utils/random-sample';
@@ -50,7 +50,6 @@ const HOTEL_PREVIEW_DETAIL = {id:HOTEL_PREVIEW_ID,nombre_hotel:'Courtyard by Mar
 const PREVIEW_HOTEL: TravelRecord = {
   id:'muestra-hotel',title:'Hotel de muestra',subtitle:'Mazatlán',image:'',status:'',raw:{},
 };
-const normalizeExperience = (value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 @Component({
   selector: 'tp-public',
   imports: [PublicNavigation,RangeSlider,Dialog,FormsModule,TpInputComponent,TpMultiselectComponent,
@@ -131,14 +130,15 @@ export class PublicPage implements OnInit, OnDestroy {
   featuredExperience: 'cabanas'|'promociones'|'' = this.mode==='cabanas'||this.mode==='promociones' ? this.mode : '';
   experience = signal<string>(this.featuredExperience);
   comingSoon = computed(()=>this.experience()==='cabanas'||this.experience()==='promociones');
-  experienceOptions = signal<Array<{id:number;slug:string;nombre:string;label:string}>>([]);
+  destinationExperiences = signal<DestinationExperiences>({options:[],cabinIconSvg:null});
+  experienceOptions = computed(()=>this.destinationExperiences().options);
   experienceFilters = computed(()=>{
     const fixedNames = new Set(['cabana','cabanas','promocion','promociones']);
     return [
       ...this.experienceOptions()
         .filter(option=>!fixedNames.has(normalizeExperience(option.slug))&&!fixedNames.has(normalizeExperience(option.nombre)))
-        .map(option=>({key:String(option.id),label:option.label})),
-      {key:'cabanas',label:this.text('Cabañas','Cabins')},
+        .map(option=>({key:String(option.id),label:option.label,iconSvg:option.iconSvg})),
+      {key:'cabanas',label:this.text('Cabañas','Cabins'),iconSvg:this.destinationExperiences().cabinIconSvg},
     ];
   });
   experienceConfigured = signal(true);
@@ -299,7 +299,7 @@ export class PublicPage implements OnInit, OnDestroy {
       this.region.set(state.region);
       this.country.set(state.country);
       this.experience.set(state.experience);
-      this.experienceOptions.set(state.experiences);
+      this.destinationExperiences.set(state.experiences);
       this.experienceConfigured.set(state.experienceConfigured);
       this.countries.set(state.countries);
       this.page.set(state.page);
@@ -321,7 +321,7 @@ export class PublicPage implements OnInit, OnDestroy {
     if (!this.isBrowsePage() || this.error()) return;
     this.browseStates.save(this.browseKey, {
       search:this.search(),type:this.type(),region:this.region(),country:this.country(),
-      experience:this.experience(),experiences:this.experienceOptions(),experienceConfigured:this.experienceConfigured(),
+      experience:this.experience(),experiences:this.destinationExperiences(),experienceConfigured:this.experienceConfigured(),
       countries:this.countries(),page:this.page(),cover:this.cover(),heroPhotos:this.heroPhotos(),
       hotelFilters:this.hotelFilters(),hotelRegimes:this.hotelRegimes(),hotelPageSize:this.hotelPageSize(),
       homeSection:this.homeSection(),scrollTop:this.lastScrollTop,
@@ -400,9 +400,10 @@ export class PublicPage implements OnInit, OnDestroy {
             page: 0,
           });
       } else {
-        const experiences = await this.data.experienceOptions(this.type());
+        const experienceCatalog = await this.data.destinationExperiences(this.type());
         if (generation !== this.generation) return;
-        this.experienceOptions.set(experiences);
+        this.destinationExperiences.set(experienceCatalog);
+        const experiences = experienceCatalog.options;
         const automaticSelection = !this.featuredExperience&&!this.experienceFilters().some(option=>option.key===this.experience());
         if (automaticSelection) {
           const beach = experiences.find(option=>

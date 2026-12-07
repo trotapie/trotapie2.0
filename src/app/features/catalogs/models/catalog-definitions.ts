@@ -1,5 +1,6 @@
 import type {FieldDefinition,ResourceDefinition} from '../../../shared/models/resource-definition';
 const name:FieldDefinition={key:'nombre',label:'Nombre',required:true};const desc:FieldDefinition={key:'descripcion',label:'Descripción',type:'textarea'};const active:FieldDefinition={key:'activo',label:'Activo',type:'checkbox'};
+const svgIcon:FieldDefinition={key:'icono_svg',label:'Icono SVG',svgPreview:true};
 const countryCodeFields:FieldDefinition[]=[
   {key:'pais',label:'País',required:true},
   {key:'prefijo',label:'Prefijo telefónico',type:'tel',required:true,hint:'Código telefónico del país. Por ejemplo: 52 para México.'},
@@ -19,9 +20,10 @@ export const catalogLabels:Record<string,string>={amenidades:'Amenidades',atracc
 export const catalogAliases:Record<string,string>={amenidades:'actividades',roles:'roles_empresa',regimenes:'regimen_hotel',titulos_tratamientos:'tratamientos'};
 export const catalogOverviewKeys=['amenidades','atracciones','codigos_pais','conceptos','descuentos','estatus_cotizacion','estatus_empleado','idiomas','meses_disponibles','origen_reservacion','politicas','roles_empresa','regimen_hotel','tarifas','tipo_imagen','tipos_habitacion','tipos_turisticos','tratamientos'];
 catalogFields['origen_reservacion']=reservationOriginFields;
+catalogFields['tipos_turisticos']=[...catalogFields['tipos_turisticos'],svgIcon];
 catalogFields['regimen_hotel']=[
   {key:'descripcion',label:'Nombre del régimen',required:true},
-  {key:'icono_svg',label:'Icono SVG',svgPreview:true},
+  svgIcon,
   {key:'descripcion_general',label:'Descripción general',type:'rich-text',richTextToolbar:'full',hint:'Escribe en español. El texto se traduce al guardar y se muestra en todos los hoteles que tengan este régimen.'},
 ];
 catalogFields['tipo_imagen']=[{key:'descripcion',label:'Nombre',required:true}];
