@@ -46,30 +46,14 @@ export class TravelDataService {
     return activeHotelDestinationOptions(page=>this.publicDestinations(type,page));
   }
   async hotelAdminPage(page=0,search='',destinationId?:number,status='',activeDestinationIds?:number[],extras:HotelExtraFilters={}):Promise<Page>{
-    if(!hasHotelDestination(destinationId))return {items:[],total:0,page};
-    if(activeDestinationIds&&(!activeDestinationIds.length||destinationId&&!activeDestinationIds.includes(destinationId)))return {items:[],total:0,page};
     const available=await this.hotelStatusAvailable();
     return this.cached(`hotel-admin:${page}:${search}:${destinationId||''}:${status}:${available}:${activeDestinationIds?.join(',')??'all'}:${JSON.stringify(extras)}`,async()=>{
-      const regimeIds=extras.regimeIds??[];
-      const columns='*'+(regimeIds.length?HOTEL_REGIME_FILTER_EMBED:'');
-      let query=this.backend.client.from(available?'v_hoteles_gestion_admin':'v_hoteles_catalogo_admin').select(columns,{count:'exact'});
-      query=hotelCatalogFilters(query,search,destinationId,status,available);
-      query=filterHotelRegimes(query,regimeIds);
+      const buildQuery=await this.hotelAdminQuery(available,search,destinationId,status,activeDestinationIds,extras);
+      if(!buildQuery)return {items:[],total:0,page};
+      let query=buildQuery('*,assignedRegimes:regimen_hotel(regimen_id)',true);
       if(extras.sort==='nombre-asc'||extras.sort==='nombre-desc')query=query.order('nombre_hotel',{ascending:extras.sort==='nombre-asc'});
       else query=query.order('orden',{ascending:extras.sort!=='orden-desc'});
       query=query.order('id');
-      if(activeDestinationIds)query=query.in('catalogo_destino_id_resuelto',activeDestinationIds);
-      if(extras.stars){
-        const ids:number[]=[];
-        for(let offset=0;;offset+=1000){
-          const matches=await this.backend.client.from('hoteles').select('id').eq('catalogo_destino_id',destinationId!).eq('estrellas',extras.stars).order('id').range(offset,offset+999);
-          if(matches.error)throw matches.error;
-          ids.push(...(matches.data||[]).map(row=>Number(row.id)));
-          if((matches.data?.length||0)<1000)break;
-        }
-        if(!ids.length)return {items:[],total:0,page};
-        query=query.in('id',ids);
-      }
       const {data,count,error}=await query.range(page*PAGE_SIZE,(page+1)*PAGE_SIZE-1);
       if(error)throw error;
       let rows:Row[]=data||[];
@@ -82,6 +66,43 @@ export class TravelDataService {
       return {items:rows.map(row=>normalizeRecord({...row,destino_nombre:row['catalogo_destino_nombre_resuelto']||'Sin destino asignado'},'hoteles')),total:count||0,page};
     });
   }
+
+  private async hotelAdminQuery(available:boolean,search:string,destinationId:number|undefined,status:string,activeDestinationIds:number[]|undefined,extras:HotelExtraFilters){
+    if(destinationId===undefined||!hasHotelDestination(destinationId)||activeDestinationIds&&!activeDestinationIds.includes(destinationId))return null;
+    const regimeIds=extras.regimeIds??[];
+    const ids:number[]=[];
+    if(extras.stars){
+      for(let offset=0;;offset+=1000){
+        const matches=await this.backend.client.from('hoteles').select('id').eq('catalogo_destino_id',destinationId).eq('estrellas',extras.stars).order('id').range(offset,offset+999);
+        if(matches.error)throw matches.error;
+        ids.push(...(matches.data||[]).map(row=>Number(row.id)));
+        if((matches.data?.length||0)<1000)break;
+      }
+      if(!ids.length)return null;
+    }
+    return (columns:string,count=false)=>{
+      let query=this.backend.client.from(available?'v_hoteles_gestion_admin':'v_hoteles_catalogo_admin')
+        .select(columns+(regimeIds.length?HOTEL_REGIME_FILTER_EMBED:''),count?{count:'exact'}:undefined);
+      query=hotelCatalogFilters(query,search,destinationId,status,available);
+      query=filterHotelRegimes(query,regimeIds);
+      return ids.length?query.in('id',ids):query;
+    };
+  }
+
+  async hotelAdminFilteredIds(search:string,destinationId:number|undefined,status:string,activeDestinationIds:number[]|undefined,extras:HotelExtraFilters):Promise<string[]>{
+    const available=await this.hotelStatusAvailable();
+    const buildQuery=await this.hotelAdminQuery(available,search,destinationId,status,activeDestinationIds,extras);
+    if(!buildQuery)return [];
+    const ids:string[]=[];
+    for(;;){
+      const query=buildQuery('id').order('id').limit(500);
+      if(ids.length)query.gt('id',ids[ids.length-1]);
+      const {data,error}=await query.overrideTypes<{id:number}[],{merge:false}>();
+      if(error)throw error;
+      if(!data?.length)return ids;
+      ids.push(...data.map(row=>String(row.id)));
+    }
+  }
   async coverImages() { return this.cached('cover', () => this.legacy.getImagenesFondo(this.language.language()), 300_000); }
   async publicDestinations(type: 'NACIONAL' | 'INTERNACIONAL' = 'NACIONAL', page = 0, search = ''): Promise<Page> {
     return this.cached(`destinations:${type}:${page}:${search}`, async () => {
@@ -93,6 +114,24 @@ export class TravelDataService {
       return { items: (data || []).map(r => normalizeRecord(r, 'destinos')), total: count || 0, page };
     }, 120_000);
   }
+  async assignHotelRegimes(hotelIds:number[],regimeIds:number[]):Promise<number>{
+    const {data,error}=await this.backend.client.rpc('asignar_regimenes_hoteles',{
+      p_hotel_ids:hotelIds,p_regimen_ids:regimeIds,
+    });
+    if(error)throw new Error(error.message);
+    this.invalidate();
+    return data;
+  }
+
+  async changeHotelRegimes(hotelId:number,regimes:{ids:number[];primary:number|null},original:{ids:number[];primary:number|null}){
+    const {error}=await this.backend.client.rpc('cambiar_regimenes_hotel',{
+      p_hotel_id:hotelId,p_regimen_ids:regimes.ids,p_principal:regimes.primary,
+      p_regimen_ids_originales:original.ids,p_principal_original:original.primary,
+    });
+    if(error)throw new Error(error.message);
+    this.invalidate();
+  }
+
   async hotelPage(destinationId: number, page = 0): Promise<Page> {
     return this.cached(`hotels:${destinationId}:${page}`, async () => {
       let query=this.backend.client.from('hoteles').select('id, estrellas, fondo, orden, ubicacion, traducciones:hotel_traducciones(idioma_id, nombre_hotel, descripcion), catalogoDestino:catalogo_destino_id!inner(id,nombre)', { count: 'exact' }).eq('catalogoDestino.id', destinationId);

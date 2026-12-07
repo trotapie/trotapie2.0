@@ -26,6 +26,11 @@
 .catalog-panel .card-grid { max-height:none; overflow:visible; align-content:start; }
 .record-card { position:relative; min-width:0; height:100%; }
 .record-card-menu { position:absolute; right:12px; bottom:12px; z-index:1; }
+.hotel-selection-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding:8px 12px;border-radius:16px;background:var(--muted-surface)}
+.hotel-selection-bar span{flex:1 1 auto;color:var(--muted);font-size:12px}
+.hotel-card-selection{position:absolute;top:10px;left:10px;z-index:1;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--surface);cursor:pointer}
+.hotel-card-selection input{width:18px;height:18px;margin:0;accent-color:var(--brand);cursor:pointer}
+.hotel-regime-form{display:grid;gap:16px}
 
 @media(max-width:600px){
  .catalog-panel{min-width:0;padding:12px}

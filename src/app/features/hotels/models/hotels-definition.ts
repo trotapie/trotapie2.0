@@ -11,8 +11,9 @@ export const hotelsDefinition:ResourceDefinition = {
     {"key":"destino_nombre","label":"Destino"},
     {
       "key": "regimen",
-      "label": "Régimen"
-    }
+      "label": "Régimen principal"
+    },
+    {"key":"regimenes_adicionales","label":"Regímenes adicionales","wrap":true}
   ],
   "fields": [
     {
