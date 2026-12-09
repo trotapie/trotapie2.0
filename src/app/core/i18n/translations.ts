@@ -1002,26 +1002,6 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "de": "Finden Sie Ihren Aufenthalt",
     "pt": "Encontre sua estadia"
   },
-  "Volver a inicio": {"en":"Back to home","fr":"Retour à l’accueil","de":"Zur Startseite","pt":"Voltar ao início"},
-  "Volver a circuitos": {"en":"Back to circuits","fr":"Retour aux circuits","de":"Zurück zu den Rundreisen","pt":"Voltar aos circuitos"},
-  "Varios destinos, un solo viaje": {"en":"Multiple destinations, one trip","fr":"Plusieurs destinations, un seul voyage","de":"Mehrere Reiseziele, eine Reise","pt":"Vários destinos, uma só viagem"},
-  "Hoteles, traslados, guía y visitas en un solo precio.": {"en":"Hotels, transfers, a guide and visits for one price.","fr":"Hôtels, transferts, guide et visites à un seul prix.","de":"Hotels, Transfers, Reiseleitung und Besichtigungen zu einem Preis.","pt":"Hotéis, traslados, guia e visitas em um só preço."},
-  "Pronto publicaremos circuitos": {"en":"New circuits coming soon","fr":"De nouveaux circuits bientôt disponibles","de":"Neue Rundreisen in Kürze","pt":"Novos circuitos em breve"},
-  "¿Tienes una ruta en mente? Te la cotizamos.": {"en":"Have a route in mind? We can give you a quote.","fr":"Un itinéraire en tête ? Nous vous préparons un devis.","de":"Sie haben eine Route im Sinn? Wir erstellen Ihnen ein Angebot.","pt":"Tem um roteiro em mente? Fazemos um orçamento para você."},
-  "Cotizar por WhatsApp": {"en":"Get a quote on WhatsApp","fr":"Demander un devis sur WhatsApp","de":"Angebot per WhatsApp anfragen","pt":"Pedir orçamento pelo WhatsApp"},
-  "Días y noches": {"en":"Days and nights","fr":"Jours et nuits","de":"Tage und Nächte","pt":"Dias e noites"},
-  "día": {"en":"day","fr":"jour","de":"Tag","pt":"dia"},
-  "días": {"en":"days","fr":"jours","de":"Tage","pt":"dias"},
-  "noche": {"en":"night","fr":"nuit","de":"Nacht","pt":"noite"},
-  "Ciudades": {"en":"Cities","fr":"Villes","de":"Städte","pt":"Cidades"},
-  "Salidas": {"en":"Departures","fr":"Départs","de":"Abreisen","pt":"Saídas"},
-  "Incluye": {"en":"Includes","fr":"Comprend","de":"Inklusive","pt":"Inclui"},
-  "Desayunos": {"en":"Breakfast","fr":"Petits-déjeuners","de":"Frühstück","pt":"Café da manhã"},
-  "Transporte": {"en":"Transport","fr":"Transport","de":"Transport","pt":"Transporte"},
-  "Guía en español": {"en":"Spanish-speaking guide","fr":"Guide hispanophone","de":"Spanischsprachige Reiseleitung","pt":"Guia em espanhol"},
-  "Los servicios incluidos varían según el circuito.": {"en":"Included services vary by circuit.","fr":"Les prestations incluses varient selon le circuit.","de":"Die enthaltenen Leistungen variieren je nach Rundreise.","pt":"Os serviços incluídos variam conforme o circuito."},
-  "Ver circuito y cotizar": {"en":"View circuit and get a quote","fr":"Voir le circuit et demander un devis","de":"Rundreise ansehen und Angebot anfragen","pt":"Ver circuito e pedir orçamento"},
-  "opción": {"en":"option","fr":"option","de":"Option","pt":"opção"},
   "Viajes para descubrir más": {
     "en": "Journeys to discover more",
     "fr": "Des voyages pour en découvrir plus",
@@ -1070,32 +1050,6 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "de": "Angebote",
     "pt": "Promoções"
   },
-  "Ofertas vigentes": {"en":"Current offers","fr":"Offres en cours","de":"Aktuelle Angebote","pt":"Ofertas vigentes"},
-  "Descuentos reales, por tiempo limitado.": {"en":"Real savings for a limited time.","fr":"De vraies réductions, pour une durée limitée.","de":"Echte Rabatte für begrenzte Zeit.","pt":"Descontos reais por tempo limitado."},
-  "Nuevas ofertas muy pronto": {"en":"New offers coming soon","fr":"De nouvelles offres très bientôt","de":"Bald gibt es neue Angebote","pt":"Novas ofertas em breve"},
-  "Recíbelas primero por WhatsApp.": {"en":"Hear about them first on WhatsApp.","fr":"Recevez-les en avant-première sur WhatsApp.","de":"Erfahren Sie zuerst auf WhatsApp davon.","pt":"Receba as ofertas primeiro pelo WhatsApp."},
-  "Avisarme por WhatsApp": {"en":"Notify me on WhatsApp","fr":"M’avertir sur WhatsApp","de":"Über WhatsApp benachrichtigen","pt":"Avisar-me pelo WhatsApp"},
-  "promoción": {"en":"offer","fr":"promotion","de":"Angebot","pt":"promoção"},
-  "Categorías de promociones": {"en":"Offer categories","fr":"Catégories de promotions","de":"Angebotskategorien","pt":"Categorias de promoções"},
-  "Todas": {"en":"All","fr":"Toutes","de":"Alle","pt":"Todas"},
-  "Vuelos": {"en":"Flights","fr":"Vols","de":"Flüge","pt":"Voos"},
-  "Tours y actividades": {"en":"Tours and activities","fr":"Excursions et activités","de":"Touren und Aktivitäten","pt":"Passeios e atividades"},
-  "Parques": {"en":"Parks","fr":"Parcs","de":"Parks","pt":"Parques"},
-  "Cruceros": {"en":"Cruises","fr":"Croisières","de":"Kreuzfahrten","pt":"Cruzeiros"},
-  "Fechas especiales": {"en":"Special dates","fr":"Dates spéciales","de":"Besondere Termine","pt":"Datas especiais"},
-  "Ver promoción": {"en":"View offer","fr":"Voir la promotion","de":"Angebot ansehen","pt":"Ver promoção"},
-  "Válido hasta": {"en":"Valid until","fr":"Valable jusqu’au","de":"Gültig bis","pt":"Válido até"},
-  "Beneficios de la promoción": {"en":"Offer benefits","fr":"Avantages de la promotion","de":"Angebotsvorteile","pt":"Benefícios da promoção"},
-  "Volver a promociones": {"en":"Back to offers","fr":"Retour aux promotions","de":"Zurück zu den Angeboten","pt":"Voltar às promoções"},
-  "Fechas de viaje": {"en":"Travel dates","fr":"Dates de voyage","de":"Reisedaten","pt":"Datas da viagem"},
-  "Consultar por WhatsApp": {"en":"Ask on WhatsApp","fr":"Demander sur WhatsApp","de":"Über WhatsApp anfragen","pt":"Consultar pelo WhatsApp"},
-  "No hay promociones en esta categoría.": {"en":"There are no offers in this category.","fr":"Aucune promotion dans cette catégorie.","de":"In dieser Kategorie gibt es keine Angebote.","pt":"Não há promoções nesta categoria."},
-  "Puedes explorar las demás categorías.": {"en":"You can explore the other categories.","fr":"Vous pouvez explorer les autres catégories.","de":"Sie können die anderen Kategorien durchsuchen.","pt":"Você pode explorar as outras categorias."},
-  "Ver todas las promociones": {"en":"View all offers","fr":"Voir toutes les promotions","de":"Alle Angebote anzeigen","pt":"Ver todas as promoções"},
-  "Esta promoción ya no está disponible.": {"en":"This offer is no longer available.","fr":"Cette promotion n’est plus disponible.","de":"Dieses Angebot ist nicht mehr verfügbar.","pt":"Esta promoção não está mais disponível."},
-  "Consulta las ofertas vigentes en el catálogo.": {"en":"See current offers in the catalog.","fr":"Consultez les offres en cours dans le catalogue.","de":"Aktuelle Angebote finden Sie im Katalog.","pt":"Consulte as ofertas vigentes no catálogo."},
-  "No pudimos cargar la promoción.": {"en":"We couldn’t load this offer.","fr":"Impossible de charger cette promotion.","de":"Das Angebot konnte nicht geladen werden.","pt":"Não foi possível carregar a promoção."},
-  "No pudimos cargar las promociones.": {"en":"We couldn’t load the offers.","fr":"Impossible de charger les promotions.","de":"Die Angebote konnten nicht geladen werden.","pt":"Não foi possível carregar as promoções."},
   "Busca un destino…": {
     "en": "Find a destination…",
     "fr": "Recherchez une destination…",
@@ -1504,17 +1458,17 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "de": "Galerie des Reiseziels",
     "pt": "Galeria do destino"
   },
-  "Aviso de privacidad": {
+  "Aviso de Privacidad": {
     "en": "Privacy notice",
     "fr": "Avis de confidentialité",
     "de": "Datenschutzerklärung",
     "pt": "Aviso de Privacidade"
   },
-  "Síguenos": {
+  "Síguenos en": {
     "en": "Follow us",
-    "fr": "Suivez-nous",
-    "de": "Folgen Sie uns",
-    "pt": "Siga-nos"
+    "fr": "Suivez-nous sur",
+    "de": "Folgen Sie uns auf",
+    "pt": "Siga-nos em"
   },
   "Redes sociales de Trotapie": {
     "en": "Trotapie social networks",
@@ -1528,7 +1482,7 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "de": "Dokument wird geöffnet…",
     "pt": "Abrindo o documento…"
   },
-  "Abrir aviso de privacidad": {
+  "Abrir Aviso de Privacidad": {
     "en": "Open privacy notice",
     "fr": "Ouvrir l'avis de confidentialité",
     "de": "Datenschutzerklärung öffnen",

@@ -4,7 +4,7 @@ import {ClientService} from '../../../core/services/client.service';
 import {COPY_LANGUAGES, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
 
 export interface QuoteCopySnapshot {textos: CopyBlock; version: number}
-export type CopySection = 'cotizacion' | 'inicio' | 'destino' | 'hotel' | 'promociones';
+export type CopySection = 'cotizacion' | 'inicio' | 'destino' | 'hotel' | 'promociones' | 'circuitos';
 const section = 'cotizacion';
 const cachePrefix = 'quote-copy:';
 

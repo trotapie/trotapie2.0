@@ -9,14 +9,14 @@ import { DestinationFacts } from '../../destinations/components/destination-fact
 import { destinationPhotos } from '../../destinations/utils/destination-photos';
 import { PhotoCarousel } from '../../../shared/components/photo-carousel/photo-carousel';
 import { HotelSuggestions } from '../../hotels/components/hotel-suggestions/hotel-suggestions';
-import { Component, computed, effect, inject, input, signal, OnInit, OnDestroy, ElementRef, TemplateRef, viewChild, afterRenderEffect, DestroyRef } from '@angular/core';
+import { Component, computed, effect, inject, input, resource, signal, OnInit, OnDestroy, ElementRef, TemplateRef, viewChild, afterRenderEffect, DestroyRef } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { gsap } from 'gsap';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { emptyPublicHotelFilters, normalizeExperience, PublicTravelService, type DestinationExperiences } from '../../../data/public/public-travel.service';
 import { PublicBrowseStateService } from '../../../data/public/public-browse-state.service';
-import { TravelRecord, Page, normalizeRecord } from '../../../data/models/travel-record';
+import { TravelRecord, Page, PAGE_SIZE, normalizeRecord } from '../../../data/models/travel-record';
 import { shuffleArray } from '../../../core/utils/random-sample';
 import { Button } from '../../../shared/components/button/button';
 import { Icon } from '../../../shared/components/icon/icon';
@@ -36,6 +36,7 @@ import {QuoteCopyService} from '../../quotations/services/quote-copy.service';
 import {HOME_COPY} from '../../../../../supabase/functions/_shared/home-copy';
 import {DESTINATION_COPY} from '../../../../../supabase/functions/_shared/destination-copy';
 import {HOTEL_COPY, hotelInheritsDestinationCopy} from '../../../../../supabase/functions/_shared/hotel-copy';
+import {CIRCUITS_COPY} from '../../../../../supabase/functions/_shared/circuits-copy';
 import type {CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
 import type {PublicCopyField} from '../../../shared/models/public-copy-editor';
 import {CIRCUIT_SERVICES, type CircuitoPublico, type CircuitService} from '../../../data/models/circuito.interface';
@@ -44,6 +45,7 @@ import {PublicPromotions} from '../../promotions/public/public-promotions';
 
 type HomeGroup = keyof typeof HOME_COPY;
 type HomeKey<G extends HomeGroup> = keyof (typeof HOME_COPY)[G] & string;
+type CircuitCopyGroup = keyof typeof CIRCUITS_COPY;
 const PREVIEW_DESTINATION: TravelRecord = {
   id:'muestra',title:'Riviera Maya',subtitle:'Quintana Roo',image:'',status:'',raw:{},
 };
@@ -90,9 +92,15 @@ export class PublicPage implements OnInit, OnDestroy {
   readonly homeEditor = input<TemplateRef<PublicCopyField>|null>(null);
   readonly destinationEditor = input<TemplateRef<PublicCopyField>|null>(null);
   readonly hotelEditor = input<TemplateRef<PublicCopyField>|null>(null);
-  readonly isCopyPreview = computed(()=>!!(this.homeEditor() || this.destinationEditor() || this.hotelEditor()));
-  get mode(){return this.hotelEditor() ? 'hotel' : this.destinationEditor() ? 'destino' : this.homeEditor() ? 'home' : this.route.snapshot.data['mode'] || 'home';}
+  readonly circuitEditor = input<TemplateRef<PublicCopyField>|null>(null);
+  readonly isCopyPreview = computed(()=>!!(this.homeEditor() || this.destinationEditor() || this.hotelEditor() || this.circuitEditor()));
+  get mode(){return this.circuitEditor() ? 'circuitos' : this.hotelEditor() ? 'hotel' : this.destinationEditor() ? 'destino' : this.homeEditor() ? 'home' : this.route.snapshot.data['mode'] || 'home';}
   private readonly copyService = inject(QuoteCopyService);
+  private readonly circuitCopy = resource({
+    params: () => !this.circuitEditor() && (this.mode==='circuitos' || this.mode==='circuito')
+      ? this.data.language.language() : undefined,
+    loader: ({params}): Promise<CopyBlock> => this.copyService.loadLanguage(params, 'circuitos').catch(() => ({})),
+  });
   private readonly homeSnapshot = signal<{language:string;textos:CopyBlock}|null>(null);
   private readonly destinationSnapshot = signal<{language:string;textos:CopyBlock}|null>(null);
   private readonly hotelSnapshot = signal<{language:string;textos:CopyBlock}|null>(null);
@@ -106,7 +114,7 @@ export class PublicPage implements OnInit, OnDestroy {
   private usesHotelCopy(){return !this.isCopyPreview() && this.mode==='hotel';}
   readonly hotelCopyPending = computed(()=>this.usesHotelCopy() &&
     this.hotelSnapshot()?.language!==this.data.language.language());
-  readonly copyPending = computed(()=>this.homeCopyPending() || this.destinationCopyPending() || this.hotelCopyPending() ||
+  readonly copyPending = computed(()=>this.homeCopyPending() || this.destinationCopyPending() || this.hotelCopyPending() || this.circuitCopy.isLoading() ||
     ((this.mode==='hotel' || this.isCopyPreview()) && this.loading()));
   readonly previewFilters = [
     {key:'playas',label:'Playas'}, {key:'ciudades',label:'Ciudades Coloniales'}, {key:'cabanas',label:'Cabañas'},
@@ -114,6 +122,7 @@ export class PublicPage implements OnInit, OnDestroy {
   readonly homeCards = computed(()=>
     this.homeEditor()&&!this.loading()&&!this.page().items.length ? [PREVIEW_DESTINATION] : this.page().items);
   readonly circuitCards = computed(() => this.page().items.map(record => record.raw as CircuitoPublico));
+  protected readonly destinationPageSize = PAGE_SIZE;
   readonly circuitDetail = signal<CircuitoPublico|null>(null);
   private readonly circuitDateFormat = computed(() =>
     new Intl.DateTimeFormat(this.data.language.language(), {dateStyle:'medium', timeZone:'UTC'}));
@@ -298,6 +307,7 @@ export class PublicPage implements OnInit, OnDestroy {
     else gsap.to(area, { scrollTop: top, duration: 0.65, ease: 'power2.inOut', overwrite: true });
   }
   ngOnInit() {
+    if(this.circuitEditor()){this.loading.set(false);return;}
     if(this.isCopyPreview()){void this.load();return;}
     if(this.mode==='circuito'){
       this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(()=>void this.load());
@@ -523,6 +533,13 @@ export class PublicPage implements OnInit, OnDestroy {
   }
   circuitDepartureLabel(date: string) {
     return this.circuitDateFormat().format(new Date(`${date}T00:00:00Z`));
+  }
+  circuitField<G extends CircuitCopyGroup>(group: G, key: keyof (typeof CIRCUITS_COPY)[G] & string,
+    variant?: PublicCopyField['variant'], icon?: PublicCopyField['icon']): PublicCopyField {
+    return {group,key,fallback:CIRCUITS_COPY[group][key] as string,variant,icon};
+  }
+  circuitText({group,key,fallback}: PublicCopyField) {
+    return (this.circuitCopy.hasValue() ? this.circuitCopy.value()[group]?.[key] : undefined) ?? this.text(fallback);
   }
   text(es: string, en?: string) {
     return this.data.language.translateText(es, en);

@@ -7,7 +7,7 @@
     <div class="home-copy-loader" aria-busy="true"><tp-state mode="loading"/></div>
   }
   <div #scrollArea class="public-main" [attr.id]="isCopyPreview()?null:'main-content'" [attr.role]="isCopyPreview()?'region':'main'"
-    [attr.aria-label]="hotelEditor()?'Vista editable de Hoteles':destinationEditor()?'Vista editable de Destinos':homeEditor()?'Vista editable de Inicio':null" [attr.lang]="isCopyPreview()?'es':data.language.language()"
+    [attr.aria-label]="circuitEditor()?'Vista editable de Circuitos':hotelEditor()?'Vista editable de Hoteles':destinationEditor()?'Vista editable de Destinos':homeEditor()?'Vista editable de Inicio':null" [attr.lang]="isCopyPreview()?'es':data.language.language()"
     [class.catalog-scroll-area]="!isCopyPreview() && (mode==='home'||mode==='destinos'||mode==='hoteles')"
     [class.home-copy-pending]="copyPending()"
     [inert]="copyPending()" (scroll)="updateActiveSection()">
@@ -165,14 +165,16 @@
        <tp-public-promotions/>
      } @else if (mode === 'circuitos') {
        <section class="public-catalog">
-         <a tpButton variant="back" icon="left" [historyBack]="false" routerLink="/" [info]="{publicSection:'home'}">
-           {{text('Volver a inicio','Back to home')}}
-         </a>
-         <div class="public-section-heading circuit-heading">
-           <div>
-             <span class="eyebrow">{{text('Circuitos','Circuits')}}</span>
-             <h1>{{text('Varios destinos, un solo viaje','Multiple destinations, one trip')}}</h1>
-             <p>{{text('Hoteles, traslados, guía y visitas en un solo precio.','Hotels, transfers, a guide and visits for one price.')}}</p>
+          @if(!circuitEditor()){
+            <a tpButton variant="back" icon="left" [historyBack]="false" routerLink="/" [info]="{publicSection:'home'}">
+              {{text('Volver a inicio','Back to home')}}
+            </a>
+          }
+          <div class="public-section-heading circuit-heading">
+            <div>
+              <span class="eyebrow"><ng-container *ngTemplateOutlet="circuitCopyField; context:{$implicit:circuitField('encabezado','antetitulo')}"/></span>
+              <h1><ng-container *ngTemplateOutlet="circuitCopyField; context:{$implicit:circuitField('encabezado','titulo')}"/></h1>
+              <p><ng-container *ngTemplateOutlet="circuitCopyField; context:{$implicit:circuitField('encabezado','apoyo')}"/></p>
            </div>
            @if(!loading() && !error() && page().total > 0){
              <span class="result-count">{{page().total}} {{page().total === 1 ? text('opción','option') : text('opciones','options')}}</span>
@@ -184,10 +186,25 @@
            <tp-state mode="error" [message]="error()" (retry)="load()"/>
          }@else if(!circuitCards().length){
            <div class="circuit-empty">
-             <tp-state [title]="text('Pronto publicaremos circuitos','New circuits coming soon')"
-               [message]="text('¿Tienes una ruta en mente? Te la cotizamos.','Have a route in mind? We can give you a quote.')"/>
-             <ng-container *ngTemplateOutlet="circuitContact"/>
-           </div>
+              @if(circuitEditor(); as edit){
+                <h3><ng-container *ngTemplateOutlet="edit; context:circuitField('sin_circuitos','titulo')"/></h3>
+                <p><ng-container *ngTemplateOutlet="edit; context:circuitField('sin_circuitos','mensaje')"/></p>
+              } @else {
+                <tp-state [title]="circuitText(circuitField('sin_circuitos','titulo'))"
+                  [message]="circuitText(circuitField('sin_circuitos','mensaje'))"/>
+              }
+              <ng-container *ngTemplateOutlet="circuitContact"/>
+            </div>
+            @if(circuitEditor()){
+              <div class="card-grid circuit-grid">
+                <article class="circuit-card">
+                  <div class="circuit-card-body">
+                    <h2>Tarjeta de ejemplo</h2>
+                    <ng-container *ngTemplateOutlet="circuitCardAction"/>
+                  </div>
+                </article>
+              </div>
+            }
          }@else{
            <div class="card-grid circuit-grid">
              @for(circuit of circuitCards(); track circuit.id){
@@ -198,13 +215,7 @@
                  <div class="circuit-card-body">
                    <h2>{{circuit.nombre}}</h2>
                    <ng-container *ngTemplateOutlet="circuitFacts; context:{$implicit:circuit}"/>
-                   <div class="circuit-card-action">
-                     <p>{{text('Los servicios incluidos varían según el circuito.','Included services vary by circuit.')}}</p>
-                     <a tpButton variant="primary" icon="arrow" [routerLink]="['/circuito',circuit.id]"
-                       [attr.aria-label]="text('Ver circuito y cotizar','View circuit and get a quote') + ': ' + circuit.nombre">
-                       {{text('Ver circuito y cotizar','View circuit and get a quote')}}
-                     </a>
-                   </div>
+                    <ng-container *ngTemplateOutlet="circuitCardAction; context:{$implicit:circuit}"/>
                  </div>
                </article>
              }
@@ -362,27 +373,28 @@
                 <button tpButton type="button" variant="primary" aria-controls="public-catalog-results" [busy]="loadingMoreHotels()" (click)="loadMoreHotels()">{{loadingMoreHotels()?text('Cargando hoteles…','Loading hotels…'):moreHotelsError()?text('Reintentar','Try again'):text('Ver más hoteles','Show more hotels')}}</button>
               }
             </div>
-          } @else if(!homeEditor()){
-          <div class="pagination">
-            <span>{{ page().total }} {{ text('registros', 'results') }}</span>
-            <div class="pagination-actions">
-              <button
-                tpButton
-                icon="left"
+           } @else if (!homeEditor() && page().total > destinationPageSize) {
+           <nav class="pagination" [attr.aria-label]="text('Páginas de destinos', 'Destination pages')">
+             <div class="pagination-actions">
+               <button
+                 tpButton
+                 type="button"
+                 icon="left"
                 [disabled]="page().page === 0"
                 (click)="load(page().page - 1)"
               >
                 {{ text('Anterior', 'Previous') }}</button
-              ><button
-                tpButton
-                icon="right"
-                [disabled]="(page().page + 1) * 24 >= page().total"
+               ><button
+                 tpButton
+                 type="button"
+                 icon="right"
+                 [disabled]="(page().page + 1) * destinationPageSize >= page().total"
                 (click)="load(page().page + 1)"
               >
                 {{ text('Siguiente', 'Next') }}
               </button>
-            </div>
-          </div>
+             </div>
+           </nav>
           }
         }
       </section>
@@ -403,10 +415,29 @@
   @else { {{hotelText(key,en)}} }
 </ng-template>
 <ng-template #carouselHeadline><ng-container *ngTemplateOutlet="homeEditor(); context:homeField('carrusel','titulo')"/></ng-template>
+<ng-template #circuitCopyField let-field>
+  @if(circuitEditor(); as edit){<ng-container *ngTemplateOutlet="edit; context:field"/>}
+  @else { {{circuitText(field)}} }
+</ng-template>
 <ng-template #circuitContact let-name>
-  <a tpButton variant="primary" [href]="circuitWhatsApp(name)" target="_blank" rel="noopener noreferrer">
-    {{text('Cotizar por WhatsApp','Get a quote on WhatsApp')}}
-  </a>
+  @let field = circuitField('sin_circuitos','boton','primary');
+  @if(circuitEditor(); as edit){
+    <ng-container *ngTemplateOutlet="edit; context:field"/>
+  } @else {
+    <a tpButton variant="primary" [href]="circuitWhatsApp(name)" target="_blank" rel="noopener noreferrer">{{circuitText(field)}}</a>
+  }
+</ng-template>
+<ng-template #circuitCardAction let-circuit>
+  <div class="circuit-card-action">
+    <p><ng-container *ngTemplateOutlet="circuitCopyField; context:{$implicit:circuitField('tarjeta','aviso')}"/></p>
+    @let field = circuitField('tarjeta','boton','primary','arrow');
+    @if(circuitEditor(); as edit){
+      <ng-container *ngTemplateOutlet="edit; context:field"/>
+    } @else {
+      <a tpButton variant="primary" icon="arrow" [routerLink]="['/circuito',circuit.id]"
+        [attr.aria-label]="circuitText(field) + ': ' + circuit.nombre">{{circuitText(field)}}</a>
+    }
+  </div>
 </ng-template>
 <ng-template #circuitFacts let-circuit>
   <dl class="circuit-facts">
