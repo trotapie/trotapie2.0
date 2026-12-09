@@ -1458,17 +1458,17 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "de": "Galerie des Reiseziels",
     "pt": "Galeria do destino"
   },
-  "Aviso de Privacidad": {
+  "Aviso de privacidad": {
     "en": "Privacy notice",
     "fr": "Avis de confidentialité",
     "de": "Datenschutzerklärung",
     "pt": "Aviso de Privacidade"
   },
-  "Síguenos en": {
+  "Síguenos": {
     "en": "Follow us",
-    "fr": "Suivez-nous sur",
-    "de": "Folgen Sie uns auf",
-    "pt": "Siga-nos em"
+    "fr": "Suivez-nous",
+    "de": "Folgen Sie uns",
+    "pt": "Siga-nos"
   },
   "Redes sociales de Trotapie": {
     "en": "Trotapie social networks",
@@ -1482,7 +1482,7 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "de": "Dokument wird geöffnet…",
     "pt": "Abrindo o documento…"
   },
-  "Abrir Aviso de Privacidad": {
+  "Abrir aviso de privacidad": {
     "en": "Open privacy notice",
     "fr": "Ouvrir l'avis de confidentialité",
     "de": "Datenschutzerklärung öffnen",

@@ -14,12 +14,14 @@ const publicPath='src/app/features/public/explore/public';
 test('Inicio exposes exactly the fields from the ticket and shares the card label',()=>{
   const expected=[
     'principal.antetitulo','principal.titulo','principal.descripcion','principal.boton','principal.nota',
-    'carrusel.antetitulo','carrusel.titulo','destinos.antetitulo','destinos.titulo','destinos.descripcion',
+    'carrusel.titulo','destinos.antetitulo','destinos.titulo','destinos.descripcion',
     'destinos.enlace','filtros.experiencia','filtros.mexico','filtros.mundo',
   ];
   assert.deepEqual(copyGroups(HOME_COPY).flatMap(({key,fields})=>fields.map(field=>`${key}.${field.key}`)),expected);
   const template=read(publicPath+'.html');
   assert.equal(parseTemplate(template,publicPath+'.html').errors,null);
+  assert.doesNotMatch(template,/carrusel','antetitulo|carouselEyebrow/);
+  assert.match(template,/\[headline\]="homeText\('carrusel','titulo'/);
   assert.match(template,/@for \(record of homeCards\(\); track record.id\)[\s\S]*?\[labelTemplate\]="homeEditor\(\)\?destinationLabel:null"/);
   assert.match(template,/#destinationLabel[^>]*>[\s\S]*?homeField\('destinos','enlace'\)/);
   assert.throws(()=>cleanCopy({filtros:{playas:'Otras playas'}},HOME_COPY));

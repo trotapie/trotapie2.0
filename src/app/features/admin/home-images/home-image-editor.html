@@ -19,7 +19,7 @@
       }
     }@else{
     <div class="preview-frame" [class.tablet]="device()==='tablet'" [class.mobile]="device()==='mobile'" (pointerdown)="start($event)" (pointermove)="drag($event)" (pointerup)="end()" (pointercancel)="end()" (lostpointercapture)="end()">
-      <tp-photo-carousel variant="hero" [photos]="photos()" [autoplay]="false" eyebrow="Tu próxima historia" headline="Un destino. Mil recuerdos." label="Vista previa de la imagen del inicio"/>
+      <tp-photo-carousel variant="hero" [photos]="photos()" [autoplay]="false" headline="Un destino. Mil recuerdos." label="Vista previa de la imagen del inicio"/>
     </div>
     }</div>
     <p class="hint">{{previewMode()==='original'?'Fotografía completa, sin recortes ni deformaciones, reducida para caber en esta vista. Las dimensiones indicadas corresponden al archivo original.':'Arrastra la fotografía para ajustar el encuadre del inicio. El zoom se calcula respecto al marco, no al tamaño original en píxeles.'}}</p>

@@ -7,7 +7,6 @@ export const HOME_COPY = {
     nota: 'Destinos para cada forma de viajar.',
   },
   carrusel: {
-    antetitulo: 'Tu próxima historia',
     titulo: 'Un destino. Mil recuerdos.',
   },
   destinos: {

@@ -37,9 +37,7 @@
             [intervalMs]="3000"
             [photos]="heroPhotos()"
             [label]="text('Destinos que inspiran', 'Inspiring destinations')"
-            [eyebrow]="homeText('carrusel','antetitulo','Your next story')"
             [headline]="homeText('carrusel','titulo','One destination. A thousand memories.')"
-            [eyebrowTemplate]="homeEditor()?carouselEyebrow:null"
             [headlineTemplate]="homeEditor()?carouselHeadline:null"
             [english]="data.language.language() === 'en'"
           />
@@ -334,7 +332,6 @@
   @if(hotelEditor(); as editor){<ng-container *ngTemplateOutlet="editor; context:hotelField(key)"/>}
   @else { {{hotelText(key,en)}} }
 </ng-template>
-<ng-template #carouselEyebrow><ng-container *ngTemplateOutlet="homeEditor(); context:homeField('carrusel','antetitulo')"/></ng-template>
 <ng-template #carouselHeadline><ng-container *ngTemplateOutlet="homeEditor(); context:homeField('carrusel','titulo')"/></ng-template>
 <ng-template #experienceTitle><ng-container *ngTemplateOutlet="homeEditor(); context:homeField('filtros','experiencia')"/></ng-template>
 <ng-template #destinationLabel><ng-container *ngTemplateOutlet="homeEditor(); context:homeField('destinos','enlace')"/></ng-template>
