@@ -36,7 +36,8 @@ test('public quote catalog link disables history navigation and targets destinat
 test('public hotel list and hotel detail links use explicit catalog navigation',()=>{
   const template=readFileSync(new URL('../src/app/features/public/explore/public.html',import.meta.url),'utf8');
   assert.match(template,/@if \(mode === 'hoteles' && id\)\s*\{\s*<a[^>]*\[historyBack\]="false"[^>]*routerLink="\/" fragment="destinos"/);
-  assert.match(template,/\[historyBack\]="mode !== 'hotel'"\s*\[routerLink\]="mode === 'hotel' \? returnUrl : '\/destinos'"/);
+  assert.match(template,/\[historyBack\]="false"\s*\[routerLink\]="returnUrl"/);
+  assert.match(template,/\[historyBack\]="false"\s*routerLink="\/destinos"\s*\[queryParams\]="\{grupo: destinationGroup\(\)\.key\}"/);
 });
 
 test('hotel catalog return resolves direct visits and older destination links',()=>{

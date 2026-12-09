@@ -7,6 +7,7 @@ import {TpInputComponent} from '../../../shared/components/tp-input/tp-input.com
 import {TpMultiselectComponent} from '../../../shared/components/tp-multiselect/tp-multiselect.component';
 import { DestinationFacts } from '../../destinations/components/destination-facts/destination-facts';
 import { destinationPhotos } from '../../destinations/utils/destination-photos';
+import { destinationDetailHeading, type DestinationHeadingRecord } from '../../destinations/utils/destination-detail-heading';
 import { PhotoCarousel } from '../../../shared/components/photo-carousel/photo-carousel';
 import { HotelSuggestions } from '../../hotels/components/hotel-suggestions/hotel-suggestions';
 import { Component, computed, effect, inject, input, resource, signal, OnInit, OnDestroy, ElementRef, TemplateRef, viewChild, afterRenderEffect, DestroyRef } from '@angular/core';
@@ -52,10 +53,20 @@ const DESTINATION_EXPERIENCES = [
   {key: 'aventura', label: 'Aventura', english: 'Adventure', aliases: ['aventura']},
   {key: 'cabanas', label: 'Cabañas', english: 'Cabins', aliases: ['cabana', 'cabanas']},
 ];
+const DESTINATION_GROUPS = [
+  {key: 'internacionales', label: 'Destinos internacionales', english: 'International destinations'},
+  {key: 'todas', label: 'Destinos', english: 'Destinations'},
+  ...DESTINATION_EXPERIENCES.map(group => group.key === 'playa'
+    ? {...group, label: 'Destinos de playa', english: 'Beach destinations'} : group),
+];
+const DESTINATION_PREVIEW_RECORD: DestinationHeadingRecord = {
+  id: 19584, nombre: 'Mazatlán', slug: 'mazatlan', imagen_destino: null,
+  division: {nombre: 'Sinaloa', slug: 'sinaloa', pais: {nombre: 'México', iso2: 'MX', region: null}},
+  tipo: {slug: 'playa'},
+};
 const PREVIEW_DESTINATION: TravelRecord = {
   id:'muestra',title:'Riviera Maya',subtitle:'Quintana Roo',image:'',status:'',raw:{},
 };
-const DESTINATION_PREVIEW_ID = 19584; // Mazatlán, the reference destination.
 const HOTEL_PREVIEW_ID = 42; // Courtyard by Marriott Mazatlan Beach Resort.
 const HOTEL_PREVIEW_DETAIL = {id:HOTEL_PREVIEW_ID,nombre_hotel:'Courtyard by Marriott Mazatlan Beach Resort',
   regimenes:[{descripcion:'Solo Hospedaje'}]};
@@ -129,18 +140,42 @@ export class PublicPage implements OnInit, OnDestroy {
   readonly circuitDetail = signal<CircuitoPublico|null>(null);
   private readonly circuitDateFormat = computed(() =>
     new Intl.DateTimeFormat(this.data.language.language(), {dateStyle:'medium', timeZone:'UTC'}));
-  get id(){return this.hotelEditor() ? HOTEL_PREVIEW_ID : this.destinationEditor() ? DESTINATION_PREVIEW_ID : Number(this.route.snapshot.paramMap.get('id'));}
+  get id(){return this.hotelEditor() ? HOTEL_PREVIEW_ID : this.destinationEditor() ? DESTINATION_PREVIEW_RECORD.id : Number(this.route.snapshot.paramMap.get('id'));}
   loading = signal(true);
   error = signal('');
   page = signal<Page>({ items: [], total: 0, page: 0 });
   cover = signal<any>(null);
   heroPhotos = signal<Array<{src:string;location:string;homeStyle?:unknown}>>([]);
   detail = signal<any>(null);
-  readonly destinationPreviewDetail = computed(()=>this.detail() ?? {nombre:'Mazatlán'});
+  private readonly destinationRecord = signal<DestinationHeadingRecord|null>(null);
+  private readonly destinationHeading = computed(() =>
+    destinationDetailHeading(this.destinationRecord() ?? (this.destinationEditor() ? DESTINATION_PREVIEW_RECORD : null)));
+  protected readonly destinationGroup = computed(() => {
+    const {international, category} = this.destinationHeading();
+    if (international) return DESTINATION_GROUPS[0];
+    const slug = normalizeExperience(category ?? '').replace(/\s+/g, '-');
+    const key = DESTINATION_EXPERIENCES.find(group => group.aliases.includes(slug))?.key ?? 'todas';
+    return DESTINATION_GROUPS.find(group => group.key === key)!;
+  });
+  protected readonly destinationEyebrow = computed(() => {
+    const {place, region} = this.destinationHeading();
+    return region ? `${place} · ${this.text(...region)}` : place;
+  });
+  protected readonly destinationHotelsHeading = computed(() => {
+    const heading = this.destinationHeading().hotels;
+    const name = this.detailRecord()?.nombre;
+    if (heading) return this.text(...heading);
+    return name ? this.text('Hoteles en {destino}', 'Hotels in {destino}').replace('{destino}', () => name)
+      : this.text('Hoteles', 'Hotels');
+  });
+  readonly destinationPreviewDetail = computed(()=>this.detail() ?? DESTINATION_PREVIEW_RECORD);
   readonly detailRecord = computed(()=>this.destinationEditor() ? this.destinationPreviewDetail() :
     this.hotelEditor() ? this.detail() ?? HOTEL_PREVIEW_DETAIL : this.detail());
   readonly suggestedHotels = computed(()=>this.destinationEditor() && !this.page().items.length
-    ? {items:[PREVIEW_HOTEL],total:1,page:0} : this.page());
+     ? {items:[PREVIEW_HOTEL],total:1,page:0} : this.page());
+  protected readonly suggestedHotelsLoading = signal(true);
+  protected readonly suggestedHotelsError = signal('');
+  protected readonly hotelSuggestions = viewChild(HotelSuggestions);
   destinationPhotos = computed(() =>
     destinationPhotos(this.detail()?.atracciones_principales || [], this.cover()?.url_imagen || ''),
   );
@@ -309,11 +344,21 @@ export class PublicPage implements OnInit, OnDestroy {
   ngOnInit() {
     if(this.circuitEditor()){this.loading.set(false);return;}
     if(this.isCopyPreview()){void this.load();return;}
-    if(this.mode==='circuito'){
+    if(this.mode==='circuito' || this.mode==='destino'){
       this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(()=>void this.load());
       return;
     }
-    const state = this.isBrowsePage() ? this.browseStates.get(this.browseKey) : undefined;
+    const group = this.mode === 'destinos'
+      ? DESTINATION_GROUPS.find(group => group.key === this.route.snapshot.queryParamMap.get('grupo')) : undefined;
+    const requestedType = group?.key === 'internacionales' ? 'INTERNACIONAL' : 'NACIONAL';
+    const requestedExperience = group?.key === 'internacionales' ? 'todas' : group?.key;
+    const saved = this.isBrowsePage() ? this.browseStates.get(this.browseKey) : undefined;
+    const state = group && (saved?.type !== requestedType || saved?.experience !== requestedExperience
+      || saved?.search || saved?.region || saved?.country) ? undefined : saved;
+    if (group && requestedExperience) {
+      this.type.set(requestedType);
+      this.experience.set(requestedExperience);
+    }
     // An explicit header click wins over the previously saved homepage scroll.
     this.pendingDestinations.set(this.mode==='home'&&(this.startAtDestinations||(!state&&this.route.snapshot.fragment==='destinos')));
     if (state) {
@@ -374,21 +419,28 @@ export class PublicPage implements OnInit, OnDestroy {
         this.detail.set(detail);
         this.cover.set({ url_imagen: detail.fondo, nombre_destino: detail.nombre_hotel });
       } else if (this.mode === 'destino') {
+        this.destinationRecord.set(null);
+        this.detail.set(null);
+        this.mapOpen.set(false);
         const language = this.destinationEditor() ? 'es' : this.data.language.language();
-        const [record, info, hotels] = await Promise.all([
+        void this.loadSuggestedHotels();
+        const [record, info] = await Promise.all([
           this.data.backend.client
             .from('catalogo_destinos')
-            .select('id,nombre,imagen_destino,activo')
+            .select(`id,nombre,slug,imagen_destino,
+              division:divisiones_area!catalogo_destinos_division_area_id_fkey(
+                nombre,slug,pais:paises!divisiones_area_pais_id_fkey(nombre,iso2,region:regiones(nombre))
+              ),tipo:catalogo_tipos_turisticos(slug)`)
             .eq('id', this.id)
             .eq('activo', true)
-            .maybeSingle(),
+            .maybeSingle().overrideTypes<DestinationHeadingRecord, {merge:false}>(),
           this.data.cached('destination-detail:' + this.id, () =>
             this.data.destinations.obtenerDetalleDestino(this.id, language), undefined, language,
           ),
-          this.data.featuredHotels(this.id, language),
         ]);
         if (generation !== this.generation) return;
         if (record.error || !record.data) throw new Error('No encontramos este destino.');
+        this.destinationRecord.set(record.data);
         this.detail.set({ ...record.data, ...info?.[0] });
         this.cover.set({
           url_imagen:
@@ -396,7 +448,6 @@ export class PublicPage implements OnInit, OnDestroy {
               ?.imagen_fondo || record.data.imagen_destino,
           nombre_destino: record.data.nombre,
         });
-        this.page.set(hotels);
       } else if (this.mode === 'hoteles' && this.id) {
         const [p, regimes, destinationName] = await Promise.all([
           this.data.hotelPage(this.id, page, this.hotelPageSize(),this.hotelFilters()),
@@ -507,6 +558,21 @@ export class PublicPage implements OnInit, OnDestroy {
     this.search.set('');
     this.clearGeography();
   }
+  protected async loadSuggestedHotels() {
+    const generation = this.generation;
+    this.suggestedHotelsLoading.set(true);
+    this.suggestedHotelsError.set('');
+    this.page.set({items: [], total: 0, page: 0});
+    try {
+      const hotels = await this.data.featuredHotels(this.id, this.destinationEditor() ? 'es' : this.data.language.language());
+      if (generation === this.generation) this.page.set(hotels);
+    } catch {
+      if (generation === this.generation) this.suggestedHotelsError.set(
+        this.text('No pudimos cargar los hoteles de este destino.', 'We could not load hotels for this destination.'));
+    } finally {
+      if (generation === this.generation) this.suggestedHotelsLoading.set(false);
+    }
+  }
   changeExperience(key: string) { if(key===this.experience()||!this.experienceFilters().some(option=>option.key===key))return;clearTimeout(this.timer);this.experience.set(key);void this.load(); }
   open(record: TravelRecord) {
     this.lastScrollTop = this.scrollArea()?.nativeElement.scrollTop ?? this.lastScrollTop;
@@ -547,11 +613,10 @@ export class PublicPage implements OnInit, OnDestroy {
     if(this.homeCopyPending())return '';
     return (this.mode==='home' ? this.homeSnapshot()?.textos[group]?.[key] : undefined) || this.text(fallback,english);
   }
-  destinationField(key:keyof typeof DESTINATION_COPY.ficha):PublicCopyField {
-    return {group:'ficha',key,fallback:DESTINATION_COPY.ficha[key],
-      ...(key==='ubicacion' ? {icon:'pin',variant:'quiet'} : {})};
+  destinationField(key:'ubicacion'):PublicCopyField {
+    return {group:'ficha',key,fallback:DESTINATION_COPY.ficha[key],icon:'pin',variant:'quiet'};
   }
-  destinationText(key:keyof typeof DESTINATION_COPY.ficha,english:string) {
+  destinationText(key:'ubicacion',english:string) {
     return this.destinationCopy().ficha?.[key] ?? this.text(DESTINATION_COPY.ficha[key],english);
   }
   hotelField(key:keyof typeof HOTEL_COPY.ficha):PublicCopyField {

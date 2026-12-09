@@ -1,4 +1,4 @@
-import { Component, inject, input, output, TemplateRef } from '@angular/core';
+import { Component, ElementRef, inject, input, output, TemplateRef, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Button } from '../../../../shared/components/button/button';
@@ -10,7 +10,7 @@ import type { PublicCopyField } from '../../../../shared/models/public-copy-edit
 import { DESTINATION_COPY } from '../../../../../../supabase/functions/_shared/destination-copy';
 import type { CopyBlock } from '../../../../../../supabase/functions/_shared/quote-copy';
 
-type HotelCopyKey = keyof typeof DESTINATION_COPY.hoteles;
+type HotelCopyKey = Exclude<keyof typeof DESTINATION_COPY.hoteles, 'titulo' | 'verMas'>;
 
 @Component({
   selector: 'tp-hotel-suggestions',
@@ -22,13 +22,18 @@ export class HotelSuggestions {
   private languageService = inject(LanguageService);
   page = input.required<Page>();
   destinationId = input.required<number>();
-  english = input(false);
+  heading = input.required<string>();
   copy = input<CopyBlock>({});
   copyEditor = input<TemplateRef<PublicCopyField>|null>(null);
   selected = output<TravelRecord>();
+  private readonly headingElement = viewChild.required<ElementRef<HTMLElement>>('hotelHeading');
+  focusHeading() {
+    const heading = this.headingElement().nativeElement;
+    heading.focus({preventScroll: true});
+    heading.scrollIntoView({block: 'start'});
+  }
   field(key:HotelCopyKey):PublicCopyField {
-    return {group:'hoteles',key,fallback:DESTINATION_COPY.hoteles[key],
-      ...(key==='verMas' ? {icon:'right',variant:'secondary'} : {})};
+    return {group:'hoteles',key,fallback:DESTINATION_COPY.hoteles[key]};
   }
   hotelText(key:HotelCopyKey,english:string) {
     return this.copy().hoteles?.[key] ?? this.text(DESTINATION_COPY.hoteles[key],english);

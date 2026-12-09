@@ -23,7 +23,7 @@ export class DestinationFacts {
       const controller = new AbortController();
       onCleanup(() => controller.abort());
       void this.weather.temperature(point, controller.signal).then(temperature => {
-        if (!controller.signal.aborted) this.temperature.set(temperature);
+        if (!controller.signal.aborted) this.temperature.set(temperature === null ? null : Math.round(temperature));
       }).catch(() => {
         // Weather is optional: a failed request must not interrupt destination details.
       });

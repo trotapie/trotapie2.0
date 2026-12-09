@@ -45,14 +45,18 @@
       </section>
     }
     @if (mode === 'destino' || mode === 'hotel') {
-      @if(!isCopyPreview()){<a
-        tpButton
-        icon="left"
-        variant="back"
-        [historyBack]="mode !== 'hotel'"
-        [routerLink]="mode === 'hotel' ? returnUrl : '/destinos'"
-        >{{ text('Volver al catálogo', 'Back to catalog') }}</a
-      >}
+      @if (!isCopyPreview()) {
+        @if (mode === 'destino') {
+          @if (detailRecord() || error()) {
+            <a tpButton icon="left" variant="back" [historyBack]="false" routerLink="/destinos"
+              [queryParams]="{grupo: destinationGroup().key}">{{ text(destinationGroup().label, destinationGroup().english) }}</a>
+          }
+        } @else {
+          <a tpButton icon="left" variant="back" [historyBack]="false" [routerLink]="returnUrl">
+            {{ text('Volver al catálogo', 'Back to catalog') }}
+          </a>
+        }
+      }
        @if (mode === 'hotel' && error() && !hotelEditor()) {
          <tp-state mode="error" [message]="error()" (retry)="load()" />
        } @else if (detailRecord(); as record) {
@@ -75,15 +79,13 @@
             }
           </div>
           <div class="detail-copy">
-             <span class="eyebrow">
-               @if(destinationEditor(); as editor){
-                 <ng-container *ngTemplateOutlet="editor; context:destinationField('antetitulo')"/>
-               } @else if (mode === 'hotel') {
+             @if (mode === 'hotel') {
+               <span class="eyebrow">
                  <ng-container *ngTemplateOutlet="hotelLabel; context:{key:'antetitulo',en:'Experience it your way'}"/>
-               } @else {
-                 {{ destinationText('antetitulo', 'Experience it your way') }}
-               }
-             </span>
+               </span>
+             } @else if (destinationEyebrow(); as location) {
+               <span class="eyebrow">{{ location }}</span>
+             }
              <h1>{{ record.nombre || record.nombre_hotel }}</h1>
              @if (mode === 'destino') { <p>{{ record.detalle?.descripcion_corta || record.descripcion || '' }}</p> }
              @else { <p><ng-container *ngTemplateOutlet="hotelLabel; context:{key:'descripcion',en:'Explore times, services and details to plan your next stay.'}"/></p> }
@@ -93,8 +95,11 @@
                } @else {
                  <a tpButton variant="primary" icon="quote" [routerLink]="['/solicitar', id]">{{hotelText('cotizar','Request a quote')}}</a>
                }
-            }
-            <div class="detail-location">
+             } @else if (!destinationEditor() && page().items.length) {
+               <button tpButton type="button" variant="primary" aria-controls="hotels-heading"
+                 (click)="hotelSuggestions()?.focusHeading()">{{ text('Ver hoteles', 'View hotels') }}</button>
+             }
+             <div class="detail-location">
                @if(destinationEditor(); as editor){
                  <span class="preview-location-action"><ng-container *ngTemplateOutlet="editor; context:destinationField('ubicacion')"/></span>
                } @else if(hotelEditor(); as editor){
@@ -151,14 +156,20 @@
           [location]="detail()?.ubicacion || null"
           [english]="data.language.language() === 'en'"
         />
-         <tp-hotel-suggestions
-           [page]="suggestedHotels()"
-           [destinationId]="id"
-           [english]="data.language.language() === 'en'"
-           [copy]="destinationCopy()"
-           [copyEditor]="destinationEditor()"
-          (selected)="open($event)"
-        />
+         @if (suggestedHotelsLoading()) {
+           <tp-state mode="loading" />
+         } @else if (suggestedHotelsError() && !destinationEditor()) {
+           <tp-state mode="error" [message]="suggestedHotelsError()" (retry)="loadSuggestedHotels()" />
+         } @else {
+           <tp-hotel-suggestions
+             [page]="suggestedHotels()"
+             [destinationId]="id"
+             [heading]="destinationHotelsHeading()"
+             [copy]="destinationCopy()"
+             [copyEditor]="destinationEditor()"
+             (selected)="open($event)"
+           />
+         }
       }
     }
      @if (mode === 'promociones') {

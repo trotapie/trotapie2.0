@@ -2,10 +2,10 @@
   <div class="suggestions-heading">
     <div>
       <span class="eyebrow"><ng-container *ngTemplateOutlet="copyText; context:{key:'antetitulo',en:'Your next getaway'}"/></span>
-      <h2 id="hotels-heading"><ng-container *ngTemplateOutlet="copyText; context:{key:'titulo',en:'Find your stay'}"/></h2>
+      <h2 #hotelHeading id="hotels-heading" tabindex="-1">{{ heading() }}</h2>
       <p><ng-container *ngTemplateOutlet="copyText; context:{key:'descripcion',en:'A selection to start planning your trip.'}"/></p>
     </div>
-    <span class="result-count">{{ page().items.length }} {{ copyEditor() ? 'opciones' : text('opciones', 'options') }}</span>
+    <span class="result-count">{{ page().items.length }} {{ page().items.length === 1 ? text('hotel', 'hotel') : text('hoteles', 'hotels') }}</span>
   </div>
   @if (page().items.length) {
     <div class="hotel-suggestions-grid">
@@ -18,13 +18,11 @@
         />
       }
     </div>
-    <div class="suggestions-actions">
-      @if(copyEditor(); as editor){
-        <ng-container *ngTemplateOutlet="editor; context:field('verMas')"/>
-      } @else {
-        <a tpButton icon="right" [routerLink]="['/hoteles', destinationId()]">{{ hotelText('verMas', 'See more hotels') }}</a>
-      }
-    </div>
+    @if (page().total > 4 && !copyEditor()) {
+      <div class="suggestions-actions">
+        <a tpButton icon="right" [routerLink]="['/hoteles', destinationId()]">{{ text('Ver todos los hoteles', 'See all hotels') }}</a>
+      </div>
+    }
   } @else {
     <tp-state
       [title]="text('Estamos preparando tu estancia', 'We are preparing your stay')"
