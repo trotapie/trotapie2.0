@@ -60,7 +60,7 @@ export class PublicTravelService {
     },
     infoCircuito: async (id: number, lang: string) => {
       const { CircuitosService } = await import('../queries/circuitos.service');
-      return this.injector.get(CircuitosService).infoCircuito(id, lang);
+      return this.injector.get(CircuitosService).infoCircuitoPublico(id, lang);
     },
   };
   coverImages() {

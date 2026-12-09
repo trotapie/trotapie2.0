@@ -4,6 +4,7 @@ import {ResourceDefinition,FieldDefinition} from '../../../../shared/models/reso
 import type {CatalogoAdminKey} from '../../../../data/queries/catalogos-admin.service';
 import {destinationCatalogPayload,destinationSlug} from '../../../destinations/models/destination-catalog-payload';
 import {hotelEditorDraft,hotelDetailPayload,hotelDraftValidation} from '../../../hotels/models/hotel-editor-model';
+import {parseCircuitDepartures} from '../../../circuits/models/circuit-departures';
 @Injectable({providedIn:'root'})
 export class ResourceService {
  data=inject(TravelDataService);
@@ -21,7 +22,11 @@ export class ResourceService {
  async detail(kind:string,record:TravelRecord):Promise<Row>{
  if(kind==='destinos')return await this.data.destinations.obtenerCatalogoDestinoAdmin(Number(record.id))||record.raw;
   if(kind==='hoteles'){const d:any=await this.data.hotels.infoHotel(Number(record.id),'es',true);if(!d)throw new Error('No encontramos este hotel.');return hotelEditorDraft({...d,catalogo_destino_id:d.catalogo_destino_id||record.raw['catalogo_destino_id_resuelto']});}
- if(kind==='circuitos')return await this.data.circuits.infoCircuito(Number(record.id),'es')||record.raw;
+  if(kind==='circuitos'){
+    const circuit=await this.data.circuits.infoCircuito(Number(record.id),'es');
+    if(!circuit)throw new Error('No encontramos este circuito.');
+    return {...circuit,salidas:circuit.salidas?.join('\n')??''};
+  }
  return{...record.raw};}
   async save(def:ResourceDefinition,v:Row,id:string|null,catalog='idiomas'){
    if(!this.data.auth.hasPermission(def.permission))throw new Error('Tu rol no permite guardar estos cambios.');
@@ -37,7 +42,19 @@ export class ResourceService {
   case 'hoteles':{const validation=hotelDraftValidation(v);if(validation)throw new Error(validation);const payload=hotelDetailPayload(v);if(id)await this.data.legacy.actualizarHotelDetalleAdmin({...payload,hotelId:n});else createdHotelId=await this.data.legacy.crearHotelDetalleAdmin(payload);break;}
  case 'clientes':{const payload={nombre:txt(v['nombre']),nombre_completo:txt(v['nombre_completo'])||txt(v['nombre']),tratamiento_id:num(v['tratamiento_id']),email:txt(v['email'])||null,telefono:txt(v['telefono']),recibir_ofertas:!!v['recibir_ofertas']};if(id){const r=await this.data.backend.client.from('clientes').update(payload).eq('id',n).select('id').single();if(r.error)throw r.error;}else await this.data.legacy.upsertCliente(payload);break;}
   case 'empleados':{const p={nombre:txt(v['nombre']),cargo_id:num(v['cargo_id']),telefono:txt(v['telefono']),email:txt(v['email']),mostrar_en_cotizaciones:v['mostrar_en_cotizaciones']===true};if(id){await this.data.employees.actualizarEmpleadoAdmin(n,p);if(v['estatus_id'])await this.data.employees.actualizarEstatusEmpleadoAdmin(n,Number(v['estatus_id']));}else await this.data.employees.crearEmpleadoAdmin(p);break;}
- case 'circuitos':{const p={nombre:txt(v['nombre']),descripcion:txt(v['descripcion']),precio_total:Number(v['precio_total'])||0,duracion_dias:Number(v['duracion_dias'])||1,duracion_noches:Number(v['duracion_noches'])||0,imagen_principal:txt(v['imagen_principal']),activo:v['activo']!==false,destinos:v['destinos']||[],hoteles:v['hoteles']||[],actividades:v['actividades']||[],imagenes:v['imagenes']||[],traducciones:v['traducciones']||[]};if(id)await this.data.circuits.actualizarCircuito(n,p);else await this.data.circuits.crearCircuito(p);break;}
+  case 'circuitos':{
+    const payload={
+      nombre:txt(v['nombre']),descripcion:txt(v['descripcion']),precio_total:Number(v['precio_total'])||0,
+      duracion_dias:Number(v['duracion_dias'])||1,duracion_noches:Number(v['duracion_noches'])||0,
+      imagen_principal:txt(v['imagen_principal']),activo:v['activo']!==false,
+      salidas:parseCircuitDepartures(txt(v['salidas'])),servicios:v['servicios']||[],
+      destinos:v['destinos']||[],hoteles:v['hoteles']||[],actividades:v['actividades']||[],
+      imagenes:v['imagenes']||[],traducciones:v['traducciones']||[],
+    };
+    if(id)await this.data.circuits.actualizarCircuito(n,payload);
+    else await this.data.circuits.crearCircuito(payload);
+    break;
+  }
  case 'configuracion':if(id)await this.data.employees.actualizarRolAdmin(n,{key:txt(v['key']),name:txt(v['name'])});else await this.data.employees.crearRolAdmin({key:txt(v['key']),name:txt(v['name'])});break;
  case 'catalogos':case 'atracciones':{
  const key=(def.kind==='atracciones'?'atracciones':catalog) as CatalogoAdminKey;

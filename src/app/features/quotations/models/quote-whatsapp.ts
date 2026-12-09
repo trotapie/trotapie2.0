@@ -20,6 +20,10 @@ function formatDate(value: string): string {
   return `${day}/${months[Number(month) - 1]}/${year}`;
 }
 
+export function agencyWhatsAppUrl(message: string): string {
+  return `https://wa.me/526188032003?text=${encodeURIComponent(message)}`;
+}
+
 export function quoteWhatsAppUrl(quote: WhatsAppQuote): string {
   const rooms = quote.rooms.map((room, index) => {
     const adults = `${room.adults} ${room.adults === 1 ? 'adulto' : 'adultos'}`;
@@ -41,5 +45,5 @@ export function quoteWhatsAppUrl(quote: WhatsAppQuote): string {
     `Correo: ${quote.email.trim() || 'No proporcionado'}`,
     `Asesor: ${quote.advisor}`,
   ].join('\n');
-  return `https://wa.me/526188032003?text=${encodeURIComponent(message)}`;
+  return agencyWhatsAppUrl(message);
 }

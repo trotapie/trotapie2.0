@@ -9,7 +9,8 @@ import { DestinationFacts } from '../../destinations/components/destination-fact
 import { destinationPhotos } from '../../destinations/utils/destination-photos';
 import { PhotoCarousel } from '../../../shared/components/photo-carousel/photo-carousel';
 import { HotelSuggestions } from '../../hotels/components/hotel-suggestions/hotel-suggestions';
-import { Component, computed, effect, inject, input, signal, OnInit, OnDestroy, ElementRef, TemplateRef, viewChild, afterRenderEffect } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, OnInit, OnDestroy, ElementRef, TemplateRef, viewChild, afterRenderEffect, DestroyRef } from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { gsap } from 'gsap';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
@@ -37,6 +38,8 @@ import {DESTINATION_COPY} from '../../../../../supabase/functions/_shared/destin
 import {HOTEL_COPY, hotelInheritsDestinationCopy} from '../../../../../supabase/functions/_shared/hotel-copy';
 import type {CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
 import type {PublicCopyField} from '../../../shared/models/public-copy-editor';
+import {CIRCUIT_SERVICES, type CircuitoPublico, type CircuitService} from '../../../data/models/circuito.interface';
+import {agencyWhatsAppUrl} from '../../quotations/models/quote-whatsapp';
 
 type HomeGroup = keyof typeof HOME_COPY;
 type HomeKey<G extends HomeGroup> = keyof (typeof HOME_COPY)[G] & string;
@@ -71,7 +74,7 @@ const PREVIEW_HOTEL: TravelRecord = {
     LocationMap, NgTemplateOutlet,
   ],
   templateUrl: './public.html',
-  styleUrls: ['./public.scss', './public-catalog-heading.scss'],
+  styleUrls: ['./public.scss', './public-catalog-heading.scss', './public-circuits.scss'],
   host: {'[class.home-preview]':'isCopyPreview()'},
 })
 export class PublicPage implements OnInit, OnDestroy {
@@ -81,6 +84,7 @@ export class PublicPage implements OnInit, OnDestroy {
   private startAtHome = (this.router.currentNavigation()?.extras.info as {publicSection?:string} | undefined)?.publicSection === 'home';
   private startAtDestinations = (this.router.currentNavigation()?.extras.info as {publicSection?:string} | undefined)?.publicSection === 'destinations';
   private browseStates = inject(PublicBrowseStateService);
+  private readonly destroyRef = inject(DestroyRef);
   private browseKey = '/' + this.route.snapshot.pathFromRoot.flatMap(route=>route.url.map(segment=>segment.path)).join('/');
   readonly homeEditor = input<TemplateRef<PublicCopyField>|null>(null);
   readonly destinationEditor = input<TemplateRef<PublicCopyField>|null>(null);
@@ -108,6 +112,10 @@ export class PublicPage implements OnInit, OnDestroy {
   ];
   readonly homeCards = computed(()=>
     this.homeEditor()&&!this.loading()&&!this.page().items.length ? [PREVIEW_DESTINATION] : this.page().items);
+  readonly circuitCards = computed(() => this.page().items.map(record => record.raw as CircuitoPublico));
+  readonly circuitDetail = signal<CircuitoPublico|null>(null);
+  private readonly circuitDateFormat = computed(() =>
+    new Intl.DateTimeFormat(this.data.language.language(), {dateStyle:'medium', timeZone:'UTC'}));
   get id(){return this.hotelEditor() ? HOTEL_PREVIEW_ID : this.destinationEditor() ? DESTINATION_PREVIEW_ID : Number(this.route.snapshot.paramMap.get('id'));}
   loading = signal(true);
   error = signal('');
@@ -290,6 +298,10 @@ export class PublicPage implements OnInit, OnDestroy {
   }
   ngOnInit() {
     if(this.isCopyPreview()){void this.load();return;}
+    if(this.mode==='circuito'){
+      this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(()=>void this.load());
+      return;
+    }
     const state = this.isBrowsePage() ? this.browseStates.get(this.browseKey) : undefined;
     // An explicit header click wins over the previously saved homepage scroll.
     this.pendingDestinations.set(this.mode==='home'&&(this.startAtDestinations||(!state&&this.route.snapshot.fragment==='destinos')));
@@ -399,6 +411,17 @@ export class PublicPage implements OnInit, OnDestroy {
             total: rows.length,
             page: 0,
           });
+      } else if (this.mode === 'circuito') {
+        const language = this.data.language.language();
+        const id = this.id;
+        const circuit = await this.data.cached('public-circuit:' + id, () =>
+          this.data.circuits.infoCircuito(id, language), undefined, language);
+        if (generation !== this.generation) return;
+        if (!circuit) {
+          await this.router.navigate(['/circuitos'], {replaceUrl:true});
+          return;
+        }
+        this.circuitDetail.set(circuit);
       } else {
         const experienceCatalog = await this.data.destinationExperiences(this.type());
         if (generation !== this.generation) return;
@@ -486,8 +509,18 @@ export class PublicPage implements OnInit, OnDestroy {
     if ((this.mode === 'hoteles' && this.id) || this.mode === 'destino')
       void this.router.navigate(['/hotel', record.id], { queryParams: { volver: `/hoteles/${this.id}` } });
     else if (this.mode === 'hoteles') void this.router.navigate(['/hoteles', record.id]);
-    else if (this.mode === 'circuitos') void this.router.navigate(['/circuito', record.id]);
     else void this.router.navigate(['/destinos', record.id]);
+  }
+  circuitWhatsApp(name?: string) {
+    return agencyWhatsAppUrl(name
+      ? `Hola, me interesa cotizar el circuito ${name}.`
+      : 'Hola, tengo una ruta en mente y me gustaría cotizar un circuito.');
+  }
+  circuitServiceLabel(service: CircuitService) {
+    return this.text(CIRCUIT_SERVICES[service]);
+  }
+  circuitDepartureLabel(date: string) {
+    return this.circuitDateFormat().format(new Date(`${date}T00:00:00Z`));
   }
   text(es: string, en?: string) {
     return this.data.language.translateText(es, en);

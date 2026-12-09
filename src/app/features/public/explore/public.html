@@ -11,7 +11,7 @@
     [class.catalog-scroll-area]="!isCopyPreview() && (mode==='home'||mode==='destinos'||mode==='hoteles')"
     [class.home-copy-pending]="copyPending()"
     [inert]="copyPending()" (scroll)="updateActiveSection()">
-    @if (mode !== 'home' && mode !== 'destino' && mode !== 'hotel' && !(mode === 'hoteles' && id)) {
+     @if (mode !== 'home' && mode !== 'destino' && mode !== 'hotel' && mode !== 'circuitos' && mode !== 'circuito' && !(mode === 'hoteles' && id)) {
       <tp-back-button [label]="text('Regresar', 'Back')" />
     }
     @if (mode === 'home') {
@@ -161,7 +161,77 @@
         />
       }
     }
-    @if (mode !== 'hotel' && mode !== 'destino') {
+     @if (mode === 'circuitos') {
+       <section class="public-catalog">
+         <a tpButton variant="back" icon="left" [historyBack]="false" routerLink="/" [info]="{publicSection:'home'}">
+           {{text('Volver a inicio','Back to home')}}
+         </a>
+         <div class="public-section-heading circuit-heading">
+           <div>
+             <span class="eyebrow">{{text('Circuitos','Circuits')}}</span>
+             <h1>{{text('Varios destinos, un solo viaje','Multiple destinations, one trip')}}</h1>
+             <p>{{text('Hoteles, traslados, guía y visitas en un solo precio.','Hotels, transfers, a guide and visits for one price.')}}</p>
+           </div>
+           @if(!loading() && !error() && page().total > 0){
+             <span class="result-count">{{page().total}} {{page().total === 1 ? text('opción','option') : text('opciones','options')}}</span>
+           }
+         </div>
+         @if(loading()){
+           <tp-state mode="loading"/>
+         }@else if(error()){
+           <tp-state mode="error" [message]="error()" (retry)="load()"/>
+         }@else if(!circuitCards().length){
+           <div class="circuit-empty">
+             <tp-state [title]="text('Pronto publicaremos circuitos','New circuits coming soon')"
+               [message]="text('¿Tienes una ruta en mente? Te la cotizamos.','Have a route in mind? We can give you a quote.')"/>
+             <ng-container *ngTemplateOutlet="circuitContact"/>
+           </div>
+         }@else{
+           <div class="card-grid circuit-grid">
+             @for(circuit of circuitCards(); track circuit.id){
+               <article class="circuit-card">
+                 @if(circuit.imagen_principal){
+                   <img class="circuit-card-photo" [src]="circuit.imagen_principal" alt="" loading="lazy" decoding="async"/>
+                 }
+                 <div class="circuit-card-body">
+                   <h2>{{circuit.nombre}}</h2>
+                   <ng-container *ngTemplateOutlet="circuitFacts; context:{$implicit:circuit}"/>
+                   <div class="circuit-card-action">
+                     <p>{{text('Los servicios incluidos varían según el circuito.','Included services vary by circuit.')}}</p>
+                     <a tpButton variant="primary" icon="arrow" [routerLink]="['/circuito',circuit.id]"
+                       [attr.aria-label]="text('Ver circuito y cotizar','View circuit and get a quote') + ': ' + circuit.nombre">
+                       {{text('Ver circuito y cotizar','View circuit and get a quote')}}
+                     </a>
+                   </div>
+                 </div>
+               </article>
+             }
+           </div>
+         }
+       </section>
+     } @else if (mode === 'circuito') {
+       <section class="public-catalog">
+         <a tpButton variant="back" icon="left" [historyBack]="false" routerLink="/circuitos">{{text('Volver a circuitos','Back to circuits')}}</a>
+         @if(loading()){
+           <tp-state mode="loading"/>
+         }@else if(error()){
+           <tp-state mode="error" [message]="error()" (retry)="load()"/>
+         }@else if(circuitDetail(); as circuit){
+           <article class="circuit-detail" [class.circuit-detail-with-photo]="circuit.imagen_principal">
+             @if(circuit.imagen_principal){
+               <img class="circuit-detail-photo" [src]="circuit.imagen_principal" alt=""/>
+             }
+             <div class="detail-copy">
+               <span class="eyebrow">{{text('Circuitos','Circuits')}}</span>
+               <h1>{{circuit.nombre}}</h1>
+               @if(circuit.descripcion){<p>{{circuit.descripcion}}</p>}
+               <ng-container *ngTemplateOutlet="circuitFacts; context:{$implicit:circuit}"/>
+               <ng-container *ngTemplateOutlet="circuitContact; context:{$implicit:circuit.nombre}"/>
+             </div>
+           </article>
+         }
+       </section>
+     } @else if (mode !== 'hotel' && mode !== 'destino') {
       <section #destinationSection id="destinos" class="public-catalog">
         <div class="public-section-heading" [class.hotel-list-heading]="mode === 'hoteles' && id">
           <div>
@@ -182,8 +252,6 @@
                   ? text('Encuentra tu estancia', 'Find your stay')
                     : featuredExperience
                       ? selectedExperience()
-                   : mode === 'circuitos'
-                    ? text('Viajes para descubrir más', 'Journeys to discover more')
                     : mode === 'hoteles'
                       ? text('¿A dónde quieres ir?', 'Where would you like to go?')
                       : text('Tu próximo destino', 'Your next destination')
@@ -199,7 +267,7 @@
           </div>
           <span class="result-count">{{ page().total }} {{ text('opciones', 'options') }}</span>
         </div>
-        @if (mode !== 'destino' && mode !== 'circuitos' && !featuredExperience && !id) {
+         @if (mode !== 'destino' && !featuredExperience && !id) {
           <tp-quick-filters
             [title]="homeText('filtros','experiencia','Choose an experience')"
             [titleTemplate]="homeEditor()?experienceTitle:null"
@@ -243,7 +311,7 @@
           <tp-state mode="loading" />
         } @else if (error() && !homeEditor()) {
           <tp-state mode="error" [message]="error()" (retry)="load()" />
-        } @else if (!experienceConfigured() && !id && mode !== 'circuitos' && !homeEditor()) {
+         } @else if (!experienceConfigured() && !id && !homeEditor()) {
           <tp-state [title]="selectedExperience() + ' · ' + text('Próximamente', 'Coming soon')" [message]="text('Estamos preparando nuevas experiencias para tu próximo viaje.', 'We are preparing new experiences for your next trip.')" />
         } @else if (!homeCards().length) {
           <tp-state
@@ -333,6 +401,35 @@
   @else { {{hotelText(key,en)}} }
 </ng-template>
 <ng-template #carouselHeadline><ng-container *ngTemplateOutlet="homeEditor(); context:homeField('carrusel','titulo')"/></ng-template>
+<ng-template #circuitContact let-name>
+  <a tpButton variant="primary" [href]="circuitWhatsApp(name)" target="_blank" rel="noopener noreferrer">
+    {{text('Cotizar por WhatsApp','Get a quote on WhatsApp')}}
+  </a>
+</ng-template>
+<ng-template #circuitFacts let-circuit>
+  <dl class="circuit-facts">
+    <div>
+      <dt>{{text('Días y noches','Days and nights')}}</dt>
+      <dd>{{circuit.duracion_dias}} {{circuit.duracion_dias === 1 ? text('día','day') : text('días','days')}}
+        · {{circuit.duracion_noches}} {{circuit.duracion_noches === 1 ? text('noche','night') : text('noches','nights')}}</dd>
+    </div>
+    @if(circuit.ciudades.length){
+      <div><dt>{{text('Ciudades','Cities')}}</dt><dd>{{circuit.ciudades.join(' · ')}}</dd></div>
+    }
+    @if(circuit.salidas.length){
+      <div>
+        <dt>{{text('Salidas','Departures')}}</dt>
+        <dd><ul>@for(date of circuit.salidas; track date){<li><time [attr.datetime]="date">{{circuitDepartureLabel(date)}}</time></li>}</ul></dd>
+      </div>
+    }
+    @if(circuit.servicios.length){
+      <div>
+        <dt>{{text('Incluye','Includes')}}</dt>
+        <dd><ul>@for(service of circuit.servicios; track service){<li>{{circuitServiceLabel(service)}}</li>}</ul></dd>
+      </div>
+    }
+  </dl>
+</ng-template>
 <ng-template #experienceTitle><ng-container *ngTemplateOutlet="homeEditor(); context:homeField('filtros','experiencia')"/></ng-template>
 <ng-template #destinationLabel><ng-container *ngTemplateOutlet="homeEditor(); context:homeField('destinos','enlace')"/></ng-template>
 @if(!isCopyPreview()){

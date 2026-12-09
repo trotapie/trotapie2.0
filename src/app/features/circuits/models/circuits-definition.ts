@@ -1,4 +1,5 @@
 import type {ResourceDefinition} from '../../../shared/models/resource-definition';
+import {CIRCUIT_SERVICES} from '../../../data/models/circuito.interface';
 export const circuitsDefinition:ResourceDefinition = {
   "kind": "circuitos",
   "title": "Circuitos",
@@ -43,6 +44,18 @@ export const circuitsDefinition:ResourceDefinition = {
       "type": "number",
       "required": true,
       "min": 0
+    },
+    {
+      key: 'salidas',
+      label: 'Fechas de salida',
+      type: 'textarea',
+      hint: 'Una fecha por línea, en formato AAAA-MM-DD.',
+    },
+    {
+      key: 'servicios',
+      label: 'Servicios confirmados',
+      type: 'multiselect',
+      options: Object.entries(CIRCUIT_SERVICES).map(([value,label])=>({value,label})),
     },
     {
       "key": "imagen_principal",

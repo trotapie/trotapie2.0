@@ -1,9 +1,37 @@
 // Query contracts reused from Trotapie; all screens are newly implemented.
 import { inject, Injectable } from '@angular/core';
 import { SupabaseService } from './supabase.service';
-import { Circuito, CircuitoDestino, CircuitoHotel, CircuitoActividad, CircuitoImagen, CircuitoTraduccion } from '../models/circuito.interface';
+import { CIRCUIT_SERVICES, Circuito, CircuitoPublico, CircuitoDestino, CircuitoHotel, CircuitoActividad, CircuitoImagen, CircuitoTraduccion } from '../models/circuito.interface';
 
 const ES_ID = 1;
+const PUBLIC_CIRCUIT_COLUMNS = `
+  id, nombre, descripcion, imagen_principal, duracion_dias, duracion_noches, salidas, servicios,
+  traducciones:circuito_traducciones(idioma_id,nombre,descripcion),
+  destinos:circuito_destinos(orden,ciudad:catalogo_destinos!catalogo_destino_id(nombre),legado:destinos!destino_id(nombre))
+`;
+
+type PublicCircuitRow = Omit<CircuitoPublico, 'ciudades' | 'imagen_principal' | 'descripcion'> & {
+  imagen_principal: string | null;
+  descripcion: string | null;
+  traducciones: Array<{idioma_id: number; nombre: string | null; descripcion: string | null}>;
+  destinos: Array<{orden: number; ciudad: {nombre: string} | null; legado: {nombre: string} | null}>;
+};
+
+function publicCircuit(row: PublicCircuitRow, languageId: number): CircuitoPublico {
+  const {traducciones, destinos, ...circuit} = row;
+  const translation = traducciones.find(item => item.idioma_id === languageId);
+  const spanish = traducciones.find(item => item.idioma_id === ES_ID);
+  const cities = [...destinos].sort((a,b) => a.orden-b.orden)
+    .map(stop => (stop.ciudad?.nombre ?? stop.legado?.nombre ?? '').trim()).filter(name => name.length > 0);
+  return {
+    ...circuit,
+    nombre: translation?.nombre || spanish?.nombre || circuit.nombre,
+    descripcion: translation?.descripcion || spanish?.descripcion || circuit.descripcion || '',
+    imagen_principal: circuit.imagen_principal || '',
+    ciudades: [...new Set(cities)],
+    servicios: [...new Set(circuit.servicios.filter(service => Object.hasOwn(CIRCUIT_SERVICES, service)))],
+  };
+}
 
 @Injectable({ providedIn: 'root' })
 export class CircuitosService {
@@ -35,49 +63,25 @@ export class CircuitosService {
 
   async listCircuitosPublicos(lang?: string) {
     const idiomaId = lang ? await this.getIdiomaId(lang) : ES_ID;
-
     const { data, error } = await this.client
       .from('circuitos')
-      .select(`
-        id,
-        nombre,
-        precio_total,
-        duracion_dias,
-        duracion_noches,
-        imagen_principal,
-        traducciones:circuito_traducciones!inner (
-          idioma_id,
-          nombre,
-          descripcion
-        )
-      `)
+      .select(PUBLIC_CIRCUIT_COLUMNS)
       .eq('activo', true)
-      .eq('circuito_traducciones.idioma_id', idiomaId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .overrideTypes<PublicCircuitRow[], {merge:false}>();
 
-    if (error) {
-      const { data: fallback, error: fallbackError } = await this.client
-        .from('circuitos')
-        .select(`
-          id,
-          nombre,
-          precio_total,
-          duracion_dias,
-          duracion_noches,
-          imagen_principal
-        `)
-        .eq('activo', true)
-        .order('created_at', { ascending: false });
+    if (error) throw error;
+    return (data ?? []).map(row => publicCircuit(row, idiomaId));
+  }
 
-      if (fallbackError) throw fallbackError;
-      return (fallback ?? []) as Circuito[];
-    }
-
-    return (data ?? []).map((item: any) => ({
-      ...item,
-      nombre: item.traducciones?.[0]?.nombre ?? item.nombre,
-      descripcion: item.traducciones?.[0]?.descripcion ?? '',
-    }));
+  async infoCircuitoPublico(id: number, lang: string) {
+    if (!Number.isSafeInteger(id) || id <= 0) return null;
+    const idiomaId = await this.getIdiomaId(lang);
+    const {data,error} = await this.client.from('circuitos')
+      .select(PUBLIC_CIRCUIT_COLUMNS).eq('activo', true).eq('id', id).maybeSingle()
+      .overrideTypes<PublicCircuitRow, {merge:false}>();
+    if (error) throw error;
+    return data ? publicCircuit(data, idiomaId) : null;
   }
 
   async infoCircuito(id: number, lang?: string) {
@@ -92,6 +96,8 @@ export class CircuitosService {
         precio_total,
         duracion_dias,
         duracion_noches,
+        salidas,
+        servicios,
         activo,
         imagen_principal,
         created_at,
@@ -156,6 +162,8 @@ export class CircuitosService {
     duracion_dias: number;
     duracion_noches: number;
     imagen_principal: string;
+    salidas?: Circuito['salidas'];
+    servicios?: Circuito['servicios'];
     destinos: Omit<CircuitoDestino, 'id'>[];
     hoteles: Omit<CircuitoHotel, 'id'>[];
     actividades: Omit<CircuitoActividad, 'id'>[];
@@ -170,6 +178,8 @@ export class CircuitosService {
         precio_total: payload.precio_total,
         duracion_dias: payload.duracion_dias,
         duracion_noches: payload.duracion_noches,
+        salidas: payload.salidas,
+        servicios: payload.servicios,
         imagen_principal: payload.imagen_principal || null,
       })
       .select('id')
@@ -199,6 +209,8 @@ export class CircuitosService {
       duracion_noches: number;
       activo: boolean;
       imagen_principal: string;
+      salidas?: Circuito['salidas'];
+      servicios?: Circuito['servicios'];
       destinos: Omit<CircuitoDestino, 'id'>[];
       hoteles: Omit<CircuitoHotel, 'id'>[];
       actividades: Omit<CircuitoActividad, 'id'>[];
@@ -214,6 +226,8 @@ export class CircuitosService {
         precio_total: payload.precio_total,
         duracion_dias: payload.duracion_dias,
         duracion_noches: payload.duracion_noches,
+        salidas: payload.salidas,
+        servicios: payload.servicios,
         activo: payload.activo,
         imagen_principal: payload.imagen_principal || null,
         updated_at: new Date().toISOString(),
