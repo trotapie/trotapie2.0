@@ -13,6 +13,7 @@ import {protectUnsavedChanges} from '../../../core/guards/unsaved-changes.guard'
 import {TpSelectSearchComponent,TpSelectSearchOption} from '../../../shared/components/tp-select-search/tp-select-search.component';
 import {DateRangeFilterComponent} from '../../../shared/components/date-range-filter/date-range-filter.component';
 import {DateRangeFilterValue} from '../../../shared/components/date-range-filter/date-range-filter.model';
+import {PAGE_SIZE} from '../../../data/models/travel-record';
 import {Component,inject,signal,computed,OnInit} from '@angular/core';import {RouterLink,ActivatedRoute} from '@angular/router';import {FormsModule} from '@angular/forms';import {TravelDataService,TravelRecord} from '../../../data/facades/travel-data.service';import {QuoteWorkflowService} from '../services/quote-workflow.service';import {nights,validRooms} from '../models/room';import {PageHeader} from '../../../shared/components/page-header/page-header';import {Field} from '../../../shared/components/field/field';import {Button} from '../../../shared/components/button/button';import {Icon} from '../../../shared/components/icon/icon';import {State} from '../../../shared/components/state/state';
  @Component({selector:'tp-quote-editor',imports:[PublicNavigation,TpSelectSearchComponent,DateRangeFilterComponent,RouterLink,FormsModule,PageHeader,Field,Button,Icon,State,TravelerPicker],templateUrl:'./quote-editor.html',styleUrl:'./quote-editor.scss'})
  export class QuoteEditor implements OnInit {
@@ -43,7 +44,17 @@ import {Component,inject,signal,computed,OnInit} from '@angular/core';import {Ro
  private draft(){return {name:this.name,treatmentId:this.treatmentId,email:this.email,phone:this.phone,start:this.start,end:this.end,notes:this.notes,destinationId:this.destinationId,employeeId:this.employeeId,party:this.party(),hotels:this.selectedHotels().map(h=>h.id),regimes:this.hotelRegimes,prices:this.hotelPrices};}
  private pendingChanges=protectUnsavedChanges(()=>!this.success()&&this.changes.hasChanges(this.draft()),()=>this.busy());
  canDeactivate(){return this.pendingChanges.confirm();}
-  data=inject(TravelDataService);workflow=inject(QuoteWorkflowService);route=inject(ActivatedRoute);publicRequest=!!this.route.snapshot.data['public'];preview=!!this.route.snapshot.data['preview'];multiple=this.route.snapshot.queryParamMap.get('tipo')==='comparativa';hotelId=Number(this.route.snapshot.paramMap.get('hotelId'));step=signal(0);busy=signal(false);loading=signal(true);loadingHotels=signal(false);error=signal('');success=signal(false);destinations=signal<TravelRecord[]>([]);hotels=signal<TravelRecord[]>([]);selectedHotels=signal<TravelRecord[]>([]);regimeOptions=signal<Record<string,TpSelectSearchOption[]>>({});regimeLoading=signal<Record<string,boolean>>({});regimeErrors=signal<Record<string,string>>({});employees=signal<any[]>([]);today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date());name='';email='';phone='';start='';end='';notes='';destinationId:number|null=null;employeeId:number|null=null;hotelRegimes:Record<string,number|null>={};hotelPrices:Record<string,number|null>={};hotelPage=0;hotelTotal=0;nightCount(){return nights(this.start,this.end);}
+  data=inject(TravelDataService);
+  workflow=inject(QuoteWorkflowService);
+  route=inject(ActivatedRoute);
+  publicRequest=!!this.route.snapshot.data['public'];
+  publicCatalogRequest=this.route.snapshot.data['chooseHotel']===true;
+  canChooseDestination=!this.publicRequest || this.publicCatalogRequest;
+  preview=!!this.route.snapshot.data['preview'];
+  multiple=!this.publicCatalogRequest && this.route.snapshot.queryParamMap.get('tipo')==='comparativa';
+  hotelId=Number(this.route.snapshot.paramMap.get('hotelId'));
+  step=signal(0);busy=signal(false);loading=signal(true);loadingHotels=signal(false);error=signal('');success=signal(false);destinations=signal<TravelRecord[]>([]);hotels=signal<TravelRecord[]>([]);selectedHotels=signal<TravelRecord[]>([]);regimeOptions=signal<Record<string,TpSelectSearchOption[]>>({});regimeLoading=signal<Record<string,boolean>>({});regimeErrors=signal<Record<string,string>>({});employees=signal<any[]>([]);today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date());name='';email='';phone='';start='';end='';notes='';destinationId:number|null=null;employeeId:number|null=null;hotelRegimes:Record<string,number|null>={};hotelPrices:Record<string,number|null>={};hotelPage=0;hotelTotal=0;nightCount(){return nights(this.start,this.end);}
+  hasMoreHotels(){return this.canChooseDestination && (this.hotelPage+1)*PAGE_SIZE<this.hotelTotal;}
   destinationOptions=computed<TpSelectSearchOption[]>(()=>this.destinations().map(destination=>({value:Number(destination.id),label:destination.title})));
   private readonly copyService=inject(QuoteCopyService);
   private readonly loadedCopy=signal<{language:string;textos:CopyBlock}|null>(null);
@@ -101,17 +112,49 @@ import {Component,inject,signal,computed,OnInit} from '@angular/core';import {Ro
    }
    this.roomTypes.set(await this.data.catalogs.obtenerTiposHabitacionCamas(this.data.language.language()));
   }catch(e){this.error.set(e instanceof Error?e.message:'No pudimos cargar las opciones.');}finally{this.changes.capture(this.draft());this.loading.set(false);}}
- async loadDestinations(){
-  const first=await this.data.publicDestinations();
-  const rows=[...first.items];
-  for(let page=1;!this.publicRequest && rows.length<first.total;page++){
-   const more=await this.data.publicDestinations('NACIONAL',page);
-   if(!more.items.length)break;
-   rows.push(...more.items);
+  async loadDestinations(){
+   const national=this.loadDestinationPages('NACIONAL');
+   if(!this.publicCatalogRequest){
+    this.destinations.set(await national);
+    return;
+   }
+   const [nationalRows,internationalRows]=await Promise.all([national,this.loadDestinationPages('INTERNACIONAL')]);
+   const uniqueDestinations=new Map(nationalRows.map(row=>[row.id,row]));
+   for(const row of internationalRows)uniqueDestinations.set(row.id,row);
+   this.destinations.set([...uniqueDestinations.values()]);
   }
-  this.destinations.set(rows);
- }
- async loadHotels(more=false){if(!this.destinationId)return;this.loadingHotels.set(true);this.error.set('');try{this.hotelPage=more?this.hotelPage+1:0;if(!more)this.selectedHotels.set([]);const r=await this.data.hotelPage(this.destinationId,this.hotelPage);this.hotels.update(old=>more?[...old,...r.items]:r.items);this.hotelTotal=r.total;}catch(e){this.error.set('No pudimos cargar los hoteles de ese destino.');}finally{this.loadingHotels.set(false);}}
+  private async loadDestinationPages(type:'NACIONAL'|'INTERNACIONAL'){
+   const first=await this.data.publicDestinations(type);
+   const rows=[...first.items];
+   for(let page=1;this.canChooseDestination && rows.length<first.total;page++){
+    const more=await this.data.publicDestinations(type,page);
+    if(!more.items.length)break;
+    rows.push(...more.items);
+   }
+   return rows;
+  }
+  async loadHotels(more=false){
+   if(!this.destinationId || this.loadingHotels())return;
+   const page=more?this.hotelPage+1:0;
+   this.loadingHotels.set(true);
+   this.error.set('');
+   if(!more){
+    this.selectedHotels.set([]);
+    this.hotels.set([]);
+    this.hotelPage=0;
+    this.hotelTotal=0;
+   }
+   try{
+    const result=await this.data.hotelPage(this.destinationId,page);
+    this.hotels.update(old=>more?[...old,...result.items]:result.items);
+    this.hotelPage=page;
+    this.hotelTotal=result.total;
+   }catch{
+    this.error.set('No pudimos cargar los hoteles de ese destino.');
+   }finally{
+    this.loadingHotels.set(false);
+   }
+  }
  async toggleHotel(record:TravelRecord){const exists=this.selectedHotels().some(r=>r.id===record.id);this.selectedHotels.update(rows=>exists?rows.filter(r=>r.id!==record.id):this.multiple?[...rows,record]:[record]);if(!exists)await this.loadHotelRegimes(record);}
  async loadHotelRegimes(record:TravelRecord){
   if(this.regimeLoading()[record.id])return;

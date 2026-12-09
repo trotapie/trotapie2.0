@@ -8,7 +8,7 @@
 .public-tools { display: flex; align-items: center; gap: 12px; }
 .public-header nav a:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 @media (max-width: 1000px) { .public-header nav a { padding: 10px 16px; } }
-@media (max-width: 700px) {
+@media (max-width: 820px) {
   .public-header { flex-wrap: wrap; gap: 12px 8px; padding: 12px 0; }
   .public-header > a img { width: 120px; height: 36px; }
   .public-tools { margin-left: auto; gap: 4px; }

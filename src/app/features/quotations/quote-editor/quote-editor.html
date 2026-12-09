@@ -1,5 +1,5 @@
 @if(publicRequest){
- <div class="request-navigation"><tp-public-navigation [english]="data.language.language() === 'en'" /></div>
+ <div class="request-navigation"><tp-public-navigation [english]="data.language.language() === 'en'" [activeSection]="publicCatalogRequest ? 'quote' : ''" /></div>
 }
 @if(copyPending()){
  <div [class.public-request]="publicRequest" [attr.lang]="data.language.language()" aria-busy="true">
@@ -62,12 +62,24 @@
     }
   }
  @if(step()===1){<div class="panel-heading"><div><h2>{{text(multiple?'Opciones para comparar':'Encuentra la estancia ideal')}}</h2><p>{{text(multiple?'Selecciona dos o más hoteles para ofrecer alternativas.':'Elige un destino, hotel y régimen.')}}</p></div><tp-icon name="hotel"/></div>
- @if(!publicRequest){<app-tp-select-search [label]="text('Destino')" name="destinationId" [options]="destinationOptions()" [(ngModel)]="destinationId" (ngModelChange)="loadHotels()" [placeholder]="text('Seleccionar destino')" [searchPlaceholder]="text('Buscar destino')" [emptyMessage]="text('No encontramos destinos con ese nombre.')" [showClear]="false" [required]="true" [disabled]="busy() || loadingHotels()"/>}
+  @if(canChooseDestination){<app-tp-select-search [label]="text('Destino')" name="destinationId" [options]="destinationOptions()" [(ngModel)]="destinationId" (ngModelChange)="loadHotels()" [placeholder]="text('Seleccionar destino')" [searchPlaceholder]="text('Buscar destino')" [emptyMessage]="text('No encontramos destinos con ese nombre.')" [showClear]="false" [required]="true" [disabled]="busy() || loadingHotels()"/>}
  @if(loadingHotels()){<tp-state mode="loading" [title]="text('Un momento, estamos preparando todo.')" [message]="text('Preparando tu siguiente paso…')"/>}@else{<div class="hotel-choices">@for(hotel of hotels();track hotel.id){<article [class.selected]="selected(hotel.id)"><button type="button" class="hotel-choice" [attr.aria-pressed]="selected(hotel.id)" (click)="toggleHotel(hotel)">@if(hotel.image){<img [src]="hotel.image" [alt]="hotel.title" loading="lazy"/>}<span><strong>{{hotel.title}}</strong><small>{{hotel.subtitle}}</small></span><span class="choice-check"><tp-icon [name]="selected(hotel.id)?'check':'plus'"/></span></button>@if(selected(hotel.id)){<div class="hotel-choice-fields"><div>
  <app-tp-select-search [label]="text('Régimen de alojamiento')" [name]="'regime-'+hotel.id" [options]="regimeOptions()[hotel.id] || []" [(ngModel)]="hotelRegimes[hotel.id]" [showSearch]="false" [showClear]="false" [required]="!!regimeOptions()[hotel.id]?.length" [disabled]="regimeLoading()[hotel.id] || !!regimeErrors()[hotel.id] || !regimeOptions()[hotel.id]?.length" [placeholder]="text(regimeLoading()[hotel.id] ? 'Cargando regímenes…' : regimeErrors()[hotel.id] ? 'No disponible' : regimeOptions()[hotel.id]?.length ? 'Seleccionar régimen' : 'Sin regímenes configurados')"/>
  @if(regimeErrors()[hotel.id]){<p class="regime-message" role="alert">{{text(regimeErrors()[hotel.id])}}</p><button tpButton type="button" icon="refresh" (click)="loadHotelRegimes(hotel)">{{text('Reintentar')}}</button>}
  @else if(!regimeLoading()[hotel.id] && !regimeOptions()[hotel.id]?.length){<p class="regime-message">{{text('Este hotel no tiene regímenes configurados. Tu asesor confirmará las opciones.')}}</p>}
- </div>@if(multiple){<tp-field [label]="text('Precio de la opción (MXN)')" [forId]="'price-'+hotel.id"><input [id]="'price-'+hotel.id" [name]="'price-'+hotel.id" type="number" min="0" [(ngModel)]="hotelPrices[hotel.id]"/></tp-field>}</div>}</article>}@empty{<tp-state [title]="text('Elige un destino para ver sus hoteles')" [message]="text('Tu selección se conserva mientras preparas la propuesta.')"/>}</div>@if(!publicRequest&&(hotelPage+1)*24<hotelTotal){<button tpButton icon="plus" type="button" (click)="loadHotels(true)">{{text('Ver más hoteles')}}</button>}}
+ </div>@if(multiple){<tp-field [label]="text('Precio de la opción (MXN)')" [forId]="'price-'+hotel.id"><input [id]="'price-'+hotel.id" [name]="'price-'+hotel.id" type="number" min="0" [(ngModel)]="hotelPrices[hotel.id]"/></tp-field>}</div>}</article>}
+ @empty {
+  @if(canChooseDestination && destinationId && error()){
+   <button tpButton type="button" icon="refresh" (click)="loadHotels()">{{text('Reintentar')}}</button>
+  }@else if(publicCatalogRequest && destinationId){
+   <tp-state [title]="data.language.language() === 'en' ? 'No hotels available in this destination' : 'No hay hoteles disponibles en este destino'"/>
+  }@else{
+   <tp-state [title]="text('Elige un destino para ver sus hoteles')" [message]="text('Tu selección se conserva mientras preparas la propuesta.')"/>
+  }
+ }
+ </div>
+ @if(hasMoreHotels()){<button tpButton icon="plus" type="button" (click)="loadHotels(true)">{{text('Ver más hoteles')}}</button>}
+ }
  }
   @if(step()===2){<div class="panel-heading"><div><h2>{{text('Todo listo para el siguiente paso')}}</h2><p>{{text('Revisa la información antes de registrar la solicitud.')}}</p></div><tp-icon name="check"/></div><dl class="meta-grid"><div><dt>{{text('Cliente')}}</dt><dd>{{name}}</dd></div><div><dt>{{text('Contacto')}}</dt><dd>{{phone}}<br/>{{email}}</dd></div><div><dt>{{text('Estancia')}}</dt><dd>{{start}} → {{end}}</dd></div><div><dt>{{text('Distribución')}}</dt><dd>{{countText(nightCount(),'noche','noches',nightCount()===1?'{count} noche':'{count} noches')}} · {{countText(rooms().length,'habitacion','habitaciones',rooms().length===1?'{count} habitación':'{count} habitaciones')}}</dd></div></dl><div class="review-hotels">@for(h of selectedHotels();track h.id){<div><tp-icon name="hotel"/><strong>{{h.title}}</strong><span>{{hotelPrices[h.id] ? '$'+hotelPrices[h.id]+' MXN':text('Precio por confirmar')}}</span></div>}</div><tp-field [label]="text('Peticiones especiales')" forId="quote-notes" [hint]="text('Comparte necesidades de accesibilidad o detalles que debamos considerar.')"><textarea id="quote-notes" name="notes" [(ngModel)]="notes"></textarea></tp-field>}
     <div class="dialog-actions">@if(step()>0){<button tpButton icon="left" type="button" [disabled]="busy()" (click)="step.set(step()-1)">{{text('Anterior')}}</button>}@if(step()<2){<button tpButton icon="right" variant="primary" type="button" [disabled]="form.invalid || !configuredRoomsValid() || (step()===1 && !regimesReady())" (click)="next()">{{text('Continuar')}}</button>}@else{<button tpButton icon="check" variant="primary" type="submit" [busy]="busy()" [disabled]="busy()||preview||!configuredRoomsValid()">{{busy() ? text('Registrando…') : publicRequest ? sharedText('Crear propuesta','Enviar solicitud') : text('Crear propuesta')}}</button>}</div>
