@@ -3,7 +3,7 @@
   min-width: 0;
   height: 100%;
 }
-.image-card-country { display:flex; align-items:center; gap:6px; color:var(--brand); font-size:11px; line-height:1.5; margin:0 0 10px; overflow-wrap:anywhere; }
+.image-card-country { display:flex; align-items:center; gap:6px; color:var(--brand); font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
 .image-card-country tp-icon { width:14px; height:14px; flex-shrink:0; }
 
 .image-card {
@@ -90,6 +90,14 @@
   margin: 4px 0 10px;
   font-size: 14px;
   line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.image-card-phrase {
+  margin: -6px 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 

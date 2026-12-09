@@ -20,6 +20,11 @@ export const destinationsDefinition:ResourceDefinition = {
       "required": true
     },
     {
+      "key": "frase_corta",
+      "label": "Frase corta",
+      "hint": "Aparece debajo del nombre en la tarjeta pública del destino."
+    },
+    {
       "key": "imagen_destino",
       "label": "Fotografía principal",
       "imagePreview": true,

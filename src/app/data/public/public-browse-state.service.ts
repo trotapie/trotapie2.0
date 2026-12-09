@@ -10,7 +10,6 @@ export interface PublicBrowseState {
   country: number | null;
   experience: string;
   experiences: DestinationExperiences;
-  experienceConfigured: boolean;
   countries: InternationalCountry[];
   page: Page;
   cover: {url_imagen?:string;nombre_destino?:string} | null;

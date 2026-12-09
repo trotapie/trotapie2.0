@@ -243,7 +243,7 @@ export class DestinosService {
   async obtenerCatalogoDestinoAdmin(id: number) {
     const { data, error } = await this.client
       .from('catalogo_destinos')
-      .select('id, division_area_id, nombre, slug, orden, prioridad, tipo_turistico_id, imagen_destino, activo')
+      .select('id, division_area_id, nombre, slug, orden, prioridad, tipo_turistico_id, imagen_destino, activo, frase_corta')
       .eq('id', id)
       .maybeSingle();
 
@@ -253,7 +253,7 @@ export class DestinosService {
 
   async actualizarCatalogoDestinoAdmin(
     id: number,
-    payload: { nombre: string; orden: number; prioridad: 1 | 2; tipo_turistico_id: number | null; division_area_id: number | null; imagen_destino: string | null; activo: boolean }
+    payload: { nombre: string; orden: number; prioridad: 1 | 2; tipo_turistico_id: number | null; division_area_id: number | null; imagen_destino: string | null; activo: boolean; frase_corta?: string | null }
   ) {
     const { data, error } = await this.client
       .from('catalogo_destinos')
@@ -287,6 +287,7 @@ export class DestinosService {
   async crearCatalogoDestinoAdmin(payload: {
     nombre: string;
     slug: string;
+    frase_corta?: string | null;
     orden: number;
     prioridad: 1 | 2;
     division_area_id: number;

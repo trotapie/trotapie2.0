@@ -10,6 +10,7 @@ export function destinationCatalogPayload(value: Record<string, unknown>) {
   if (tipoTuristicoId !== null && (!Number.isSafeInteger(tipoTuristicoId) || tipoTuristicoId <= 0)) throw new Error('Selecciona un tipo de experiencia válido.');
   return {
     nombre,
+    ...('frase_corta' in value ? {frase_corta: String(value['frase_corta'] ?? '').trim() || null} : {}),
     orden,
     prioridad: Number(value['prioridad']) === 1 ? 1 as const : 2 as const,
     division_area_id: division,

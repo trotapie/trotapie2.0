@@ -284,8 +284,8 @@
           <tp-quick-filters
             [title]="homeText('filtros','experiencia','Choose an experience')"
             [titleTemplate]="homeEditor()?experienceTitle:null"
-            [options]="homeEditor()?previewFilters:experienceFilters()"
-            [selected]="homeEditor()?'playas':experience()"
+            [options]="experienceFilters()"
+            [selected]="homeEditor()?'playa':experience()"
             (changed)="changeExperience($event)"
           />
            @if(homeEditor(); as editor){
@@ -293,7 +293,7 @@
                <ng-container *ngTemplateOutlet="editor; context:homeField('filtros','mexico','pin','primary')"/>
                <ng-container *ngTemplateOutlet="editor; context:homeField('filtros','mundo','globe','secondary')"/>
              </tp-filter-bar>
-           } @else if(!comingSoon() || !experienceOptions().length){<tp-filter-bar
+            } @else {<tp-filter-bar
             [showSearch]="false"
             [search]="search()"
             [placeholder]="text('Busca un destino…', 'Find a destination…')"
@@ -314,7 +314,7 @@
                {{ homeText('filtros','mundo','The world') }}
             </button></tp-filter-bar
           >}
-          @if(type()==='INTERNACIONAL'&&!comingSoon()){
+           @if(type()==='INTERNACIONAL'){
             <tp-international-filters [countries]="countries()" [region]="region()" [country]="country()" [busy]="loading()" [english]="data.language.language()==='en'" (regionChanged)="changeRegion($event)" (countryChanged)="changeCountry($event)" (cleared)="clearGeography()" />
           }
         }
@@ -324,17 +324,33 @@
           <tp-state mode="loading" />
         } @else if (error() && !homeEditor()) {
           <tp-state mode="error" [message]="error()" (retry)="load()" />
-         } @else if (!experienceConfigured() && !id && !homeEditor()) {
-          <tp-state [title]="selectedExperience() + ' · ' + text('Próximamente', 'Coming soon')" [message]="text('Estamos preparando nuevas experiencias para tu próximo viaje.', 'We are preparing new experiences for your next trip.')" />
-        } @else if (!homeCards().length) {
-          <tp-state
+         } @else if (!homeCards().length) {
+           @if (!id && experience() === 'cabanas') {
+             <tp-state [title]="text('Pronto tendremos cabañas', 'Cabins are coming soon')"
+               [message]="text('¿Buscas una en especial? Te la cotizamos.', 'Looking for a particular cabin? We can send you a quote.')">
+               <a tpButton [href]="cabinWhatsApp" target="_blank" rel="noopener noreferrer" variant="primary">
+                 {{ text('Cotizar por WhatsApp', 'Get a quote on WhatsApp') }}
+               </a>
+             </tp-state>
+           } @else if (!id && type() === 'INTERNACIONAL') {
+             <tp-state [title]="text('No hay destinos con estos filtros', 'No destinations match these filters')"
+               [message]="text('Cambia la región o el país.', 'Change the region or country.')">
+               @if (experience() !== 'todas' || region() || country() || search()) {
+                 <button tpButton type="button" variant="primary" (click)="showAllInternationalDestinations()">
+                   {{ text('Ver todos los destinos', 'See all destinations') }}
+                 </button>
+               }
+             </tp-state>
+           } @else {
+           <tp-state
             [title]="
               mode==='hoteles'&&id ? text('No se encontraron resultados', 'No results found') : text('El próximo destino está por llegar', 'Your next destination is on its way')
             "
             [message]="
               mode==='hoteles'&&id ? text('Intenta con otra búsqueda o ajusta los filtros.', 'Try another search or adjust the filters.') : text('Prueba otra búsqueda o explora otra categoría.', 'Try another search or category.')
             "
-          />
+           />
+           }
         } @else {
           <div class="card-grid" [attr.id]="homeEditor()?null:'public-catalog-results'" [attr.aria-busy]="loadingMoreHotels()">
             @for (record of homeCards(); track record.id) {
@@ -342,7 +358,8 @@
                 class="responsive-photo-card"
                 [record]="record"
                 [stars]="mode==='hoteles'&&id ? record.raw['estrellas'] : 0"
-                [country]="type()==='INTERNACIONAL' ? record.raw['pais_nombre'] || '' : ''"
+                 [country]="!id && type() === 'INTERNACIONAL' ? record.raw['pais_nombre'] || '' : ''"
+                 [shortPhrase]="record.raw['frase_corta'] || ''"
                 [showStatus]="false"
                 [imageFit]="
                   mode === 'home' || mode === 'destinos' || (mode === 'hoteles' && !id)

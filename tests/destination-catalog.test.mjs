@@ -18,6 +18,13 @@ test('optional classification and photo can remain empty',()=>{
   assert.equal(payload.activo,true);
 });
 
+test('short card copy is trimmed, can be cleared, and is optional for existing callers',()=>{
+  const destination={nombre:'Mazatlán',division_area_id:4};
+  assert.equal(destinationCatalogPayload({...destination,frase_corta:' Malecón y carnaval '}).frase_corta,'Malecón y carnaval');
+  assert.equal(destinationCatalogPayload({...destination,frase_corta:'  '}).frase_corta,null);
+  assert.equal('frase_corta' in destinationCatalogPayload(destination),false);
+});
+
 test('rejects a missing location, blank name or invalid presentation order',()=>{
   for(const value of [{nombre:'Bali'},{nombre:' ',division_area_id:1},{nombre:'Bali',division_area_id:1,orden:-1},{nombre:'Bali',division_area_id:1,orden:1.5}]){
     assert.throws(()=>destinationCatalogPayload(value));

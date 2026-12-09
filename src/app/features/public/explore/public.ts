@@ -46,6 +46,12 @@ import {PublicPromotions} from '../../promotions/public/public-promotions';
 type HomeGroup = keyof typeof HOME_COPY;
 type HomeKey<G extends HomeGroup> = keyof (typeof HOME_COPY)[G] & string;
 type CircuitCopyGroup = keyof typeof CIRCUITS_COPY;
+const DESTINATION_EXPERIENCES = [
+  {key: 'playa', label: 'Playa', english: 'Beach', aliases: ['playa', 'playas']},
+  {key: 'ciudades-coloniales', label: 'Ciudades coloniales', english: 'Colonial cities', aliases: ['ciudad-colonial', 'ciudades-coloniales']},
+  {key: 'aventura', label: 'Aventura', english: 'Adventure', aliases: ['aventura']},
+  {key: 'cabanas', label: 'Cabañas', english: 'Cabins', aliases: ['cabana', 'cabanas']},
+];
 const PREVIEW_DESTINATION: TravelRecord = {
   id:'muestra',title:'Riviera Maya',subtitle:'Quintana Roo',image:'',status:'',raw:{},
 };
@@ -116,9 +122,6 @@ export class PublicPage implements OnInit, OnDestroy {
     this.hotelSnapshot()?.language!==this.data.language.language());
   readonly copyPending = computed(()=>this.homeCopyPending() || this.destinationCopyPending() || this.hotelCopyPending() || this.circuitCopy.isLoading() ||
     ((this.mode==='hotel' || this.isCopyPreview()) && this.loading()));
-  readonly previewFilters = [
-    {key:'playas',label:'Playas'}, {key:'ciudades',label:'Ciudades Coloniales'}, {key:'cabanas',label:'Cabañas'},
-  ];
   readonly homeCards = computed(()=>
     this.homeEditor()&&!this.loading()&&!this.page().items.length ? [PREVIEW_DESTINATION] : this.page().items);
   readonly circuitCards = computed(() => this.page().items.map(record => record.raw as CircuitoPublico));
@@ -146,21 +149,18 @@ export class PublicPage implements OnInit, OnDestroy {
   type = signal<'NACIONAL' | 'INTERNACIONAL'>('NACIONAL');
   region=signal<number|null>(null);country=signal<number|null>(null);countries=signal<InternationalCountry[]>([]);
   featuredExperience: 'cabanas'|'' = this.mode==='cabanas' ? 'cabanas' : '';
-  experience = signal<string>(this.featuredExperience);
-  comingSoon = computed(()=>this.experience()==='cabanas'||this.experience()==='promociones');
-  destinationExperiences = signal<DestinationExperiences>({options:[],cabinIconSvg:null});
-  experienceOptions = computed(()=>this.destinationExperiences().options);
-  experienceFilters = computed(()=>{
-    const fixedNames = new Set(['cabana','cabanas','promocion','promociones']);
-    return [
-      ...this.experienceOptions()
-        .filter(option=>!fixedNames.has(normalizeExperience(option.slug))&&!fixedNames.has(normalizeExperience(option.nombre)))
-        .map(option=>({key:String(option.id),label:option.label,iconSvg:option.iconSvg})),
-      {key:'cabanas',label:this.text('Cabañas','Cabins'),iconSvg:this.destinationExperiences().cabinIconSvg},
-    ];
-  });
-  experienceConfigured = signal(true);
-  selectedExperience = computed(()=>this.experience()==='promociones'?this.text('Promociones','Offers'):this.experienceFilters().find(option=>option.key===this.experience())?.label||'');
+  experience = signal(this.featuredExperience || 'playa');
+  destinationExperiences = signal<DestinationExperiences>({options: []});
+  experienceFilters = computed(() => DESTINATION_EXPERIENCES.map(({key,label,english,aliases}) => {
+    const category = this.destinationExperiences().options.find(option =>
+      [option.slug, option.nombre].some(value => aliases.includes(normalizeExperience(value).replace(/\s+/g, '-'))),
+    );
+    return {
+      key, label: this.homeEditor() ? label : this.text(label, english),
+      id: category?.id ?? null, iconSvg: category?.iconSvg,
+    };
+  }));
+  selectedExperience = computed(() => this.experienceFilters().find(option => option.key === this.experience())?.label || '');
   get returnUrl() {
     const previousCatalog = this.route.snapshot.queryParamMap.get('volver') ?? '';
     const previousDestinationId = /^\/(?:destinos|hoteles)\/([1-9]\d*)$/.exec(previousCatalog)?.[1];
@@ -323,7 +323,6 @@ export class PublicPage implements OnInit, OnDestroy {
       this.country.set(state.country);
       this.experience.set(state.experience);
       this.destinationExperiences.set(state.experiences);
-      this.experienceConfigured.set(state.experienceConfigured);
       this.countries.set(state.countries);
       this.page.set(state.page);
       this.cover.set(state.cover);
@@ -344,7 +343,7 @@ export class PublicPage implements OnInit, OnDestroy {
     if (!this.isBrowsePage() || this.error()) return;
     this.browseStates.save(this.browseKey, {
       search:this.search(),type:this.type(),region:this.region(),country:this.country(),
-      experience:this.experience(),experiences:this.destinationExperiences(),experienceConfigured:this.experienceConfigured(),
+      experience:this.experience(),experiences:this.destinationExperiences(),
       countries:this.countries(),page:this.page(),cover:this.cover(),heroPhotos:this.heroPhotos(),
       hotelFilters:this.hotelFilters(),hotelRegimes:this.hotelRegimes(),hotelPageSize:this.hotelPageSize(),
       homeSection:this.homeSection(),scrollTop:this.lastScrollTop,
@@ -435,23 +434,14 @@ export class PublicPage implements OnInit, OnDestroy {
         }
         this.circuitDetail.set(circuit);
       } else {
-        const experienceCatalog = await this.data.destinationExperiences(this.type());
-        if (generation !== this.generation) return;
-        this.destinationExperiences.set(experienceCatalog);
-        const experiences = experienceCatalog.options;
-        const automaticSelection = !this.featuredExperience&&!this.experienceFilters().some(option=>option.key===this.experience());
-        if (automaticSelection) {
-          const beach = experiences.find(option=>
-            ['playa','playas'].includes(normalizeExperience(option.slug)) || ['playa','playas'].includes(normalizeExperience(option.nombre)));
-          this.experience.set(beach ? String(beach.id) : this.experienceFilters()[0].key);
-          page = 0;
-        }
-        const experienceId = this.comingSoon() ? null : experiences.find(option=>String(option.id)===this.experience())?.id ?? null;
-        const [covers, geography] = await Promise.all([
+        const [experienceCatalog, covers, geography] = await Promise.all([
+          this.data.destinationExperiences(),
           this.data.coverImages(),
-          this.type()==='INTERNACIONAL'&&experienceId!==null?this.data.internationalGeography(experienceId):Promise.resolve([]),
+          this.type()==='INTERNACIONAL' ? this.data.internationalGeography() : Promise.resolve([]),
         ]);
         if (generation !== this.generation) return;
+        this.destinationExperiences.set(experienceCatalog);
+        const experienceId = this.experienceFilters().find(option => option.key === this.experience())?.id ?? null;
         if (this.region()!==null && !geography.some(country=>country.regionId===this.region())) {
           this.region.set(null);
           page = 0;
@@ -460,13 +450,12 @@ export class PublicPage implements OnInit, OnDestroy {
           this.country.set(null);
           page = 0;
         }
-        const result = experienceId!==null
+        const result = experienceId !== null || this.experience() === 'todas'
           ? await this.data.publicDestinations(this.type(),page,this.search(),experienceId,this.region(),this.country())
           : {items:[],total:0,page};
         if (generation !== this.generation) return;
         this.page.set(result);
         this.countries.set(geography);
-        this.experienceConfigured.set(experienceId!==null);
         this.cover.set(covers[0] || null);
         const heroList = covers
           .filter((photo: any) => !!photo.url_imagen)
@@ -507,13 +496,17 @@ export class PublicPage implements OnInit, OnDestroy {
   }
   changeType(type: string) {
     clearTimeout(this.timer);this.region.set(null);this.country.set(null);
-    if (!this.experienceOptions().length) this.experience.set('');
     this.type.set(type as 'NACIONAL' | 'INTERNACIONAL');
     void this.load();
   }
   changeRegion(id:number|null){clearTimeout(this.timer);this.region.set(id);this.country.set(null);void this.load();}
   changeCountry(id:number|null){clearTimeout(this.timer);this.country.set(id);void this.load();}
   clearGeography(){clearTimeout(this.timer);this.region.set(null);this.country.set(null);void this.load();}
+  showAllInternationalDestinations() {
+    this.experience.set('todas');
+    this.search.set('');
+    this.clearGeography();
+  }
   changeExperience(key: string) { if(key===this.experience()||!this.experienceFilters().some(option=>option.key===key))return;clearTimeout(this.timer);this.experience.set(key);void this.load(); }
   open(record: TravelRecord) {
     this.lastScrollTop = this.scrollArea()?.nativeElement.scrollTop ?? this.lastScrollTop;
@@ -528,6 +521,7 @@ export class PublicPage implements OnInit, OnDestroy {
       ? `Hola, me interesa cotizar el circuito ${name}.`
       : 'Hola, tengo una ruta en mente y me gustaría cotizar un circuito.');
   }
+  protected readonly cabinWhatsApp = agencyWhatsAppUrl('Hola, me gustaría cotizar una cabaña.');
   circuitServiceLabel(service: CircuitService) {
     return this.text(CIRCUIT_SERVICES[service]);
   }
