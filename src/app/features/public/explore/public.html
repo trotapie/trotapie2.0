@@ -11,7 +11,7 @@
     [class.catalog-scroll-area]="!isCopyPreview() && (mode==='home'||mode==='destinos'||mode==='hoteles')"
     [class.home-copy-pending]="copyPending()"
     [inert]="copyPending()" (scroll)="updateActiveSection()">
-     @if (mode !== 'home' && mode !== 'destino' && mode !== 'hotel' && mode !== 'circuitos' && mode !== 'circuito' && !(mode === 'hoteles' && id)) {
+     @if (mode !== 'home' && mode !== 'destino' && mode !== 'hotel' && mode !== 'circuitos' && mode !== 'circuito' && mode !== 'promociones' && !(mode === 'hoteles' && id)) {
       <tp-back-button [label]="text('Regresar', 'Back')" />
     }
     @if (mode === 'home') {
@@ -161,7 +161,9 @@
         />
       }
     }
-     @if (mode === 'circuitos') {
+     @if (mode === 'promociones') {
+       <tp-public-promotions/>
+     } @else if (mode === 'circuitos') {
        <section class="public-catalog">
          <a tpButton variant="back" icon="left" [historyBack]="false" routerLink="/" [info]="{publicSection:'home'}">
            {{text('Volver a inicio','Back to home')}}

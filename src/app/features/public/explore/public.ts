@@ -40,6 +40,7 @@ import type {CopyBlock} from '../../../../../supabase/functions/_shared/quote-co
 import type {PublicCopyField} from '../../../shared/models/public-copy-editor';
 import {CIRCUIT_SERVICES, type CircuitoPublico, type CircuitService} from '../../../data/models/circuito.interface';
 import {agencyWhatsAppUrl} from '../../quotations/models/quote-whatsapp';
+import {PublicPromotions} from '../../promotions/public/public-promotions';
 
 type HomeGroup = keyof typeof HOME_COPY;
 type HomeKey<G extends HomeGroup> = keyof (typeof HOME_COPY)[G] & string;
@@ -71,7 +72,7 @@ const PREVIEW_HOTEL: TravelRecord = {
     DestinationFacts,
     PhotoCarousel,
     HotelSuggestions,
-    LocationMap, NgTemplateOutlet,
+    LocationMap, NgTemplateOutlet, PublicPromotions,
   ],
   templateUrl: './public.html',
   styleUrls: ['./public.scss', './public-catalog-heading.scss', './public-circuits.scss'],
@@ -135,7 +136,7 @@ export class PublicPage implements OnInit, OnDestroy {
   search = signal('');
   type = signal<'NACIONAL' | 'INTERNACIONAL'>('NACIONAL');
   region=signal<number|null>(null);country=signal<number|null>(null);countries=signal<InternationalCountry[]>([]);
-  featuredExperience: 'cabanas'|'promociones'|'' = this.mode==='cabanas'||this.mode==='promociones' ? this.mode : '';
+  featuredExperience: 'cabanas'|'' = this.mode==='cabanas' ? 'cabanas' : '';
   experience = signal<string>(this.featuredExperience);
   comingSoon = computed(()=>this.experience()==='cabanas'||this.experience()==='promociones');
   destinationExperiences = signal<DestinationExperiences>({options:[],cabinIconSvg:null});
@@ -328,7 +329,7 @@ export class PublicPage implements OnInit, OnDestroy {
     if (!(state && this.mode==='hoteles' && this.id))
       void this.load(state?.page.page ?? 0, !!state);
   }
-  private isBrowsePage() { return ['home','destinos','hoteles','circuitos','cabanas','promociones'].includes(this.mode); }
+  private isBrowsePage() { return ['home','destinos','hoteles','circuitos','cabanas'].includes(this.mode); }
   private saveBrowseState() {
     if (!this.isBrowsePage() || this.error()) return;
     this.browseStates.save(this.browseKey, {
@@ -347,6 +348,7 @@ export class PublicPage implements OnInit, OnDestroy {
     this.generation++;
   }
   async load(page = 0, retainContent = false) {
+    if (this.mode === 'promociones') return;
     const generation = ++this.generation;
     this.loadingMoreHotels.set(false);
     this.moreHotelsError.set('');

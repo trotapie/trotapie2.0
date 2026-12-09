@@ -24,7 +24,7 @@ export class Workspace {
   searchService=inject(NavigationSearchService);
   searchEntries=computed(()=>this.searchService.entries(this.base,this.preview));
   nav=workspaceNavigation;
-  more=workspaceMoreNavigation;
+  more=workspaceMoreNavigation.filter(item=>!this.preview||!item.adminOnly);
   base=this.preview?'/vista-previa':'/admin';
   currentUrl=toSignal(this.router.events.pipe(filter((event):event is NavigationEnd=>event instanceof NavigationEnd),map(event=>event.urlAfterRedirects)),{initialValue:this.router.url});
   moreActive=computed(()=>this.more.some(item=>this.sectionActive(item.path)));

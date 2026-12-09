@@ -1,0 +1,27 @@
+.promotions-admin-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.promotions-admin-heading h1, .promotions-panel h2 { margin-block: 0 8px; }
+.promotions-admin-heading p, .promotions-list p { margin: 0; color: var(--muted); }
+.promotions-panel, .promotions-list { max-width: 850px; }
+.promotions-panel { padding: 24px; }
+.promotions-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  border: 0;
+  min-width: 0;
+  margin: 20px 0;
+  padding: 0;
+}
+.field-wide { grid-column: 1 / -1; }
+.promotion-publish { display: flex; align-items: center; gap: 8px; }
+.promotion-publish input { width: auto; }
+.promotions-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
+.promotions-list { list-style: none; margin: 0; padding: 0 20px; }
+.promotions-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 16px; }
+.promotions-list li + li { border-top: 1px solid var(--line); }
+.promotions-list strong { overflow-wrap: anywhere; }
+.promotions-list p { margin-top: 4px; font-size: 0.875rem; }
+@media (max-width: 560px) {
+  .promotions-fields { grid-template-columns: minmax(0, 1fr); }
+  .promotions-panel { padding: 16px; }
+}

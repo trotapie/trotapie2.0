@@ -18,18 +18,20 @@ import {COPY_GROUPS, copyGroups, validCopyText, type CopyBlock} from '../../../.
 import {HOME_COPY} from '../../../../../supabase/functions/_shared/home-copy';
 import {DESTINATION_COPY} from '../../../../../supabase/functions/_shared/destination-copy';
 import {HOTEL_COPY, hotelInheritsDestinationCopy} from '../../../../../supabase/functions/_shared/hotel-copy';
+import {PROMOTIONS_COPY} from '../../../../../supabase/functions/_shared/promotions-copy';
 import {QuoteCopyPreview} from '../quote-copy-preview/quote-copy-preview';
 import {PublicPage} from '../../public/explore/public';
+import {PublicPromotions} from '../../promotions/public/public-promotions';
 import {InlineCopy} from '../inline-copy/inline-copy';
 
-const TEXT_GROUPS = {cotizacion: COPY_GROUPS, inicio: copyGroups(HOME_COPY), destino: copyGroups(DESTINATION_COPY), hotel: copyGroups(HOTEL_COPY)};
-const TEXT_SECTIONS = ['cotizacion', 'inicio', 'destino', 'hotel'] as const;
+const TEXT_GROUPS = {cotizacion: COPY_GROUPS, inicio: copyGroups(HOME_COPY), destino: copyGroups(DESTINATION_COPY), hotel: copyGroups(HOTEL_COPY), promociones: copyGroups(PROMOTIONS_COPY)};
+const TEXT_SECTIONS = ['cotizacion', 'inicio', 'destino', 'hotel', 'promociones'] as const;
 type TextDraft = {saved: QuoteCopySnapshot|null; textos: CopyBlock; error: string};
 const emptyDraft = (): TextDraft => ({saved: null, textos: {}, error: ''});
 
 @Component({
   selector:'tp-general-settings',
-  imports:[FormsModule, RouterLink, UiTextPipe, Button, Field, State, QuoteCopyPreview, PublicPage, InlineCopy],
+  imports:[FormsModule, RouterLink, UiTextPipe, Button, Field, State, QuoteCopyPreview, PublicPage, PublicPromotions, InlineCopy],
   templateUrl:'./general-settings.html',
   styleUrl:'./general-settings.scss',
 })
@@ -46,8 +48,9 @@ export class GeneralSettings implements OnInit {
     {key:'inicio',label:'Inicio',icon:'home'},
     {key:'destino',label:'Destinos',icon:'map'},
     {key:'hotel',label:'Hoteles',icon:'hotel'},
+    {key:'promociones',label:'Promociones',icon:'sparkles'},
   ] as const;
-  private readonly textDrafts=signal({cotizacion:emptyDraft(),inicio:emptyDraft(),destino:emptyDraft(),hotel:emptyDraft()});
+  private readonly textDrafts=signal({cotizacion:emptyDraft(),inicio:emptyDraft(),destino:emptyDraft(),hotel:emptyDraft(),promociones:emptyDraft()});
   readonly textError=computed(()=>this.textDrafts()[this.textScreen()].error);
   readonly savedTexts=computed(()=>this.textDrafts()[this.textScreen()].saved);
   readonly texts=computed(()=>this.textDrafts()[this.textScreen()].textos);

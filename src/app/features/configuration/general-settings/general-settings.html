@@ -56,9 +56,11 @@
            </ng-template>
             @if(textScreen()==='inicio'){
               <tp-public [homeEditor]="editPublicText"/>
-            } @else if(textScreen()==='destino'){
-              <tp-public [destinationEditor]="editPublicText"/>
-            } @else {
+             } @else if(textScreen()==='destino'){
+               <tp-public [destinationEditor]="editPublicText"/>
+             } @else if(textScreen()==='promociones'){
+               <tp-public-promotions [editor]="editPublicText"/>
+             } @else {
               <tp-public [hotelEditor]="editPublicText"/>
            }
          }

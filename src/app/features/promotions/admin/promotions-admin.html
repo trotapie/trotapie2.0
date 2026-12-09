@@ -1,0 +1,82 @@
+<header class="page-heading promotions-admin-heading">
+  <div>
+    <span class="eyebrow">Trotapie / Administración</span>
+    <h1>Promociones</h1>
+    <p>Captura las ofertas que aparecerán en el sitio público durante su vigencia.</p>
+  </div>
+  <div class="filter-options">
+    <a tpButton variant="secondary" routerLink="/promociones">Ver sitio público</a>
+    @if (!draft() && !loading() && !error()) {
+      <button tpButton type="button" variant="primary" icon="plus" (click)="edit()">Nueva promoción</button>
+    }
+  </div>
+</header>
+
+@if (loading()) {
+  <tp-state mode="loading"/>
+} @else if (error()) {
+  <tp-state mode="error" [message]="error()" (retry)="load()"/>
+} @else if (draft(); as offer) {
+  <form class="panel promotions-panel" (ngSubmit)="save()">
+    <h2>{{id() === null ? 'Nueva promoción' : 'Editar promoción'}}</h2>
+    <fieldset class="promotions-fields" [disabled]="saving()">
+      <legend class="sr-only">Datos de la promoción</legend>
+      <tp-field label="Título" forId="promotion-title" [required]="true">
+        <input id="promotion-title" name="title" required [ngModel]="offer.titulo" (ngModelChange)="set('titulo',$event)"/>
+      </tp-field>
+      <tp-field label="Categoría" forId="promotion-category" [required]="true">
+        <select id="promotion-category" name="category" required [ngModel]="offer.categoria" (ngModelChange)="set('categoria',$event)">
+          <option value="" disabled>Selecciona una categoría</option>
+          @for (option of categories; track option.value) {
+            <option [value]="option.value">{{option.label}}</option>
+          }
+        </select>
+      </tp-field>
+      <tp-field class="field-wide" label="URL de la imagen principal" forId="promotion-image" [required]="true">
+        <input id="promotion-image" name="image" type="url" required [ngModel]="offer.imagen_principal" (ngModelChange)="set('imagen_principal',$event)"/>
+      </tp-field>
+      @for (field of dates; track field.key) {
+        <tp-field [label]="field.label" [forId]="field.key" [required]="true">
+          <input [id]="field.key" [name]="field.key" type="date" required [ngModel]="offer[field.key]" (ngModelChange)="set(field.key,$event)"/>
+        </tp-field>
+      }
+      @for (field of prices; track field.key) {
+        <tp-field [label]="field.label" [forId]="field.key">
+          <input [id]="field.key" [name]="field.key" type="number" min="0" [max]="field.max" step="0.01" [ngModel]="offer[field.key]" (ngModelChange)="set(field.key,$event)"/>
+        </tp-field>
+      }
+      <tp-field label="Moneda" forId="promotion-currency" [required]="true" hint="Ejemplo: MXN.">
+        <input id="promotion-currency" name="currency" maxlength="3" required [ngModel]="offer.moneda" (ngModelChange)="set('moneda',$event)"/>
+      </tp-field>
+      <tp-field class="field-wide" label="Etiquetas" forId="promotion-labels" hint="Una por línea. El descuento registrado se muestra automáticamente.">
+        <textarea id="promotion-labels" name="labels" rows="3" [ngModel]="offer.etiqueta" (ngModelChange)="set('etiqueta',$event)"></textarea>
+      </tp-field>
+      <tp-field class="field-wide" label="Condiciones" forId="promotion-conditions">
+        <textarea id="promotion-conditions" name="conditions" rows="3" [ngModel]="offer.condiciones" (ngModelChange)="set('condiciones',$event)"></textarea>
+      </tp-field>
+      <label class="field-wide promotion-publish">
+        <input name="published" type="checkbox" [ngModel]="offer.publicada" (ngModelChange)="set('publicada',$event)"/>
+        Mostrar en el sitio durante su vigencia
+      </label>
+    </fieldset>
+    @if (formError()) {<p class="error-banner" role="alert">{{formError()}}</p>}
+    <div class="promotions-actions">
+      <button tpButton type="button" variant="quiet" [disabled]="saving()" (click)="close()">Cancelar</button>
+      <button tpButton type="submit" variant="primary" [busy]="saving()" [disabled]="!dirty()">Guardar promoción</button>
+    </div>
+  </form>
+} @else if (promotions().length) {
+  <ul class="panel promotions-list">
+    @for (offer of promotions(); track offer.id) {
+      <li>
+        <div>
+          <strong>{{offer.titulo || 'Promoción sin título'}}</strong>
+          <p>{{categoryLabel(offer.categoria)}} · {{offer.publicada ? 'Publicación habilitada' : 'Sin publicar'}} · Hasta {{offer.vigencia_hasta}}</p>
+        </div>
+        <button tpButton type="button" icon="edit" [attr.aria-label]="'Editar promoción ' + (offer.titulo || offer.id)" (click)="edit(offer)">Editar</button>
+      </li>
+    }
+  </ul>
+} @else {
+  <tp-state title="Todavía no hay promociones" message="Crea una promoción para iniciar el catálogo."/>
+}

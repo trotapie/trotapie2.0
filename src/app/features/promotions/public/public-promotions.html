@@ -1,0 +1,115 @@
+@if (detailId() !== null) {
+  <section class="promotions">
+    <a tpButton variant="back" icon="left" [historyBack]="false" routerLink="/promociones">{{text('Volver a promociones')}}</a>
+    @if (detail.isLoading()) {
+      <tp-state mode="loading"/>
+    } @else if (detail.error()) {
+      <tp-state mode="error" [message]="text('No pudimos cargar la promoción.')" (retry)="detail.reload()"/>
+    } @else if (detail.hasValue() && detail.value(); as offer) {
+      <article class="promotion-detail">
+        <img [src]="offer.imagen_principal" alt=""/>
+        <div>
+          <span class="eyebrow">{{text('Promociones')}}</span>
+          <h1>{{offer.titulo}}</h1>
+          <ng-container *ngTemplateOutlet="offerFacts; context:{$implicit:offer}"/>
+          <p>{{text('Fechas de viaje')}}: <time [attr.datetime]="offer.viaje_desde">{{date(offer.viaje_desde)}}</time> – <time [attr.datetime]="offer.viaje_hasta">{{date(offer.viaje_hasta)}}</time></p>
+          <a tpButton variant="primary" [href]="contact(offer.titulo)" target="_blank" rel="noopener noreferrer">{{text('Consultar por WhatsApp')}}</a>
+        </div>
+      </article>
+    } @else {
+      <tp-state [title]="text('Esta promoción ya no está disponible.')" [message]="text('Consulta las ofertas vigentes en el catálogo.')"/>
+    }
+  </section>
+} @else {
+  <section class="promotions" [attr.aria-label]="editor() ? 'Vista editable de Promociones' : null">
+    @if (!editor()) {
+      <a tpButton variant="back" icon="left" [historyBack]="false" routerLink="/" [info]="{publicSection:'home'}">{{text('Volver a inicio')}}</a>
+    }
+    @if (copy.isLoading()) {
+      <tp-state mode="loading"/>
+    } @else {
+      <div class="promotions-heading">
+        <div>
+          <span class="eyebrow"><ng-container *ngTemplateOutlet="copyField; context:{$implicit:field('encabezado','antetitulo')}"/></span>
+          <h1>{{text('Promociones')}}</h1>
+          <div class="promotions-support"><ng-container *ngTemplateOutlet="copyField; context:{$implicit:field('encabezado','apoyo')}"/></div>
+        </div>
+        <span class="promotions-count" role="status">
+          @if (filtered().length) {
+            {{filtered().length}} {{countLabel(filtered().length)}}
+          }
+        </span>
+      </div>
+      @if (!editor()) {
+        <div class="promotions-filters filter-options" role="group" [attr.aria-label]="text('Categorías de promociones')">
+          <button tpButton type="button" [variant]="category() === '' ? 'primary' : 'secondary'" [attr.aria-pressed]="category() === ''" (click)="category.set('')">{{text('Todas')}}</button>
+          @for (option of categories; track option.value) {
+            <button tpButton type="button" [variant]="category() === option.value ? 'primary' : 'secondary'" [attr.aria-pressed]="category() === option.value" (click)="category.set(option.value)">{{text(option.label)}}</button>
+          }
+        </div>
+      }
+      @if (catalog.isLoading()) {
+        <tp-state mode="loading"/>
+      } @else if (catalog.error()) {
+        <tp-state mode="error" [message]="text('No pudimos cargar las promociones.')" (retry)="catalog.reload()"/>
+      } @else if (!offers().length) {
+        <div class="promotions-empty">
+          @if (editor(); as edit) {
+            <h2><ng-container *ngTemplateOutlet="copyField; context:{$implicit:field('sin_ofertas','titulo')}"/></h2>
+            <div><ng-container *ngTemplateOutlet="copyField; context:{$implicit:field('sin_ofertas','mensaje')}"/></div>
+            <ng-container *ngTemplateOutlet="edit; context:field('sin_ofertas','boton','primary')"/>
+          } @else {
+            <tp-state [title]="copyText(field('sin_ofertas','titulo'))" [message]="copyText(field('sin_ofertas','mensaje'))"/>
+            <a tpButton variant="primary" [href]="notificationLink" target="_blank" rel="noopener noreferrer">{{copyText(field('sin_ofertas','boton'))}}</a>
+          }
+        </div>
+      } @else if (!filtered().length) {
+        <tp-state [title]="text('No hay promociones en esta categoría.')" [message]="text('Puedes explorar las demás categorías.')"/>
+        <div class="promotions-empty">
+          <button tpButton type="button" (click)="category.set('')">{{text('Ver todas las promociones')}}</button>
+        </div>
+      } @else {
+        <div class="card-grid promotions-grid">
+          @for (offer of filtered(); track offer.id) {
+            <article class="promotion-card">
+              <img [src]="offer.imagen_principal" alt="" loading="lazy" decoding="async"/>
+              <div class="promotion-card-copy">
+                <h2>{{offer.titulo}}</h2>
+                <ng-container *ngTemplateOutlet="offerFacts; context:{$implicit:offer}"/>
+                <a tpButton variant="primary" icon="arrow" [routerLink]="['/promociones',offer.id]" [attr.aria-label]="text('Ver promoción') + ': ' + offer.titulo">{{text('Ver promoción')}}</a>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    }
+  </section>
+}
+
+<ng-template #copyField let-field>
+  @if (editor(); as edit) {
+    <ng-container *ngTemplateOutlet="edit; context:field"/>
+  } @else {
+    {{copyText(field)}}
+  }
+</ng-template>
+
+<ng-template #offerFacts let-offer>
+  @if (labels(offer); as tags) {
+    @if (tags.length) {
+      <ul class="promotion-labels" [attr.aria-label]="text('Beneficios de la promoción')">
+        @for (tag of tags; track tag) {<li>{{tag}}</li>}
+      </ul>
+    }
+  }
+  @if (offer.precio_promocional !== null) {
+    <p class="promotion-price">
+      @if (offer.precio_anterior !== null) {<del>{{price(offer.precio_anterior,offer.moneda)}}</del>}
+      <strong>{{price(offer.precio_promocional,offer.moneda)}} {{offer.moneda}}</strong>
+    </p>
+  }
+  <p class="promotion-validity">{{text('Válido hasta')}} <time [attr.datetime]="offer.vigencia_hasta">{{date(offer.vigencia_hasta)}}</time></p>
+  @if (offer.condiciones.trim()) {
+    <p class="promotion-conditions">{{offer.condiciones}}</p>
+  }
+</ng-template>

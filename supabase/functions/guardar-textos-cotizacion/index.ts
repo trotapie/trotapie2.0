@@ -3,8 +3,9 @@ import {changedCopy, cleanCopy, COPY_LANGUAGES, mergeCopyTranslations, QUOTE_COP
 import {HOME_COPY} from '../_shared/home-copy.ts';
 import {DESTINATION_COPY} from '../_shared/destination-copy.ts';
 import {HOTEL_COPY} from '../_shared/hotel-copy.ts';
+import {PROMOTIONS_COPY} from '../_shared/promotions-copy.ts';
 
-const sections = {cotizacion: QUOTE_COPY, inicio: HOME_COPY, destino: DESTINATION_COPY, hotel: HOTEL_COPY};
+const sections = {cotizacion: QUOTE_COPY, inicio: HOME_COPY, destino: DESTINATION_COPY, hotel: HOTEL_COPY, promociones: PROMOTIONS_COPY};
 
 const cors = {
   'Access-Control-Allow-Origin': '*',

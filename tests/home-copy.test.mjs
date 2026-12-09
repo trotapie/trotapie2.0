@@ -6,6 +6,7 @@ import {parseTemplate} from '@angular/compiler';
 import {HOME_COPY} from '../supabase/functions/_shared/home-copy.ts';
 import {DESTINATION_COPY} from '../supabase/functions/_shared/destination-copy.ts';
 import {HOTEL_COPY} from '../supabase/functions/_shared/hotel-copy.ts';
+import {PROMOTIONS_COPY} from '../supabase/functions/_shared/promotions-copy.ts';
 import {changedCopy,cleanCopy,COPY_LANGUAGES,copyGroups,mergeCopyTranslations,QUOTE_COPY,validCopyText} from '../supabase/functions/_shared/quote-copy.ts';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
@@ -78,6 +79,7 @@ for (const [section,group,updatedKey,sharedGroup,sharedKey] of [
   ['inicio','principal','titulo','destinos','enlace'],
   ['destino','ficha','antetitulo','hoteles','tarjeta'],
   ['hotel','ficha','descripcion','informacion','cotizar'],
+  ['promociones','encabezado','apoyo','sin_ofertas','boton'],
 ]) {
 test(`the Edge Function publishes ${section} in one batch, or leaves it unchanged on failure`,async()=>{
   const source=read('supabase/functions/guardar-textos-cotizacion/index.ts');
@@ -102,8 +104,8 @@ test(`the Edge Function publishes ${section} in one batch, or leaves it unchange
       COPY_LANGUAGES.filter(lang=>!incomplete||lang!=='de').map(lang=>[lang,{[group]:{[updatedKey]:`${lang}: Un nuevo viaje`}}])
     )});
   };
-  new Function('Deno','createClient','fetch','changedCopy','cleanCopy','COPY_LANGUAGES','mergeCopyTranslations','QUOTE_COPY','HOME_COPY','DESTINATION_COPY','HOTEL_COPY',code)(
-    deno,(_url,_key,options)=>options?user:backend,translate,changedCopy,cleanCopy,COPY_LANGUAGES,mergeCopyTranslations,QUOTE_COPY,HOME_COPY,DESTINATION_COPY,HOTEL_COPY,
+  new Function('Deno','createClient','fetch','changedCopy','cleanCopy','COPY_LANGUAGES','mergeCopyTranslations','QUOTE_COPY','HOME_COPY','DESTINATION_COPY','HOTEL_COPY','PROMOTIONS_COPY',code)(
+    deno,(_url,_key,options)=>options?user:backend,translate,changedCopy,cleanCopy,COPY_LANGUAGES,mergeCopyTranslations,QUOTE_COPY,HOME_COPY,DESTINATION_COPY,HOTEL_COPY,PROMOTIONS_COPY,
   );
   const save=(textos=next)=>handler(new Request('http://localhost',{method:'POST',headers:{Authorization:'Bearer mock'},body:JSON.stringify({seccion:section,version:3,textos})}));
   assert.equal((await save()).status,200);
@@ -144,11 +146,11 @@ test('the Edge Function translates the regime title and description in one batch
         .map(([index, text]) => [index, `${lang}: ${text}`]))},
     ]))});
   };
-  new Function('Deno','createClient','fetch','COPY_LANGUAGES','QUOTE_COPY','HOME_COPY','DESTINATION_COPY','HOTEL_COPY',code)(
+  new Function('Deno','createClient','fetch','COPY_LANGUAGES','QUOTE_COPY','HOME_COPY','DESTINATION_COPY','HOTEL_COPY','PROMOTIONS_COPY',code)(
     deno, (_url, _key, options) => {
       assert.ok(options, 'translation must not use a database service role');
       return user;
-    }, translate, COPY_LANGUAGES, QUOTE_COPY, HOME_COPY, DESTINATION_COPY, HOTEL_COPY,
+    }, translate, COPY_LANGUAGES, QUOTE_COPY, HOME_COPY, DESTINATION_COPY, HOTEL_COPY, PROMOTIONS_COPY,
   );
 
   const fragments = ['Alojamiento y Desayuno', 'La tarifa incluye el desayuno.', 'Desayuno Americano', 'Desayuno Buffet', 'Desayuno Continental'];
