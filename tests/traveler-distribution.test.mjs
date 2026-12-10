@@ -68,7 +68,8 @@ test('a custom allocation keeps the selected ages in their rooms and detects una
 test('both forms require a room category and the public request stores it with the custom distribution and ages', async () => {
   const source = readFileSync(new URL('../src/app/features/quotations/services/quote-workflow.service.ts', import.meta.url), 'utf8');
   const classText = source.slice(source.indexOf('export class')).replace('export class', 'class');
-  const code = ts.transpile(classText, { target: ts.ScriptTarget.ES2022 });
+  const phonePattern = source.match(/^export (const QUOTE_WHATSAPP_PATTERN = .+;)$/m)[1];
+  const code = ts.transpile(`${phonePattern}\n${classText}`, { target: ts.ScriptTarget.ES2022 });
   const createWorkflow = new Function('inject', 'TravelDataService', 'QuoteSettingsService',
     'nights', 'roomDescription', 'validRooms', 'validRoomConfiguration', 'reconcileRoom',
     `${code}; return new QuoteWorkflowService();`);

@@ -14,7 +14,7 @@ import {TpSelectSearchComponent,TpSelectSearchOption} from '../../../shared/comp
 import {DateRangeFilterComponent} from '../../../shared/components/date-range-filter/date-range-filter.component';
 import {DateRangeFilterValue} from '../../../shared/components/date-range-filter/date-range-filter.model';
 import {PAGE_SIZE} from '../../../data/models/travel-record';
-import {Component,inject,signal,computed,OnInit} from '@angular/core';import {RouterLink,ActivatedRoute} from '@angular/router';import {FormsModule} from '@angular/forms';import {TravelDataService,TravelRecord} from '../../../data/facades/travel-data.service';import {QuoteWorkflowService} from '../services/quote-workflow.service';import {nights,validRooms} from '../models/room';import {PageHeader} from '../../../shared/components/page-header/page-header';import {Field} from '../../../shared/components/field/field';import {Button} from '../../../shared/components/button/button';import {Icon} from '../../../shared/components/icon/icon';import {State} from '../../../shared/components/state/state';
+ import {Component,inject,signal,computed,OnInit} from '@angular/core';import {RouterLink,ActivatedRoute} from '@angular/router';import {FormsModule} from '@angular/forms';import {TravelDataService,TravelRecord} from '../../../data/facades/travel-data.service';import {QUOTE_WHATSAPP_PATTERN,QuoteWorkflowService} from '../services/quote-workflow.service';import {nights,validRooms} from '../models/room';import {PageHeader} from '../../../shared/components/page-header/page-header';import {Field} from '../../../shared/components/field/field';import {Button} from '../../../shared/components/button/button';import {Icon} from '../../../shared/components/icon/icon';import {State} from '../../../shared/components/state/state';
  @Component({selector:'tp-quote-editor',imports:[PublicNavigation,TpSelectSearchComponent,DateRangeFilterComponent,RouterLink,FormsModule,PageHeader,Field,Button,Icon,State,TravelerPicker],templateUrl:'./quote-editor.html',styleUrl:'./quote-editor.scss'})
  export class QuoteEditor implements OnInit {
   savedQuoteSegment = signal('');
@@ -51,7 +51,9 @@ import {Component,inject,signal,computed,OnInit} from '@angular/core';import {Ro
   publicCatalogRequest=this.route.snapshot.data['chooseHotel']===true;
   canChooseDestination=!this.publicRequest || this.publicCatalogRequest;
   preview=!!this.route.snapshot.data['preview'];
-  multiple=!this.publicCatalogRequest && this.route.snapshot.queryParamMap.get('tipo')==='comparativa';
+   multiple=!this.publicRequest && this.route.snapshot.queryParamMap.get('tipo')==='comparativa';
+   protected readonly whatsappPattern=QUOTE_WHATSAPP_PATTERN;
+   protected readonly advisorLoadFailed=signal(false);
    hotelId=Number(this.route.snapshot.paramMap.get('hotelId'));
    step=signal(0);busy=signal(false);loading=signal(true);loadingHotels=signal(false);error=signal('');success=signal(false);destinations=signal<TravelRecord[]>([]);hotels=signal<TravelRecord[]>([]);selectedHotels=signal<TravelRecord[]>([]);regimeOptions=signal<Record<string,TpSelectSearchOption[]>>({});regimeLoading=signal<Record<string,boolean>>({});regimeErrors=signal<Record<string,string>>({});employees=signal<any[]>([]);today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date());name='';email='';phone='';start='';end='';notes='';destinationId:number|null=null;employeeId:number|null=null;hotelRegimes:Record<string,number|null>={};hotelPrices:Record<string,number|null>={};hotelPage=0;hotelTotal=0;nightCount(){return nights(this.start,this.end);}
    protected readonly hotelRequest=this.publicRequest && !this.publicCatalogRequest;
@@ -99,13 +101,20 @@ import {Component,inject,signal,computed,OnInit} from '@angular/core';import {Ro
    this.party.update(party=>({...party,adults:Math.min(party.adults,limits.maxPeoplePerRoom)}));
    this.limitsReady.set(true);
    await this.loadDestinations();this.employeeId=null;
-   this.treatments.set(await this.data.legacy.obtenerTratamientosActivos());
-  const advisors=await this.data.employees.asesoresCotizacion();
-  if(advisors.error)throw advisors.error;
-  this.employees.set(advisors.data||[]);
-  if(!this.employees().length)throw new Error('No hay asesores disponibles para esta solicitud.');
-  const ownId=this.data.auth.identity()?.employeeId;
-  if(!this.publicRequest&&this.employees().some(employee=>employee.id===ownId))this.employeeId=ownId||null;
+    if(!this.publicRequest)this.treatments.set(await this.data.legacy.obtenerTratamientosActivos());
+    try{
+      const advisors=await this.data.employees.asesoresCotizacion();
+      if(advisors.error)throw advisors.error;
+      this.employees.set(advisors.data||[]);
+    }catch(error){
+      if(!this.publicRequest)throw error;
+      this.advisorLoadFailed.set(true);
+    }
+    if(!this.publicRequest){
+      if(!this.employees().length)throw new Error('No hay asesores disponibles para esta solicitud.');
+      const ownId=this.data.auth.identity()?.employeeId;
+      if(this.employees().some(employee=>employee.id===ownId))this.employeeId=ownId||null;
+    }
   if(this.publicRequest&&this.hotelId){
    const hotel=await this.data.hotels.infoHotel(this.hotelId,'es');
    if(!hotel)throw new Error('No encontramos el hotel.');
@@ -184,7 +193,23 @@ import {Component,inject,signal,computed,OnInit} from '@angular/core';import {Ro
  }
  regimesReady(){return this.selectedHotels().every(hotel=>!this.regimeLoading()[hotel.id]&&!this.regimeErrors()[hotel.id]&&(!this.regimeOptions()[hotel.id]?.length||this.regimeOptions()[hotel.id].some(option=>option.value===this.hotelRegimes[hotel.id])));}
  selected(id:string){return this.selectedHotels().some(r=>r.id===id);}
-  next(){this.error.set('');if(this.step()===0&&!this.employees().some(employee=>employee.id===this.employeeId)){this.error.set('Selecciona un asesor para tu solicitud.');return;}if(this.step()===0&&!this.roomConfigurationValidity()){this.error.set('Selecciona un tipo de habitación válido y revisa las camas elegidas, si las indicaste.');return;}if(this.step()===0&&(!this.name.trim()||!this.phone.trim()||!this.nightCount()||!this.configuredRoomsValid())){this.error.set('Completa el nombre, teléfono, fechas y las edades de los menores.');return;}if(this.step()===1&&!this.regimesReady()){this.error.set('Revisa el régimen de alojamiento de cada hotel.');return;}if(this.step()===1&&!this.selectedHotels().length){this.error.set('Selecciona al menos un hotel.');return;}this.step.update(s=>Math.min(2,s+1));}
+   next(){
+     this.error.set('');
+     if(this.step()===0){
+       if(!this.publicRequest&&!this.employees().some(employee=>employee.id===this.employeeId)){
+         this.error.set('Selecciona un asesor para tu solicitud.');return;
+       }
+       if(!this.roomConfigurationValidity()){
+         this.error.set('Selecciona un tipo de habitación válido y revisa las camas elegidas, si las indicaste.');return;
+       }
+       if(!this.name.trim()||!this.phone.trim()||!this.nightCount()||!this.configuredRoomsValid()){
+         this.error.set(this.publicRequest?'Completa los campos con *':'Completa el nombre, teléfono, fechas y las edades de los menores.');return;
+       }
+     }
+     if(this.step()===1&&!this.regimesReady()){this.error.set('Revisa el régimen de alojamiento de cada hotel.');return;}
+     if(this.step()===1&&!this.selectedHotels().length){this.error.set('Selecciona al menos un hotel.');return;}
+     this.step.update(s=>Math.min(2,s+1));
+   }
    async save(){
      if(this.preview||this.busy()||this.success()||!this.configuredRoomsValid())return;
     this.busy.set(true);

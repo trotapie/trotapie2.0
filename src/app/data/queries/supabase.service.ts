@@ -3094,7 +3094,7 @@ export class SupabaseService {
   async upsertCliente(cliente: {
     nombre: string;
     nombre_completo: string;
-    tratamiento_id: number | null;
+    tratamiento_id?: number | null;
     email: string | null;
     telefono: string;
     recibir_ofertas: boolean;
@@ -3125,7 +3125,7 @@ export class SupabaseService {
   async crearSolicitudCotizacion(payload: {
     cliente_id: number;
     hotel_id: number;
-    empleado_id: number;
+    empleado_id: number | null;
     idioma?: string | null;
     regimen_id?: number | null;
     fecha_entrada: string; // YYYY-MM-DD

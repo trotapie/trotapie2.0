@@ -67,12 +67,27 @@
   @if(step()===0){
     <div class="panel-heading"><div><h2>{{text('Las personas detrás del viaje')}}</h2><p>{{text('Los datos del cliente y su estancia.')}}</p></div><tp-icon name="people"/></div>
     <div class="form-grid">
-      <app-tp-select-search class="quote-advisor-field" [label]="text('Asesor')" name="employeeId" [options]="employeeOptions()" [(ngModel)]="employeeId" [placeholder]="text('Selecciona un asesor')" [searchPlaceholder]="text('Buscar asesor')" [showClear]="false" [required]="true" [disabled]="busy()"/>
-      <div class="quote-client-name">
-        <app-tp-select-search [label]="text('Prefijo')" name="treatmentId" [options]="treatmentOptions()" [ngModel]="treatmentId ?? ''" (ngModelChange)="treatmentId = $event === '' || $event === null ? null : +$event" [placeholder]="text('Sin prefijo')" [showSearch]="false" [showClear]="false" [disabled]="busy()"/>
-        <tp-field [label]="text('Nombre completo')" forId="quote-name" [required]="true"><input id="quote-name" name="name" [(ngModel)]="name" required autocomplete="name"/></tp-field>
-      </div>
-      <tp-field [label]="text('Teléfono')" forId="quote-phone" [required]="true"><input id="quote-phone" name="phone" type="tel" [(ngModel)]="phone" required autocomplete="tel"/></tp-field>
+       @if(!publicRequest){
+         <app-tp-select-search class="quote-advisor-field" [label]="text('Asesor')" name="employeeId" [options]="employeeOptions()" [(ngModel)]="employeeId" [placeholder]="text('Selecciona un asesor')" [searchPlaceholder]="text('Buscar asesor')" [showClear]="false" [required]="true" [disabled]="busy()"/>
+       }
+       <div class="quote-client-name" [class.with-prefix]="!publicRequest">
+        @if(!publicRequest){
+         <app-tp-select-search [label]="text('Prefijo')" name="treatmentId" [options]="treatmentOptions()" [ngModel]="treatmentId ?? ''" (ngModelChange)="treatmentId = $event === '' || $event === null ? null : +$event" [placeholder]="text('Sin prefijo')" [showSearch]="false" [showClear]="false" [disabled]="busy()"/>
+        }
+         <tp-field [label]="text('Nombre completo')" forId="quote-name" [required]="true"><input id="quote-name" name="name" [(ngModel)]="name" required autocomplete="name"/></tp-field>
+       </div>
+       @if(publicRequest){
+         <tp-field label="WhatsApp" forId="quote-phone" [required]="true">
+           <input id="quote-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national"
+             [(ngModel)]="phone" #whatsapp="ngModel" [pattern]="whatsappPattern" required
+             aria-describedby="quote-whatsapp-help" [attr.aria-invalid]="whatsapp.touched && whatsapp.invalid ? 'true' : null"/>
+           <small id="quote-whatsapp-help" aria-live="polite" [class.field-error]="whatsapp.touched && whatsapp.invalid">
+             {{text(whatsapp.touched && whatsapp.invalid ? 'Ingresa un número de WhatsApp de 10 dígitos.' : '10 dígitos, sin lada internacional.')}}
+           </small>
+         </tp-field>
+       }@else{
+         <tp-field [label]="text('Teléfono')" forId="quote-phone" [required]="true"><input id="quote-phone" name="phone" type="tel" [(ngModel)]="phone" required autocomplete="tel"/></tp-field>
+       }
       <tp-field [label]="text('Correo electrónico')" forId="quote-email"><input id="quote-email" name="email" type="email" [(ngModel)]="email" email autocomplete="email"/></tp-field>
       <div class="quote-stay-row">
          <app-date-range-filter class="quote-stay-field" [label]="text('Fechas del viaje')" [startLabel]="text('Fecha de entrada')" [endLabel]="text('Fecha de salida')" [rangePlaceholder]="text('Seleccionar')" inputId="quote-stay" name="stayDates" [min]="today" [(ngModel)]="stayDates" [mostrarEstadia]="false" [minNights]="1" [required]="true" [disabled]="busy()"/>
@@ -85,8 +100,14 @@
       @let hotel = selectedHotels().length === 1 ? selectedHotels()[0] : undefined;
       <tp-traveler-picker class="room-section" [(party)]="party" [limits]="roomLimits()" [copy]="copy()"
         [hotelName]="hotel?.title ?? ''" [destinationName]="hotel?.subtitle ?? ''"
-         [roomTypes]="roomTypes()" />
-    }
+          [roomTypes]="roomTypes()" [inlineAges]="publicRequest" />
+     }
+     @if(publicRequest){
+       <app-tp-select-search class="quote-optional-advisor" [label]="text('¿Ya te atiende un asesor?')"
+         name="employeeId" [options]="employeeOptions()" [(ngModel)]="employeeId"
+         [placeholder]="text(advisorLoadFailed() ? 'No pudimos cargar los asesores' : employeeOptions().length ? 'Sin asesor (opcional)' : 'No hay asesores disponibles')"
+         [searchPlaceholder]="text('Buscar asesor')" [disabled]="busy() || !employeeOptions().length"/>
+     }
   }
  @if(step()===1){<div class="panel-heading"><div><h2>{{text(multiple?'Opciones para comparar':'Encuentra la estancia ideal')}}</h2><p>{{text(multiple?'Selecciona dos o más hoteles para ofrecer alternativas.':'Elige un destino, hotel y régimen.')}}</p></div><tp-icon name="hotel"/></div>
   @if(canChooseDestination){<app-tp-select-search [label]="text('Destino')" name="destinationId" [options]="destinationOptions()" [(ngModel)]="destinationId" (ngModelChange)="loadHotels()" [placeholder]="text('Seleccionar destino')" [searchPlaceholder]="text('Buscar destino')" [emptyMessage]="text('No encontramos destinos con ese nombre.')" [showClear]="false" [required]="true" [disabled]="busy() || loadingHotels()"/>}
@@ -109,7 +130,11 @@
  }
  }
   @if(step()===2){<div class="panel-heading"><div><h2>{{text('Todo listo para el siguiente paso')}}</h2><p>{{text('Revisa la información antes de registrar la solicitud.')}}</p></div><tp-icon name="check"/></div><dl class="meta-grid"><div><dt>{{text('Cliente')}}</dt><dd>{{name}}</dd></div><div><dt>{{text('Contacto')}}</dt><dd>{{phone}}<br/>{{email}}</dd></div><div><dt>{{text('Estancia')}}</dt><dd>{{start}} → {{end}}</dd></div><div><dt>{{text('Distribución')}}</dt><dd>{{countText(nightCount(),'noche','noches',nightCount()===1?'{count} noche':'{count} noches')}} · {{countText(rooms().length,'habitacion','habitaciones',rooms().length===1?'{count} habitación':'{count} habitaciones')}}</dd></div></dl><div class="review-hotels">@for(h of selectedHotels();track h.id){<div><tp-icon name="hotel"/><strong>{{h.title}}</strong><span>{{hotelPrices[h.id] ? '$'+hotelPrices[h.id]+' MXN':text('Precio por confirmar')}}</span></div>}</div><tp-field [label]="text('Peticiones especiales')" forId="quote-notes" [hint]="text('Comparte necesidades de accesibilidad o detalles que debamos considerar.')"><textarea id="quote-notes" name="notes" [(ngModel)]="notes"></textarea></tp-field>}
-    <div class="dialog-actions">@if(step()>0){<button tpButton icon="left" type="button" [disabled]="busy()" (click)="step.set(step()-1)">{{text('Anterior')}}</button>}@if(step()<2){<button tpButton icon="right" variant="primary" type="button" [disabled]="form.invalid || !configuredRoomsValid() || (step()===1 && !regimesReady())" (click)="next()">{{text('Continuar')}}</button>}@else{<button tpButton icon="check" variant="primary" type="submit" [busy]="busy()" [disabled]="busy()||preview||!configuredRoomsValid()">{{busy() ? text('Registrando…') : publicRequest ? sharedText('Crear propuesta','Enviar solicitud') : text('Crear propuesta')}}</button>}</div>
+     @let firstStepIncomplete = publicRequest && step()===0 && (form.invalid || !name.trim() || !configuredRoomsValid());
+     @if(firstStepIncomplete){
+       <p class="quote-continue-help" id="quote-continue-help">{{text('Completa los campos con *')}}</p>
+     }
+     <div class="dialog-actions">@if(step()>0){<button tpButton icon="left" type="button" [disabled]="busy()" (click)="step.set(step()-1)">{{text('Anterior')}}</button>}@if(step()<2){<button tpButton icon="right" variant="primary" type="button" [disabled]="firstStepIncomplete || form.invalid || !configuredRoomsValid() || (step()===1 && !regimesReady())" [attr.aria-describedby]="firstStepIncomplete ? 'quote-continue-help' : null" (click)="next()">{{text('Continuar')}}</button>}@else{<button tpButton icon="check" variant="primary" type="submit" [busy]="busy()" [disabled]="busy()||preview||!configuredRoomsValid()">{{busy() ? text('Registrando…') : publicRequest ? sharedText('Crear propuesta','Enviar solicitud') : text('Crear propuesta')}}</button>}</div>
   </section><aside class="panel quote-summary"><span class="eyebrow">{{text('Tu propuesta')}}</span><h2>{{text(multiple?'Más opciones. Mejores decisiones.':'Un viaje a su medida.')}}</h2>
   @if(publicRequest && selectedHotels().length){
     <section class="request-hotel" [attr.aria-label]="text('Hotel seleccionado')" aria-live="polite">

@@ -27,6 +27,23 @@
         <button type="button" [attr.aria-label]="text('Agregar un menor')" [disabled]="!canChangeParty('children', 1)" (click)="changeParty('children', 1)"><tp-icon name="plus" aria-hidden="true" /></button>
       </div>
     </div>
+    @if (inlineAges() && party().childAges.length) {
+      <div class="child-fields inline-child-fields">
+        @for (age of party().childAges; track $index) {
+          @let ageId = 'quote-child-age-' + $index;
+          <tp-field [label]="numbered('edad', 'Edad del menor {number}', $index + 1)"
+            [forId]="ageId" [required]="true">
+            <select [id]="ageId" [ngModel]="age" (ngModelChange)="setChildAge($index, $event)"
+              [ngModelOptions]="{ standalone: true }" required>
+              <option [ngValue]="null" disabled>{{ text(labels.seleccionarEdad) }}</option>
+              @for (option of ageOptions(); track option.value) {
+                <option [ngValue]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </tp-field>
+        }
+      </div>
+    }
   </div>
 
   <div class="picker-block">
@@ -43,7 +60,7 @@
           </div>
           <div class="room-summary-actions">
             @let agesPending = room.childAges.includes(null);
-            @if (children.length) {
+            @if (!inlineAges() && children.length) {
               @let action = text(ageAction(room.childAges));
               <button tpButton type="button" class="ages-button" aria-haspopup="dialog"
                 [attr.aria-label]="action + ' · ' + roomTitle"
@@ -140,18 +157,20 @@
                   </div>
                  </div>
                }
-               @if (children.length) {
-                 @let action = text(ageAction(room.childAges));
-                 <div class="room-children">
+                @if (children.length) {
+                  <div class="room-children">
                    <ul>
                      @for (child of children; track child) {
                        @let age = party().childAges[child];
                        <li>{{ text('Menor {number}', { number: child + 1 }) }} · {{ age === null ? text('Edad pendiente') : ageText(age) }}</li>
                      }
                    </ul>
-                   <button tpButton type="button" class="ages-button" aria-haspopup="dialog"
-                     [attr.aria-label]="action + ' · ' + roomTitle"
-                     (click)="openAgeDialog(index, children)">{{ action }}</button>
+                    @if (!inlineAges()) {
+                      @let action = text(ageAction(room.childAges));
+                      <button tpButton type="button" class="ages-button" aria-haspopup="dialog"
+                        [attr.aria-label]="action + ' · ' + roomTitle"
+                        (click)="openAgeDialog(index, children)">{{ action }}</button>
+                    }
                  </div>
                }
               @let types = typeOptions(room);

@@ -77,7 +77,8 @@ for(const publicRequest of [true,false]){
 
 test('the editor replaces the form with a confirmation and no WhatsApp link',()=>{
   assert.match(template,/@else if\(success\(\)\)\{[\s\S]*?¡Solicitud registrada correctamente![\s\S]*?Un asesor se pondrá en contacto contigo[\s\S]*?@else\{[\s\S]*?<form/);
-  assert.doesNotMatch(template,/WhatsApp|whatsappUrl/);
+  const confirmation=template.slice(template.indexOf('@else if(success())'),template.indexOf('<form'));
+  assert.doesNotMatch(confirmation,/WhatsApp|whatsappUrl/);
 });
 
 test('confirmation hides the header back button and offers actions under the message',()=>{

@@ -14,9 +14,12 @@
 .quote-nights{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;min-height:64px;box-sizing:border-box;padding:10px 16px;border-radius:12px;background:#1e293b;color:#fff;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .quote-nights tp-icon{width:18px;height:18px}
 @media(max-width:480px){.quote-stay-row{gap:8px}.quote-stay-field{--date-range-columns:1fr;--date-range-divider-left:0;--date-range-divider-top:1px}.quote-nights{padding:12px;align-self:stretch;margin-top:22px}}
-.quote-client-name{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr);gap:16px}
+.quote-client-name.with-prefix{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr);gap:16px}
 .quote-client-name>*{min-width:0}
-@media(max-width:400px){.quote-client-name{grid-template-columns:1fr}}
+@media(max-width:400px){.quote-client-name.with-prefix{grid-template-columns:1fr}}
+.quote-optional-advisor{display:block;margin-block-start:24px}
+.quote-continue-help{margin-block:20px 0;color:var(--muted);font-size:13px;text-align:end}
+#quote-whatsapp-help.field-error{color:var(--danger)}
 .quote-success-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:10px}
 .quote-editor-shell[hidden]{display:none}
 .quote-breadcrumbs {

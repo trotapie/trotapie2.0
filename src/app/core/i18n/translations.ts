@@ -1524,6 +1524,48 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "de": "Angebot für Ihren Aufenthalt im {hotel} anfragen",
     "pt": "Solicite uma cotação para sua estadia no {hotel}"
   },
+  "¿Ya te atiende un asesor?": {
+    "en": "Already working with an advisor?",
+    "fr": "Un conseiller vous accompagne déjà ?",
+    "de": "Werden Sie bereits beraten?",
+    "pt": "Já está sendo atendido por um consultor?"
+  },
+  "Sin asesor (opcional)": {
+    "en": "No advisor (optional)",
+    "fr": "Sans conseiller (facultatif)",
+    "de": "Ohne Beratung (optional)",
+    "pt": "Sem consultor (opcional)"
+  },
+  "No pudimos cargar los asesores": {
+    "en": "We couldn’t load the advisors",
+    "fr": "Impossible de charger les conseillers",
+    "de": "Die Berater konnten nicht geladen werden",
+    "pt": "Não foi possível carregar os consultores"
+  },
+  "No hay asesores disponibles": {
+    "en": "No advisors available",
+    "fr": "Aucun conseiller disponible",
+    "de": "Keine Berater verfügbar",
+    "pt": "Nenhum consultor disponível"
+  },
+  "10 dígitos, sin lada internacional.": {
+    "en": "10 digits, without the country code.",
+    "fr": "10 chiffres, sans indicatif international.",
+    "de": "10 Ziffern ohne Landesvorwahl.",
+    "pt": "10 dígitos, sem o código do país."
+  },
+  "Ingresa un número de WhatsApp de 10 dígitos.": {
+    "en": "Enter a 10-digit WhatsApp number.",
+    "fr": "Saisissez un numéro WhatsApp à 10 chiffres.",
+    "de": "Geben Sie eine 10-stellige WhatsApp-Nummer ein.",
+    "pt": "Digite um número de WhatsApp com 10 dígitos."
+  },
+  "Completa los campos con *": {
+    "en": "Complete the fields marked with *",
+    "fr": "Remplissez les champs marqués d’un *",
+    "de": "Füllen Sie die mit * markierten Felder aus",
+    "pt": "Preencha os campos marcados com *"
+  },
   "Noches": {
     "en": "Nights",
     "fr": "Nuits",

@@ -7,19 +7,21 @@ import {validRoomConfiguration,reconcileRoom} from '../src/app/features/quotatio
 
 const source=readFileSync(new URL('../src/app/features/quotations/services/quote-workflow.service.ts',import.meta.url),'utf8');
 const method=source.slice(source.indexOf('async create('),source.lastIndexOf('}'));
-const javascript=ts.transpile(`class Workflow {${method}}`,{target:ts.ScriptTarget.ES2022});
+const phonePattern=source.match(/^export (const QUOTE_WHATSAPP_PATTERN = .+;)$/m)[1];
+const javascript=ts.transpile(`${phonePattern}\nclass Workflow {${method}}`,{target:ts.ScriptTarget.ES2022});
 const Workflow=new Function('nights','roomDescription','validRooms','validRoomConfiguration','reconcileRoom',`${javascript}; return Workflow;`)(nights,roomDescription,validRooms,validRoomConfiguration,reconcileRoom);
 const roomTypes=[{id:1,nombre_habitacion:'Doble',capacidad_maxima:2,camas:[{id:1,nombre:'King'}]}];
 
 function setup({advisors=[{id:2,nombre:'Asesor'}],error=null,employeeId=2}={}){
   const writes=[];
+  const clients=[];
   const workflow=Object.assign(new Workflow(),{settings:{load:async()=>({maxRooms:8,maxPeoplePerRoom:8})},data:{
     auth:{hasPermission:()=>true,identity:()=>({employeeId:99})},
     employees:{asesoresCotizacion:async()=>({data:advisors,error})},
     hotels:{obtenerRegimenesCotizacionHotel:async()=>[]},
     catalogs:{obtenerTiposHabitacionCamas:async()=>roomTypes},
     legacy:{
-      async upsertCliente(){writes.push('client');return {id:1};},
+      async upsertCliente(payload){clients.push(payload);writes.push('client');return {id:1};},
       async crearSolicitudCotizacion(payload){writes.push(payload);return {id:1,public_id:'quote'};},
       async guardarCotizacionMultiple(payload){writes.push(payload);return {id:1,public_id:'quote'};},
     },
@@ -28,7 +30,7 @@ function setup({advisors=[{id:2,nombre:'Asesor'}],error=null,employeeId=2}={}){
   const draft={name:'Ana',email:'',phone:'6181234567',start:'2026-12-20',end:'2026-12-23',
     destinationId:1,destinationName:'Cancún',rooms:[{adults:2,children:0,childAges:[],roomTypeId:1,bedTypeId:1}],notes:'',
     hotels:[{id:3,name:'Hotel',regimeId:null,price:null}],multiple:false,employeeId,language:'es'};
-  return {workflow,draft,writes};
+  return {workflow,draft,writes,clients};
 }
 
 for(const publicRequest of [false,true]){
@@ -50,6 +52,23 @@ test('does not silently assign the logged-in employee when no advisor was select
   const {workflow,draft,writes}=setup({employeeId:null});
   await assert.rejects(workflow.create(draft),/Selecciona un asesor/);
   assert.equal(writes.length,0);
+});
+
+test('saves a public individual request without querying advisors or overwriting a customer prefix',async()=>{
+  const {workflow,draft,writes,clients}=setup({employeeId:null});
+  workflow.data.employees.asesoresCotizacion=async()=>assert.fail('No selected advisor to look up');
+  await workflow.create(draft,true);
+  assert.equal(writes[1].empleado_id,null);
+  assert.equal(clients[0].telefono,'6181234567');
+  assert.equal(Object.hasOwn(clients[0],'tratamiento_id'),false);
+});
+
+test('rejects incorrectly formatted public WhatsApp numbers before writing any data',async()=>{
+  for(const phone of ['618123456','61812345678','618123456x','+526181234567','618 123 4567']){
+    const {workflow,draft,writes}=setup();
+    await assert.rejects(workflow.create({...draft,phone},true),/WhatsApp de 10 dígitos/);
+    assert.equal(writes.length,0);
+  }
 });
 
 test('fails closed if advisor availability cannot be checked',async()=>{

@@ -175,6 +175,7 @@
   gap: 12px;
 }
 .child-fields > :only-child { grid-column: 1 / -1; }
+.inline-child-fields { margin-top: 12px; }
 @media (max-width: 360px) {
   .child-fields { grid-template-columns: minmax(0, 1fr); }
 }
