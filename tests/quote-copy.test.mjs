@@ -110,7 +110,8 @@ test('public requests and admin quotes load the same published copy and retain t
   const getters=source.slice(source.indexOf('readonly copyPending='),source.indexOf('constructor(){'));
   const constructor=source.slice(source.indexOf('constructor(){'),source.indexOf('employeeOptions=computed'))
     .replace('constructor(){','constructor(state){Object.assign(this,state);');
-  const code=ts.transpile(`class Editor {${getters}${constructor}${methods}}`,{target:ts.ScriptTarget.ES2022});
+  const headerTitle=source.slice(source.indexOf('protected readonly headerTitle='),source.indexOf('   hasMoreHotels()'));
+  const code=ts.transpile(`class Editor {${getters}${constructor}${methods}${headerTitle}}`,{target:ts.ScriptTarget.ES2022});
   const calls=[];
   const copy={encabezado:{titulo:'Plan your stay'},cliente:{telefono:'Contact number'}};
   for(const publicRequest of [true,false]){
@@ -122,21 +123,23 @@ test('public requests and admin quotes load the same published copy and retain t
     };
     const Editor=new Function('effect','computed','copyOverride',`${code};return Editor;`)(effect,fn=>fn,copyOverride);
     const editor=new Editor({
-      publicRequest,preview:false,
-      data:{language:{language:()=>language,formatText:label=>`${language}:${label}`}},
+      publicRequest,preview:false,requestHotel:()=>undefined,
+      data:{language:{language:()=>language,formatText:(label,params)=>`${language}:${label.replace('{hotel}',()=>params?.hotel)}`}},
       copyService:{loadLanguage:code=>new Promise((resolve,reject)=>{
         calls.push(code);pending.set(code,{resolve,reject});
       })},
       loadedCopy:Object.assign(()=>snapshot,{set:value=>{snapshot=value;}}),
     });
-    const title=()=>publicRequest
-      ? editor.sharedText('Nueva cotización','Tu viaje empieza aquí')
-      : editor.text('Nueva cotización');
     assert.equal(editor.copyPending(),true);
     pending.get('en').resolve(copy);
     await Promise.resolve();
     assert.equal(editor.copyPending(),false);
-    assert.equal(title(),'Plan your stay');
+    assert.equal(editor.headerTitle(),'Plan your stay');
+    if(publicRequest){
+      editor.requestHotel=()=>({title:'Hotel Playa'});
+      assert.equal(editor.headerTitle(),'en:Cotiza tu estancia en Hotel Playa');
+      editor.requestHotel=()=>undefined;
+    }
     assert.equal(editor.text('Teléfono'),'Contact number');
     assert.equal(editor.text('Correo electrónico'),'en:Correo electrónico');
 
@@ -152,12 +155,12 @@ test('public requests and admin quotes load the same published copy and retain t
     await Promise.resolve();
     await Promise.resolve();
     assert.equal(editor.copyPending(),false);
-    assert.equal(title(),publicRequest?'de:Tu viaje empieza aquí':'de:Nueva cotización');
+    assert.equal(editor.headerTitle(),publicRequest?'de:Tu viaje empieza aquí':'de:Nueva cotización');
   }
   assert.deepEqual(calls,['en','fr','de','en','fr','de']);
   assert.match(template,/@if\(copyPending\(\)\)[\s\S]*?<tp-state mode="loading"/);
   assert.match(template,/<div class="quote-editor-shell"[^>]*\[hidden\]="copyPending\(\)"/);
-  assert.match(template,/\[title\]="publicRequest \? sharedText\('Nueva cotización','Tu viaje empieza aquí'\)/);
+  assert.match(template,/\[title\]="headerTitle\(\)"/);
   assert.match(template,/\[description\]="publicRequest \? sharedText\(/);
   assert.match(template,/publicRequest \? sharedText\('Crear propuesta','Enviar solicitud'\)/);
 });

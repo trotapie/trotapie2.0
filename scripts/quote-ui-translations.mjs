@@ -1,6 +1,10 @@
 // Static quotation UI. Catalog options continue to come from their translated records.
 export const quoteUiTranslations = {
   'Regresar al catálogo': {en:'Back to catalog',fr:'Retour au catalogue',de:'Zurück zum Katalog',pt:'Voltar ao catálogo'},
+  'Volver al hotel': {en:'Back to hotel',fr:'Retour à l’hôtel',de:'Zurück zum Hotel',pt:'Voltar ao hotel'},
+  'Ruta de navegación': {en:'Breadcrumb',fr:'Fil d’Ariane',de:'Brotkrümelnavigation',pt:'Caminho de navegação'},
+  'Cotizar': {en:'Request a quote',fr:'Demander un devis',de:'Angebot anfragen',pt:'Solicitar cotação'},
+  'Cotiza tu estancia en {hotel}': {en:'Get a quote for your stay at {hotel}',fr:'Demandez un devis pour votre séjour à {hotel}',de:'Angebot für Ihren Aufenthalt im {hotel} anfragen',pt:'Solicite uma cotação para sua estadia no {hotel}'},
   'Noches': {en:'Nights',fr:'Nuits',de:'Nächte',pt:'Noites'},
   'Un momento, estamos preparando todo.': {en:'One moment, we are getting everything ready.',fr:'Un instant, nous préparons tout.',de:'Einen Moment, wir bereiten alles vor.',pt:'Um momento, estamos preparando tudo.'},
   'Rango de fechas': {en:'Date range',fr:'Période',de:'Zeitraum',pt:'Período'},
