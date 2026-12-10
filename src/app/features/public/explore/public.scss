@@ -386,9 +386,12 @@
 }
 .hotel-detail-badges {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 6px 12px;
+  --star-size: 18px;
 }
+.hotel-quote-note { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
 .hotel-list-contact {
   display: flex;
   flex-wrap: wrap;

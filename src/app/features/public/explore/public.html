@@ -53,7 +53,7 @@
           }
         } @else {
           <a tpButton icon="left" variant="back" [historyBack]="false" [routerLink]="returnUrl">
-            {{ text('Volver al catálogo', 'Back to catalog') }}
+            {{ hotelBackLabel() }}
           </a>
         }
       }
@@ -80,20 +80,16 @@
           </div>
           <div class="detail-copy">
              @if (mode === 'hotel') {
-               <span class="eyebrow">
-                 <ng-container *ngTemplateOutlet="hotelLabel; context:{key:'antetitulo',en:'Experience it your way'}"/>
-               </span>
+               @if (hotelEyebrow(); as location) { <span class="eyebrow">{{ location }}</span> }
              } @else if (destinationEyebrow(); as location) {
                <span class="eyebrow">{{ location }}</span>
              }
               <h1>{{ record.nombre || record.nombre_hotel }}</h1>
               @if (mode === 'hotel') {
-                @if (record.zona) {
-                  <div class="detail-location hotel-zone"><tp-icon name="pin"/><span>{{ record.zona }}</span></div>
-                }
-                @if (hotelDetailBadges().length) {
-                  <div class="hotel-detail-badges">
-                    @for (badge of hotelDetailBadges(); track $index) {
+                 @if (record.estrellas > 0 || hotelDetailBadges().length) {
+                   <div class="hotel-detail-badges">
+                     <tp-star-rating [stars]="record.estrellas"/>
+                     @for (badge of hotelDetailBadges(); track $index) {
                       <tp-badge [label]="badge.label" [icon]="badge.icon"/>
                     }
                   </div>
@@ -104,9 +100,10 @@
              @if (mode === 'hotel') {
                @if(hotelEditor(); as editor){
                  <span class="preview-hotel-action"><ng-container *ngTemplateOutlet="editor; context:hotelField('cotizar')"/></span>
-               } @else {
-                 <a tpButton variant="primary" icon="quote" [routerLink]="['/solicitar', id]">{{hotelText('cotizar','Request a quote')}}</a>
-               }
+                } @else {
+                  <a tpButton variant="primary" icon="quote" [routerLink]="['/solicitar', id]">{{hotelText('cotizar','Request a quote')}}</a>
+                }
+                <small class="hotel-quote-note">{{ text('Gratis y sin compromiso.', 'Free, with no obligation.') }}</small>
              } @else if (!destinationEditor() && page().items.length) {
                <button tpButton type="button" variant="primary" aria-controls="hotels-heading"
                  (click)="hotelSuggestions()?.focusHeading()">{{ text('Ver hoteles', 'View hotels') }}</button>
@@ -135,7 +132,7 @@
           </div>
         </section>
         @if (mode === 'hotel') {
-          <tp-hotel-information [hotel]="record" [english]="data.language.language() === 'en'" [copy]="hotelCopy().informacion || {}"
+           <tp-hotel-information [hotel]="record" [adultsOnly]="hotelAdultsOnly()" [copy]="hotelCopy().informacion || {}"
             [copyEditor]="hotelEditor()" (locationRequested)="mapOpen.set(true)" />
         }
         @if (mode === 'hotel' && record.imagenes?.length) {

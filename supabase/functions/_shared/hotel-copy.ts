@@ -1,6 +1,5 @@
 export const HOTEL_COPY = {
   ficha: {
-    antetitulo: 'Para vivirlo a tu manera',
     descripcion: 'Descubre los horarios, servicios y detalles para planear tu próxima estancia.',
     cotizar: 'Solicitar cotización',
     ubicacion: 'Ver ubicación',
@@ -14,5 +13,11 @@ export const HOTEL_COPY = {
   },
 } as const;
 
+// Older published snapshots can still contain the former editable eyebrow.
+export const HOTEL_COPY_STORAGE = {
+  ...HOTEL_COPY,
+  ficha: {...HOTEL_COPY.ficha, antetitulo: 'Para vivirlo a tu manera'},
+} as const;
+
 export const hotelInheritsDestinationCopy = (group: string, key: string) =>
-  group === 'ficha' && (key === 'antetitulo' || key === 'ubicacion');
+  group === 'ficha' && key === 'ubicacion';

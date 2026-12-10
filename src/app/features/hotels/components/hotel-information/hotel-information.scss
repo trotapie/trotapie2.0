@@ -20,9 +20,12 @@
   .hotel-panel .description { max-width:none; }
 }
 h3 { margin:0 0 20px; font-size:20px; letter-spacing:-.03em; }
-.schedule-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
-.schedule-grid article { border:1px solid var(--line); border-radius:18px; background:var(--muted-surface); padding:20px; display:flex; flex-direction:column; gap:12px; }
-.schedule-grid span { color:var(--muted); font-size:12px; }
+.schedule-grid, .policy-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.schedule-grid.with-breakfast { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.schedule-grid article, .policy-grid > div { border:1px solid var(--line); border-radius:18px; background:var(--muted-surface); padding:20px; display:flex; flex-direction:column; gap:12px; }
+.schedule-grid span, .policy-grid dt { color:var(--muted); font-size:12px; }
+.policy-grid { margin:0; }
+.policy-grid dd { margin:0; font-size:14px; overflow-wrap:anywhere; }
 .schedule-grid strong { font-size:24px; color:var(--brand); font-weight:500; }
 .schedule-grid strong.missing { font-size:17px; color:var(--muted); }
 .description { white-space:pre-line; line-height:1.8; max-width:1000px; overflow-wrap:anywhere; }
@@ -38,18 +41,20 @@ h3 { margin:0 0 20px; font-size:20px; letter-spacing:-.03em; }
 @container hotel-information (max-width:52rem) {
   .hotel-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .accordion-heading:nth-of-type(n+3) { margin-top:8px; }
-  .accordion-heading:nth-of-type(3):last-of-type { grid-column:1 / -1; }
+  .accordion-heading:nth-of-type(odd):last-of-type { grid-column:1 / -1; }
   .hotel-tabs button { padding:12px; text-align:start; }
   .tab-label { justify-content:flex-start; }
   .hotel-panel-collapse { grid-row:3; }
+  .hotel-tabs:has(.accordion-heading:nth-of-type(5)) .hotel-panel-collapse { grid-row:4; }
 }
 @container hotel-information (max-width:34rem) {
   .hotel-tabs { display:flex; flex-direction:column; }
   .accordion-heading:not(:first-of-type) { margin-top:8px; }
   .hotel-tabs button, .tab-label { gap:8px; }
   .hotel-panel { padding:20px 0 12px; }
-  .schedule-grid { grid-template-columns:1fr; gap:10px; }
-  .schedule-grid article { padding:16px; }
+  .schedule-grid, .schedule-grid.with-breakfast { grid-template-columns:1fr; }
+  .schedule-grid, .policy-grid { gap:10px; }
+  .schedule-grid article, .policy-grid > div { padding:16px; }
   .schedule-grid strong { font-size:20px; }
   .amenity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .hotel-actions>* { flex:1 1 130px; }

@@ -1,0 +1,6 @@
+:host:empty { display: none; }
+.stars { display: flex; align-items: center; gap: 3px; color: var(--warning); }
+.stars svg { width: var(--star-size, 14px); height: var(--star-size, 14px); }
+.stars small { font-size: 10px; margin-inline-start: 4px; }
+.star { position: relative; display: flex; }
+.star-fill { position: absolute; inset: 0; }

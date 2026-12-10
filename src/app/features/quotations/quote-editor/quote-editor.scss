@@ -19,3 +19,29 @@
 @media(max-width:400px){.quote-client-name{grid-template-columns:1fr}}
 .quote-success-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:10px}
 .quote-editor-shell[hidden]{display:none}
+.quote-breadcrumbs {
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.quote-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quote-breadcrumbs li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.quote-breadcrumbs li + li::before {
+  content: '/' / '';
+  margin-inline-end: 8px;
+}
+.quote-breadcrumbs a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -25,27 +25,12 @@
     } @else if (record().subtitle) {
       <span class="image-card-kicker">{{ record().subtitle }}</span>
     }
-    <h3 [class.has-stars]="starCount()">{{ record().title }}</h3>
+    <h3 [class.has-stars]="hasStars()">{{ record().title }}</h3>
     @if (shortPhrase()) {
       <p class="image-card-phrase">{{ shortPhrase() }}</p>
     }
-    @if (starCount()) {
-      <span class="hotel-stars" role="img" [attr.aria-label]="starCount() + ' estrellas'">
-        @for (star of starIcons(); track star.index) {
-          <span class="hotel-star" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="m12 2 3 6 7 1-5 5 1 8-6-4-6 4 1-8-5-5 7-1z"
-                [attr.fill]="star.clip ? 'none' : 'currentColor'" stroke="currentColor" stroke-width="1.5"/>
-            </svg>
-            @if (star.clip) {
-              <svg viewBox="0 0 24 24" class="hotel-star-fill" [style.clip-path]="'inset(0 ' + star.clip + '% 0 0)'">
-                <path d="m12 2 3 6 7 1-5 5 1 8-6-4-6 4 1-8-5-5 7-1z" fill="currentColor"/>
-              </svg>
-            }
-          </span>
-        }
-        <small>{{ starCount() }}</small>
-      </span>
+    @if (hasStars()) {
+      <tp-star-rating class="hotel-stars" [stars]="stars()" [showValue]="true"/>
     }
     @if (badges().length) {
       <div class="image-card-badges">

@@ -48,7 +48,7 @@ export interface HotelInformationData {
 })
 export class HotelInformation {
   hotel = input.required<HotelInformationData>();
-  english = input(false);
+  adultsOnly = input(false);
   readonly copy = input<Readonly<Record<string,string>>>({});
   readonly copyEditor = input<TemplateRef<PublicCopyField>|null>(null);
   locationRequested = output<void>();
@@ -65,38 +65,49 @@ export class HotelInformation {
   tabs = computed<HotelSection[]>(() => {
     const hotel = this.hotel();
     const tabs: HotelSection[] = [
-      { key: 'hours', label: this.text('Check-in / Horarios', 'Check-in / Times'), icon: 'clock' },
-      { key: 'description', label: this.text('Descripción', 'Description'), icon: 'quote' },
+      { key: 'hours', label: this.text('Horarios', 'Hours'), icon: 'clock' },
+      { key: 'description', label: this.text('El hotel', 'The hotel'), icon: 'quote' },
       { key: 'amenities', label: this.text('Amenidades', 'Amenities'), icon: 'star' },
     ];
     const regimes = hotel.regimenes ?? [];
     const [firstRegime] = regimes;
-    if (!firstRegime) return tabs;
-
-    const grouped = regimes.length > 1;
-    const iconRegime = grouped ? regimes.find(regime => regime.muestra_plan_todo_incluido) : firstRegime;
-    tabs.push({
-      key: grouped ? 'meal-plans' : `regime-${firstRegime.id}`,
-      label: grouped ? this.text('Régimen de alimentos') : firstRegime.descripcion,
-      icon: 'utensils',
-      svg: parseSvgPathIcon(iconRegime?.icono_svg),
-      regimes: regimes.map(regime => ({
-        id: regime.id,
-        label: regime.descripcion,
-        description: regime.descripcion_general,
-        formattedDescription: hasRichTextMarkup(regime.descripcion_general)
-          ? richTextTemplate(this.document, regime.descripcion_general).innerHTML : undefined,
-        hotelPlan: regime.muestra_plan_todo_incluido ? hotel.plan_todo_incluido?.descripcion : undefined,
-      })),
-    });
+    if (firstRegime) {
+      const grouped = regimes.length > 1;
+      const iconRegime = grouped ? regimes.find(regime => regime.muestra_plan_todo_incluido) : firstRegime;
+      tabs.push({
+        key: 'meal-plans',
+        label: grouped ? this.text('Planes de alimentos', 'Meal plans') : firstRegime.descripcion,
+        icon: 'utensils',
+        svg: parseSvgPathIcon(iconRegime?.icono_svg),
+        regimes: regimes.map(regime => ({
+          id: regime.id,
+          label: regime.descripcion,
+          description: regime.descripcion_general,
+          formattedDescription: hasRichTextMarkup(regime.descripcion_general)
+            ? richTextTemplate(this.document, regime.descripcion_general).innerHTML : undefined,
+          hotelPlan: regime.muestra_plan_todo_incluido ? hotel.plan_todo_incluido?.descripcion : undefined,
+        })),
+      });
+    }
+    // tabs.push({ key: 'policies', label: this.text('Políticas', 'Policies'), icon: 'lock' });
     return tabs;
   });
   schedules = computed(() => {
     const hours = this.hotel().horarios;
+    const breakfast = this.range(hours?.desayuno_desde, hours?.desayuno_hasta);
     return [
-      { label: 'Check-in', value: this.range(hours?.check_in_desde, hours?.check_in_hasta) },
-      { label: 'Check-out', value: hours?.check_out || '' },
-      { label: this.text('Desayuno', 'Breakfast'), value: this.range(hours?.desayuno_desde, hours?.desayuno_hasta) },
+      { label: this.text('Entrada', 'Check-in'), value: this.range(hours?.check_in_desde, hours?.check_in_hasta) },
+      { label: this.text('Salida', 'Check-out'), value: hours?.check_out || '' },
+      ...(breakfast ? [{label: this.text('Desayuno', 'Breakfast'), value: breakfast}] : []),
+    ];
+  });
+  protected readonly policies = computed(() => {
+    const pending = this.text('Por confirmar', 'To be confirmed');
+    return [
+      {label: this.text('Menores', 'Children'), value: this.adultsOnly() ? this.text('Solo adultos', 'Adults only') : pending},
+      {label: this.text('Mascotas', 'Pets'), value: pending},
+      {label: this.text('Depósito', 'Deposit'), value: pending},
+      {label: this.text('Formas de pago', 'Payment methods'), value: pending},
     ];
   });
   private languageService = inject(LanguageService);

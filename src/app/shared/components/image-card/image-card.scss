@@ -156,9 +156,7 @@
   }
 }
 
-.hotel-stars{display:flex;align-items:center;gap:3px;color:var(--warning);margin-top:0;margin-bottom:12px}.hotel-stars svg{width:14px;height:14px}.hotel-stars small{font-size:10px;margin-left:4px}
-.hotel-star { position: relative; display: flex; }
-.hotel-star-fill { position: absolute; inset: 0; }
+.hotel-stars { display: block; margin-bottom: 12px; }
 
 .image-card h3.has-stars{margin-bottom:4px}
 

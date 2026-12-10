@@ -95,24 +95,24 @@ test('Destinos publishes only its draft and keeps the Inicio changes pending',as
 });
 
 test('Hoteles inherits published Destinos text, not its draft, and publishes separately',async()=>{
-  const {page,textWrites,textSections}=editor({published:{destino:{ficha:{antetitulo:'Descubre Mazatlán'}}}});
+  const {page,textWrites,textSections}=editor({published:{destino:{ficha:{ubicacion:'Ver Mazatlán en el mapa'}}}});
   await page.load();
   page.tab.set('texts');
   page.textScreen.set('destino');
-  page.setText('ficha','antetitulo','Destino sin publicar');
+  page.setText('ficha','ubicacion','Destino sin publicar');
   page.textScreen.set('hotel');
-  assert.equal(page.textValue('ficha','antetitulo',HOTEL_COPY.ficha.antetitulo),'Descubre Mazatlán');
+  assert.equal(page.textValue('ficha','ubicacion',HOTEL_COPY.ficha.ubicacion),'Ver Mazatlán en el mapa');
   assert.equal(page.textDirty(),false);
   page.setText('informacion','titulo','Tu hotel');
   await page.save();
-  page.setText('ficha','antetitulo','Descubre tu hotel');
+  page.setText('ficha','ubicacion','Ver tu hotel en el mapa');
   await page.save();
-  page.setText('ficha','antetitulo','Descubre Mazatlán');
+  page.setText('ficha','ubicacion','Ver Mazatlán en el mapa');
   await page.save();
   assert.deepEqual(textSections,['hotel','hotel','hotel']);
   assert.deepEqual(textWrites,[
     {version:3,textos:{informacion:{titulo:'Tu hotel'}}},
-    {version:4,textos:{ficha:{antetitulo:'Descubre tu hotel'},informacion:{titulo:'Tu hotel'}}},
+    {version:4,textos:{ficha:{ubicacion:'Ver tu hotel en el mapa'},informacion:{titulo:'Tu hotel'}}},
     {version:5,textos:{informacion:{titulo:'Tu hotel'}}},
   ]);
   assert.equal(page.isTextDirty('destino'),true);

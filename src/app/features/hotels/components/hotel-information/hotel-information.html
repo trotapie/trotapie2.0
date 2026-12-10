@@ -21,12 +21,12 @@
     @switch (tab.key) {
       @case ('hours') {
         <h3>{{ text('Planea tu llegada', 'Plan your arrival') }}</h3>
-        <div class="schedule-grid">
+        <div class="schedule-grid" [class.with-breakfast]="schedules().length > 2">
           @for (item of schedules(); track item.label) {
             <article><span>{{ item.label }}</span><strong [class.missing]="!item.value">{{ item.value || text('Por confirmar', 'To be confirmed') }}</strong></article>
           }
         </div>
-        <p class="note">{{ text('Consulta con tu asesor la disponibilidad para llegadas anticipadas y salidas tardías.', 'Ask your adviser about early arrivals and late departures.') }}</p>
+        <p class="note">{{ text('¿Llegas antes? Tu asesor lo solicita.', 'Arriving early? Your adviser can request early check-in.') }}</p>
       }
       @case ('description') { <h3>{{ text('Una estancia a tu manera', 'A stay your way') }}</h3><p class="description">{{ hotel().descripcion || text('La descripción de este hotel estará disponible próximamente.', 'This hotel description will be available soon.') }}</p> }
       @case ('amenities') {
@@ -43,7 +43,7 @@
           </p>
         } @else { <p class="note">{{ text('Consulta con tu asesor las amenidades disponibles en este hotel.', 'Ask your adviser about amenities available at this hotel.') }}</p> }
       }
-      @default {
+      @case ('meal-plans') {
         @for (regime of tab.regimes; track regime.id) {
           <section class="meal-plan">
             <h3>{{ regime.label }}</h3>
@@ -62,6 +62,14 @@
             }
           </section>
         }
+      }
+      @case ('policies') {
+        <dl class="policy-grid">
+          @for (policy of policies(); track policy.label) {
+            <div><dt>{{ policy.label }}</dt><dd>{{ policy.value }}</dd></div>
+          }
+        </dl>
+        <p class="note">{{ text('Tu asesor puede confirmar estas condiciones para tu estancia.', 'Your adviser can confirm these conditions for your stay.') }}</p>
       }
     }
           </div>

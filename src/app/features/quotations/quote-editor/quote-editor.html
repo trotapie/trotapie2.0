@@ -7,14 +7,41 @@
  </div>
 }
  <div class="quote-editor-shell" [class.public-request]="publicRequest" [attr.lang]="data.language.language()" [hidden]="copyPending()">
- <tp-page-header [showBack]="!success()"
-  [title]="publicRequest ? sharedText('Nueva cotización','Tu viaje empieza aquí') : text(multiple?'Nueva comparativa':'Nueva cotización')"
-  [description]="publicRequest ? sharedText('Una propuesta clara, desde el primer detalle.','Cuéntanos cómo quieres viajar. Te ayudaremos a encontrar tu estancia.') : text('Una propuesta clara, desde el primer detalle.')"
-  [eyebrow]="text('Trotapie / Cotizaciones')">
-  @if(!success()){
-   <a tpButton variant="back" icon="left" [historyBack]="!publicRequest" [routerLink]="publicRequest ? (destinationId ? '/hoteles/'+destinationId : '/hoteles') : (preview ? '/vista-previa/cotizaciones' : '/admin/cotizaciones')">{{text(publicRequest?'Regresar al catálogo':'Regresar')}}</a>
+  @let quotedHotel = requestHotel();
+  @if(!hotelRequest || quotedHotel || !loading()){
+   @if(quotedHotel){
+    <nav class="quote-breadcrumbs" [attr.aria-label]="text('Ruta de navegación')">
+     <ol>
+      <li><a routerLink="/">{{text('Inicio')}}</a></li>
+      @if(quotedHotel.subtitle){
+       <li>
+        @if(destinationId){
+         <a [routerLink]="['/destinos',destinationId]">{{quotedHotel.subtitle}}</a>
+        }@else{
+         <span>{{quotedHotel.subtitle}}</span>
+        }
+       </li>
+      }
+      @if(quotedHotel.title){
+       <li><a [routerLink]="['/hotel',quotedHotel.id]">{{quotedHotel.title}}</a></li>
+      }
+      <li aria-current="page">{{text('Cotizar')}}</li>
+     </ol>
+    </nav>
+   }
+   <tp-page-header [showBack]="!success()"
+    [title]="headerTitle()"
+    [description]="publicRequest ? sharedText('Una propuesta clara, desde el primer detalle.','Cuéntanos cómo quieres viajar. Te ayudaremos a encontrar tu estancia.') : text('Una propuesta clara, desde el primer detalle.')"
+    [eyebrow]="quotedHotel ? '' : text('Trotapie / Cotizaciones')">
+    @if(!success()){
+     @if(quotedHotel){
+      <a tpButton variant="back" icon="left" [historyBack]="false" [routerLink]="['/hotel',quotedHotel.id]">{{text('Volver al hotel')}}</a>
+     }@else{
+      <a tpButton variant="back" icon="left" [historyBack]="!publicRequest" [routerLink]="publicRequest ? (destinationId ? '/hoteles/'+destinationId : '/hoteles') : (preview ? '/vista-previa/cotizaciones' : '/admin/cotizaciones')">{{text(publicRequest?'Regresar al catálogo':'Regresar')}}</a>
+     }
+    }
+   </tp-page-header>
   }
- </tp-page-header>
  @if(loading()){<tp-state mode="loading" [title]="text('Un momento, estamos preparando todo.')" [message]="text('Preparando tu siguiente paso…')"/>}@else if(success()){
   <section class="panel">
    <tp-state [title]="text('¡Solicitud registrada correctamente!')" [message]="text('Un asesor se pondrá en contacto contigo para dar seguimiento a tu cotización.')">

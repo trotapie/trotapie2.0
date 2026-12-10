@@ -1,0 +1,18 @@
+@if (count()) {
+  <span class="stars" role="img" [attr.aria-label]="label()">
+    @for (clip of fills(); track $index) {
+      <span class="star" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="m12 2 3 6 7 1-5 5 1 8-6-4-6 4 1-8-5-5 7-1z"
+            [attr.fill]="clip ? 'none' : 'currentColor'" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        @if (clip) {
+          <svg viewBox="0 0 24 24" class="star-fill" [style.clip-path]="'inset(0 ' + clip + '% 0 0)'">
+            <path d="m12 2 3 6 7 1-5 5 1 8-6-4-6 4 1-8-5-5 7-1z" fill="currentColor"/>
+          </svg>
+        }
+      </span>
+    }
+    @if (showValue()) { <small aria-hidden="true">{{ count() }}</small> }
+  </span>
+}

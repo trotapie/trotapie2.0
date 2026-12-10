@@ -3,12 +3,13 @@ import { Component, input, output, computed, linkedSignal, TemplateRef } from '@
 import { NgTemplateOutlet } from '@angular/common';
 import { Icon } from '../icon/icon';
 import { Badge } from '../badge/badge';
+import { StarRating } from '../star-rating/star-rating';
 import { MotionDirective } from '../../directives/motion.directive';
 import type { TravelRecord } from '../../../data/facades/travel-data.service';
 @Component({
   selector: 'tp-image-card',
   hostDirectives: [MotionDirective],
-  imports: [CatalogIcon,Icon, Badge,NgTemplateOutlet],
+  imports: [CatalogIcon,Icon, Badge,NgTemplateOutlet,StarRating],
   templateUrl: './image-card.html',
   styleUrl: './image-card.scss',
 })
@@ -25,8 +26,7 @@ export class ImageCard {
   shortPhrase = input('');
   badges = input<readonly {label: string; icon: string}[]>([]);
   stars = input<number|string|null>(0);
-  starCount=computed(()=>Math.min(5,Math.max(0,Number(this.stars())||0)));
-  starIcons=computed(()=>Array.from({length:Math.ceil(this.starCount())},(_,i)=>({index:i,clip:Math.max(0,1-Math.min(1,this.starCount()-i))*100})));
+  hasStars = computed(() => Number(this.stars()) > 0);
   hasActions = input(false);
   selected = output<TravelRecord>();
   imageError(e: Event) {

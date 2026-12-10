@@ -375,6 +375,7 @@ export class HotelesService {
     destino_id,
     division_area_id,
     catalogo_destino_id,
+    catalogoDestino:catalogo_destinos!hoteles_catalogo_destino_id_fkey(nombre),
     descuento_id,
     concepto_id,
     regimen_id,
@@ -485,6 +486,7 @@ export class HotelesService {
 
     const datos = {
       ...data,
+      catalogoDestino: primerRegistro(data.catalogoDestino),
       nombre_hotel: traducida?.nombre_hotel ?? tEs?.nombre_hotel,
       descripcion: traducida?.descripcion ?? tEs?.descripcion ?? '',
       horarios_configurados: data.horarios,

@@ -2,11 +2,11 @@ import {createClient} from 'npm:@supabase/supabase-js@2.56.0';
 import {changedCopy, cleanCopy, COPY_LANGUAGES, mergeCopyTranslations, QUOTE_COPY, type CopyBlock} from '../_shared/quote-copy.ts';
 import {HOME_COPY} from '../_shared/home-copy.ts';
 import {DESTINATION_COPY} from '../_shared/destination-copy.ts';
-import {HOTEL_COPY} from '../_shared/hotel-copy.ts';
+import {HOTEL_COPY_STORAGE} from '../_shared/hotel-copy.ts';
 import {PROMOTIONS_COPY} from '../_shared/promotions-copy.ts';
 import {CIRCUITS_COPY} from '../_shared/circuits-copy.ts';
 
-const sections = {cotizacion: QUOTE_COPY, inicio: HOME_COPY, destino: DESTINATION_COPY, hotel: HOTEL_COPY, promociones: PROMOTIONS_COPY, circuitos: CIRCUITS_COPY};
+const sections = {cotizacion: QUOTE_COPY, inicio: HOME_COPY, destino: DESTINATION_COPY, hotel: HOTEL_COPY_STORAGE, promociones: PROMOTIONS_COPY, circuitos: CIRCUITS_COPY};
 
 const cors = {
   'Access-Control-Allow-Origin': '*',

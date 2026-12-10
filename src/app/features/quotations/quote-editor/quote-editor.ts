@@ -52,9 +52,18 @@ import {Component,inject,signal,computed,OnInit} from '@angular/core';import {Ro
   canChooseDestination=!this.publicRequest || this.publicCatalogRequest;
   preview=!!this.route.snapshot.data['preview'];
   multiple=!this.publicCatalogRequest && this.route.snapshot.queryParamMap.get('tipo')==='comparativa';
-  hotelId=Number(this.route.snapshot.paramMap.get('hotelId'));
-  step=signal(0);busy=signal(false);loading=signal(true);loadingHotels=signal(false);error=signal('');success=signal(false);destinations=signal<TravelRecord[]>([]);hotels=signal<TravelRecord[]>([]);selectedHotels=signal<TravelRecord[]>([]);regimeOptions=signal<Record<string,TpSelectSearchOption[]>>({});regimeLoading=signal<Record<string,boolean>>({});regimeErrors=signal<Record<string,string>>({});employees=signal<any[]>([]);today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date());name='';email='';phone='';start='';end='';notes='';destinationId:number|null=null;employeeId:number|null=null;hotelRegimes:Record<string,number|null>={};hotelPrices:Record<string,number|null>={};hotelPage=0;hotelTotal=0;nightCount(){return nights(this.start,this.end);}
-  hasMoreHotels(){return this.canChooseDestination && (this.hotelPage+1)*PAGE_SIZE<this.hotelTotal;}
+   hotelId=Number(this.route.snapshot.paramMap.get('hotelId'));
+   step=signal(0);busy=signal(false);loading=signal(true);loadingHotels=signal(false);error=signal('');success=signal(false);destinations=signal<TravelRecord[]>([]);hotels=signal<TravelRecord[]>([]);selectedHotels=signal<TravelRecord[]>([]);regimeOptions=signal<Record<string,TpSelectSearchOption[]>>({});regimeLoading=signal<Record<string,boolean>>({});regimeErrors=signal<Record<string,string>>({});employees=signal<any[]>([]);today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date());name='';email='';phone='';start='';end='';notes='';destinationId:number|null=null;employeeId:number|null=null;hotelRegimes:Record<string,number|null>={};hotelPrices:Record<string,number|null>={};hotelPage=0;hotelTotal=0;nightCount(){return nights(this.start,this.end);}
+   protected readonly hotelRequest=this.publicRequest && !this.publicCatalogRequest;
+   protected readonly requestHotel=computed(()=>this.hotelRequest ? this.hotels()[0] : undefined);
+   protected readonly headerTitle=computed(()=>{
+     const hotelName=this.requestHotel()?.title?.trim();
+     if(hotelName)return this.text('Cotiza tu estancia en {hotel}',{hotel:hotelName});
+     return this.publicRequest
+       ? this.sharedText('Nueva cotización','Tu viaje empieza aquí')
+       : this.text(this.multiple?'Nueva comparativa':'Nueva cotización');
+   });
+   hasMoreHotels(){return this.canChooseDestination && (this.hotelPage+1)*PAGE_SIZE<this.hotelTotal;}
   destinationOptions=computed<TpSelectSearchOption[]>(()=>this.destinations().map(destination=>({value:Number(destination.id),label:destination.title})));
   private readonly copyService=inject(QuoteCopyService);
   private readonly loadedCopy=signal<{language:string;textos:CopyBlock}|null>(null);
@@ -102,8 +111,9 @@ import {Component,inject,signal,computed,OnInit} from '@angular/core';import {Ro
    if(!hotel)throw new Error('No encontramos el hotel.');
    this.destinationId=hotel.catalogo_destino_id||null;
    const [legacyDestination]=[hotel.destino].flat();
-   const destinationName=this.destinations().find(destination=>Number(destination.id)===this.destinationId)?.title
-    ?? legacyDestination?.nombre ?? '';
+    const destinationName=hotel.catalogoDestino?.nombre?.trim()
+     || this.destinations().find(destination=>Number(destination.id)===this.destinationId)?.title
+     || legacyDestination?.nombre || '';
    const record:TravelRecord={id:String(this.hotelId),title:hotel.nombre_hotel,subtitle:destinationName,image:hotel.fondo||'',status:'',raw:hotel};
    this.hotels.set([record]);
    this.selectedHotels.set([record]);

@@ -32,6 +32,7 @@ import { BackButton } from '../../../shared/components/back-button/back-button';
 import { PublicFooter } from '../../../shared/components/public-footer/public-footer';
 import { QuickFilters } from '../../../shared/components/quick-filters/quick-filters';
 import { HotelInformation } from '../../hotels/components/hotel-information/hotel-information';
+import { StarRating } from '../../../shared/components/star-rating/star-rating';
 import {InternationalFilters} from '../../../shared/components/international-filters/international-filters';
 import {InternationalCountry} from '../../../data/models/international-geography';
 import {appendHotelPage} from '../../../data/utils/append-hotel-page';
@@ -72,6 +73,7 @@ const PREVIEW_DESTINATION: TravelRecord = {
 };
 const HOTEL_PREVIEW_ID = 42; // Courtyard by Marriott Mazatlan Beach Resort.
 const HOTEL_PREVIEW_DETAIL = {id:HOTEL_PREVIEW_ID,nombre_hotel:'Courtyard by Marriott Mazatlan Beach Resort',
+  catalogoDestino:{nombre:'Mazatlán'},
   regimenes:[{descripcion:'Solo Hospedaje'}]};
 const PREVIEW_HOTEL: TravelRecord = {
   id:'muestra-hotel',title:'Hotel de muestra',subtitle:'Mazatlán',image:'',status:'',raw:{},
@@ -82,6 +84,7 @@ const PREVIEW_HOTEL: TravelRecord = {
     ImagenesCarruselComponent,
     InternationalFilters,
     HotelInformation,
+    StarRating,
     QuickFilters,
     PublicFooter,
     BackButton,
@@ -260,7 +263,23 @@ export class PublicPage implements OnInit, OnDestroy {
   protected hotelBadges(record: Record<string, unknown>) {
     return hotelBadges(record, (es, en) => this.text(es, en));
   }
+  protected readonly hotelBackLabel = computed(() => {
+    const hotel = this.detailRecord();
+    const name = hotel?.catalogoDestino?.nombre?.trim();
+    return hotel?.catalogo_destino_id && name
+      ? this.text('Hoteles en {destino}', 'Hotels in {destino}').replace('{destino}', () => name)
+      : this.text('Hoteles', 'Hotels');
+  });
+  protected readonly hotelEyebrow = computed(() => {
+    const hotel = this.detailRecord();
+    const destination = hotel?.catalogoDestino?.nombre?.trim() || hotel?.destino?.nombre?.trim();
+    const zone = hotel?.zona?.trim();
+    return [destination, zone].filter(Boolean).join(' · ');
+  });
   protected hotelDetailBadges = computed(() => this.hotelBadges(this.detailRecord() ?? {}));
+  protected readonly hotelAdultsOnly = computed(() =>
+    this.detailRecord()?.conceptos_publicos?.some((concept: {concepto_clave: string}) =>
+      concept.concepto_clave === 'solo_adultos') ?? false);
   protected readonly hotelWhatsApp = agencyWhatsAppUrl('Hola, me gustaría recibir una recomendación de hotel.');
   homeSection=signal<'home'|'destinations'>('home');
   activeSection=computed(()=>this.mode==='promociones'?'offers':this.mode==='home'?this.homeSection():this.mode==='circuitos'||this.mode==='circuito'?'circuits':'destinations');
