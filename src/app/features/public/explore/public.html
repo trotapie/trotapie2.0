@@ -86,7 +86,19 @@
              } @else if (destinationEyebrow(); as location) {
                <span class="eyebrow">{{ location }}</span>
              }
-             <h1>{{ record.nombre || record.nombre_hotel }}</h1>
+              <h1>{{ record.nombre || record.nombre_hotel }}</h1>
+              @if (mode === 'hotel') {
+                @if (record.zona) {
+                  <div class="detail-location hotel-zone"><tp-icon name="pin"/><span>{{ record.zona }}</span></div>
+                }
+                @if (hotelDetailBadges().length) {
+                  <div class="hotel-detail-badges">
+                    @for (badge of hotelDetailBadges(); track $index) {
+                      <tp-badge [label]="badge.label" [icon]="badge.icon"/>
+                    }
+                  </div>
+                }
+              }
              @if (mode === 'destino') { <p>{{ record.detalle?.descripcion_corta || record.descripcion || '' }}</p> }
              @else { <p><ng-container *ngTemplateOutlet="hotelLabel; context:{key:'descripcion',en:'Explore times, services and details to plan your next stay.'}"/></p> }
              @if (mode === 'hotel') {
@@ -257,40 +269,46 @@
        </section>
      } @else if (mode !== 'hotel' && mode !== 'destino') {
       <section #destinationSection id="destinos" class="public-catalog">
-        <div class="public-section-heading" [class.hotel-list-heading]="mode === 'hoteles' && id">
-          <div>
-            @if (mode === 'hoteles' && id) {
-              <a tpButton variant="back" icon="left" class="back-to-destinations" [historyBack]="false"
-                routerLink="/" fragment="destinos" [info]="{publicSection:'destinations'}">
-                {{ data.language.translate('regresar-a-destinos') }}
-              </a>
-            }
-            <span class="eyebrow"><ng-container *ngTemplateOutlet="homeCopy; context:{group:'destinos',key:'antetitulo',en:'Getaways that inspire'}"/></span>
-            <h2 #catalogHeading tabindex="-1" [class.hotel-destination-title]="mode === 'hoteles' && id && hotelDestinationName()">
-              @if(mode==='home'){
-                <ng-container *ngTemplateOutlet="homeCopy; context:{group:'destinos',key:'titulo',en:'Your next destination'}"/>
-              } @else { {{
-                mode === 'hoteles' && id && hotelDestinationName()
-                  ? hotelDestinationName()
-                  : mode === 'destino' || (mode === 'hoteles' && id)
-                  ? text('Encuentra tu estancia', 'Find your stay')
-                    : featuredExperience
-                      ? selectedExperience()
-                    : mode === 'hoteles'
-                      ? text('¿A dónde quieres ir?', 'Where would you like to go?')
-                      : text('Tu próximo destino', 'Your next destination')
-              }} }
-            </h2>
-            <p>
-              @if(mode==='hoteles' && id){
-                {{text('Encuentra tu estancia en este destino.', 'Find your stay in this destination.')}}
-              } @else {
-                <ng-container *ngTemplateOutlet="homeCopy; context:{group:'destinos',key:'descripcion',en:'Choose a place. We will plan the rest with you.'}"/>
-              }
-            </p>
-          </div>
-          <span class="result-count">{{ page().total }} {{ text('opciones', 'options') }}</span>
-        </div>
+         @if (mode === 'hoteles' && id) {
+           <a tpButton variant="back" icon="left" class="back-to-destination" [historyBack]="false"
+             routerLink="/destinos">
+             {{ text('Regresar a destinos', 'Back to destinations') }}
+           </a>
+           <div class="public-section-heading hotel-list-heading">
+             <div>
+               <span class="eyebrow">{{ text('Hoteles', 'Hotels') }}</span>
+               <h1 #catalogHeading tabindex="-1">{{ hotelListHeading() }}</h1>
+               <p>{{ text('Elige tu hotel y cotiza gratis por WhatsApp.', 'Choose your hotel and get a free quote on WhatsApp.') }}</p>
+             </div>
+             <div class="hotel-filter-toolbar">
+               @if (!loading() && !error()) {
+                 <span class="result-count">{{ page().total }} {{ page().total === 1 ? text('hotel', 'hotel') : text('hoteles', 'hotels') }}</span>
+               }
+               <button #hotelFilterButton tpButton type="button" icon="filter" aria-haspopup="dialog"
+                 [disabled]="!hotelDestinationName()" (click)="openHotelFilters()">
+                 {{ text('Filtrar', 'Filter') }}
+                 @if (hotelFilterCount()) { <span class="filter-count">{{ hotelFilterCount() }}</span> }
+               </button>
+             </div>
+           </div>
+         } @else {
+           <div class="public-section-heading">
+             <div>
+               <span class="eyebrow"><ng-container *ngTemplateOutlet="homeCopy; context:{group:'destinos',key:'antetitulo',en:'Getaways that inspire'}"/></span>
+               <h2 #catalogHeading tabindex="-1">
+                 @if (mode === 'home') {
+                   <ng-container *ngTemplateOutlet="homeCopy; context:{group:'destinos',key:'titulo',en:'Your next destination'}"/>
+                 } @else {
+                   {{ featuredExperience ? selectedExperience() : mode === 'hoteles'
+                     ? text('¿A dónde quieres ir?', 'Where would you like to go?')
+                     : text('Tu próximo destino', 'Your next destination') }}
+                 }
+               </h2>
+               <p><ng-container *ngTemplateOutlet="homeCopy; context:{group:'destinos',key:'descripcion',en:'Choose a place. We will plan the rest with you.'}"/></p>
+             </div>
+             <span class="result-count">{{ page().total }} {{ text('opciones', 'options') }}</span>
+           </div>
+         }
          @if (mode !== 'destino' && !featuredExperience && !id) {
           <tp-quick-filters
             [title]="homeText('filtros','experiencia','Choose an experience')"
@@ -329,14 +347,18 @@
             <tp-international-filters [countries]="countries()" [region]="region()" [country]="country()" [busy]="loading()" [english]="data.language.language()==='en'" (regionChanged)="changeRegion($event)" (countryChanged)="changeCountry($event)" (cleared)="clearGeography()" />
           }
         }
-        @if(mode==='hoteles'&&id){<div class="hotel-filter-toolbar"><button tpButton icon="filter" (click)="openHotelFilters()">{{text('Filtros','Filters')}}@if(hotelFilterCount()){<span class="filter-count">{{hotelFilterCount()}}</span>}</button>@if(hotelFilterCount()){<button tpButton icon="close" variant="quiet" (click)="clearHotelFilters()">{{text('Limpiar filtros','Clear filters')}}</button>}</div>}
-
-        @if (loading() && !homeEditor()) {
+         @if (loading() && !homeEditor()) {
           <tp-state mode="loading" />
         } @else if (error() && !homeEditor()) {
           <tp-state mode="error" [message]="error()" (retry)="load()" />
          } @else if (!homeCards().length) {
-           @if (!id && experience() === 'cabanas') {
+           @if (mode === 'hoteles' && id) {
+             <tp-state [title]="text('No hay hoteles con estos filtros.', 'No hotels match these filters.')" [message]="null">
+               <button tpButton type="button" variant="secondary" (click)="clearHotelFilters()">
+                 {{ text('Borrar filtros', 'Clear filters') }}
+               </button>
+             </tp-state>
+           } @else if (!id && experience() === 'cabanas') {
              <tp-state [title]="text('Pronto tendremos cabañas', 'Cabins are coming soon')"
                [message]="text('¿Buscas una en especial? Te la cotizamos.', 'Looking for a particular cabin? We can send you a quote.')">
                <a tpButton [href]="cabinWhatsApp" target="_blank" rel="noopener noreferrer" variant="primary">
@@ -353,14 +375,8 @@
                }
              </tp-state>
            } @else {
-           <tp-state
-            [title]="
-              mode==='hoteles'&&id ? text('No se encontraron resultados', 'No results found') : text('El próximo destino está por llegar', 'Your next destination is on its way')
-            "
-            [message]="
-              mode==='hoteles'&&id ? text('Intenta con otra búsqueda o ajusta los filtros.', 'Try another search or adjust the filters.') : text('Prueba otra búsqueda o explora otra categoría.', 'Try another search or category.')
-            "
-           />
+             <tp-state [title]="text('El próximo destino está por llegar', 'Your next destination is on its way')"
+               [message]="text('Prueba otra búsqueda o explora otra categoría.', 'Try another search or category.')"/>
            }
         } @else {
           <div class="card-grid" [attr.id]="homeEditor()?null:'public-catalog-results'" [attr.aria-busy]="loadingMoreHotels()">
@@ -368,7 +384,8 @@
               <tp-image-card
                 class="responsive-photo-card"
                 [record]="record"
-                [stars]="mode==='hoteles'&&id ? record.raw['estrellas'] : 0"
+                 [stars]="mode==='hoteles'&&id ? record.raw['estrellas'] : 0"
+                 [badges]="mode === 'hoteles' && id ? hotelBadges(record.raw) : []"
                  [country]="!id && type() === 'INTERNACIONAL' ? record.raw['pais_nombre'] || '' : ''"
                  [shortPhrase]="record.raw['frase_corta'] || ''"
                 [showStatus]="false"
@@ -379,8 +396,8 @@
                 "
                 (selected)="open($event)"
                 [label]="
-                  mode === 'destino' || (mode === 'hoteles' && id)
-                    ? text('Ver hotel', 'View hotel')
+                   mode === 'hoteles' && id
+                     ? text('Ver y cotizar', 'View and get a quote')
                     : homeText('destinos','enlace','Discover destination')
                 "
                 [labelTemplate]="homeEditor()?destinationLabel:null"
@@ -424,8 +441,14 @@
              </div>
            </nav>
           }
-        }
-      </section>
+         }
+         @if (mode === 'hoteles' && id && !loading() && !error()) {
+           <aside class="hotel-list-contact">
+             <p>{{ text('¿No sabes cuál elegir? Te recomendamos uno.', 'Not sure which one to choose? We can recommend one.') }}</p>
+             <a tpButton variant="primary" [href]="hotelWhatsApp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+           </aside>
+         }
+       </section>
      }
   </div>
   @if(showBackToTop()&&!isCopyPreview()&&!copyPending()){
@@ -503,12 +526,18 @@
   (closed)="mapOpen.set(false)"
 />
 
+@if (mode === 'hoteles' && id) {
 <tp-dialog [open]="hotelFiltersOpen()" [title]="text('Filtrar hoteles','Filter hotels')" placement="adaptive" (closed)="hotelFiltersOpen.set(false)">
   <div class="hotel-filters-dialog">
     <tp-input [label]="text('Buscar hotel','Find a hotel')" [placeholder]="text('Nombre del hotel…','Hotel name…')"
       [ngModel]="hotelFilterDraft().search" (ngModelChange)="changeHotelFilter('search',$event)"/>
+    <tp-multiselect [label]="text('Zona', 'Area')" [options]="hotelZoneOptions()"
+      [placeholder]="text('Todas las zonas', 'All areas')" [searchPlaceholder]="text('Buscar zona…', 'Find an area…')"
+      [ngModel]="hotelFilterDraft().zones" (ngModelChange)="changeHotelFilter('zones', $event)"/>
+    <tp-multiselect [label]="text('Plan', 'Meal plan')" [placeholder]="text('Todos los planes','All plans')"
+      [options]="hotelRegimes()" [ngModel]="hotelFilterDraft().regimeIds" (ngModelChange)="changeHotelRegimes($event)"/>
     <fieldset class="star-range">
-      <legend>{{text('Rango de estrellas','Star range')}}</legend>
+      <legend>{{text('Categoría','Category')}}</legend>
       <div class="star-range-inputs">
         <tp-range-slider [min]="0.5" [max]="5" [step]="0.5" [label]="text('Rango de estrellas','Star range')"
           [lowerLabel]="text('Estrellas mínimas','Minimum stars')" [upperLabel]="text('Estrellas máximas','Maximum stars')"
@@ -519,13 +548,15 @@
         <p class="range-error" role="alert">{{text('El mínimo no puede ser mayor que el máximo.','The minimum cannot exceed the maximum.')}}</p>
       }
     </fieldset>
-    <tp-multiselect [label]="text('Régimen de hospedaje','Stay plan')" [placeholder]="text('Todos los regímenes','All plans')"
-      [options]="hotelRegimes()" [ngModel]="hotelFilterDraft().regimeIds" (ngModelChange)="changeHotelRegimes($event)"/>
+    <tp-switch class="hotel-adults-filter" [label]="text('Solo adultos', 'Adults only')"
+      [ngModel]="hotelFilterDraft().adultsOnly" (ngModelChange)="changeHotelFilter('adultsOnly', $event)"/>
+    <tp-multiselect [label]="text('Ordenar', 'Sort by')" [options]="hotelSortOptions()" [single]="true"
+      [ngModel]="hotelSortSelection()" (ngModelChange)="changeHotelFilter('sort', $event[0])"/>
   </div>
   <div class="dialog-actions">
-    <button tpButton icon="refresh" (click)="resetHotelDraft()">{{text('Limpiar','Clear')}}</button>
-    <button tpButton (click)="hotelFiltersOpen.set(false)">{{text('Cancelar','Cancel')}}</button>
-    <button tpButton icon="check" variant="primary" [disabled]="!hotelStarRangeValid()" (click)="applyHotelFilters()">{{text('Aplicar filtros','Apply filters')}}</button>
+    <button tpButton type="button" icon="refresh" (click)="clearHotelFilters()">{{text('Borrar filtros','Clear filters')}}</button>
+    <button tpButton type="button" icon="check" variant="primary" [disabled]="!hotelStarRangeValid()" (click)="applyHotelFilters()">{{text('Aplicar','Apply')}}</button>
   </div>
 </tp-dialog>
+}
 }

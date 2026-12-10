@@ -5,21 +5,24 @@ import {Dialog} from '../../../shared/components/dialog/dialog';
 import {FormsModule} from '@angular/forms';
 import {TpInputComponent} from '../../../shared/components/tp-input/tp-input.component';
 import {TpMultiselectComponent} from '../../../shared/components/tp-multiselect/tp-multiselect.component';
+import {CustomSwitchComponent} from '../../../shared/components/custom-switch/custom-switch.component';
 import { DestinationFacts } from '../../destinations/components/destination-facts/destination-facts';
 import { destinationPhotos } from '../../destinations/utils/destination-photos';
 import { destinationDetailHeading, type DestinationHeadingRecord } from '../../destinations/utils/destination-detail-heading';
 import { PhotoCarousel } from '../../../shared/components/photo-carousel/photo-carousel';
 import { HotelSuggestions } from '../../hotels/components/hotel-suggestions/hotel-suggestions';
+import { hotelBadges } from '../../hotels/utils/hotel-badges';
 import { Component, computed, effect, inject, input, resource, signal, OnInit, OnDestroy, ElementRef, TemplateRef, viewChild, afterRenderEffect, DestroyRef } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { gsap } from 'gsap';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
-import { emptyPublicHotelFilters, normalizeExperience, PublicTravelService, type DestinationExperiences } from '../../../data/public/public-travel.service';
+import { emptyPublicHotelFilters, normalizeExperience, PublicTravelService, type DestinationExperiences, type PublicHotelFilters } from '../../../data/public/public-travel.service';
 import { PublicBrowseStateService } from '../../../data/public/public-browse-state.service';
 import { TravelRecord, Page, PAGE_SIZE, normalizeRecord } from '../../../data/models/travel-record';
 import { shuffleArray } from '../../../core/utils/random-sample';
 import { Button } from '../../../shared/components/button/button';
+import { Badge } from '../../../shared/components/badge/badge';
 import { Icon } from '../../../shared/components/icon/icon';
 import { ImageCard } from '../../../shared/components/image-card/image-card';
 import { State } from '../../../shared/components/state/state';
@@ -75,7 +78,7 @@ const PREVIEW_HOTEL: TravelRecord = {
 };
 @Component({
   selector: 'tp-public',
-  imports: [PublicNavigation,RangeSlider,Dialog,FormsModule,TpInputComponent,TpMultiselectComponent,
+  imports: [PublicNavigation,RangeSlider,Dialog,FormsModule,TpInputComponent,TpMultiselectComponent,CustomSwitchComponent,
     ImagenesCarruselComponent,
     InternationalFilters,
     HotelInformation,
@@ -84,6 +87,7 @@ const PREVIEW_HOTEL: TravelRecord = {
     BackButton,
     RouterLink,
     Button,
+    Badge,
     Icon,
     ImageCard,
     State,
@@ -204,22 +208,42 @@ export class PublicPage implements OnInit, OnDestroy {
   }
   hotelFilters=signal(emptyPublicHotelFilters());
   hotelRegimes=signal<{value:number;label:string}[]>([]);
+  hotelZones = signal<string[]>([]);
+  protected hotelZoneOptions = computed(() => this.hotelZones().map(zone => ({value: zone, label: zone})));
+  protected hotelSortOptions = computed(() => [
+    {value: 'recommended', label: this.text('Recomendados', 'Recommended')},
+    {value: 'stars-desc', label: this.text('Más estrellas', 'Most stars')},
+    {value: 'stars-asc', label: this.text('Menos estrellas', 'Fewest stars')},
+  ]);
   hotelStarRangeValid=computed(()=>{const {starsMin,starsMax}=this.hotelFilterDraft();return starsMin===null||starsMax===null||starsMin<=starsMax;});
   hotelFiltersOpen=signal(false);
   hotelFilterDraft=signal(emptyPublicHotelFilters());
+  protected hotelSortSelection = computed(() => [this.hotelFilterDraft().sort]);
   hotelFilterCount=computed(()=>{
-    const {search,starsMin,starsMax,regimeIds}=this.hotelFilters();
-    return Number(!!search.trim())+Number(starsMin!==null||starsMax!==null)+Number(regimeIds.length>0);
+    const {search,starsMin,starsMax,regimeIds,zones,adultsOnly,sort}=this.hotelFilters();
+    return Number(!!search.trim())+Number(starsMin!==null||starsMax!==null)+Number(regimeIds.length>0)
+      + Number(zones.length > 0) + Number(adultsOnly) + Number(sort !== 'recommended');
   });
   openHotelFilters(){this.hotelFilterDraft.set({...this.hotelFilters()});this.hotelFiltersOpen.set(true);}
-  changeHotelFilter(key:'search'|'starsMin'|'starsMax',value:string|number|null){this.hotelFilterDraft.update(filters=>({...filters,[key]:key==='search'?value:value===null?null:Number(value)}));}
+  changeHotelFilter<K extends keyof PublicHotelFilters>(key: K, value: PublicHotelFilters[K]) {
+    this.hotelFilterDraft.update(filters => ({...filters, [key]: value}));
+  }
   changeHotelRegimes(values:(string|number)[]){
     const regimeIds=hotelRegimeIds(values);
     this.hotelFilterDraft.update(filters=>({...filters,regimeIds}));
   }
-  resetHotelDraft(){this.hotelFilterDraft.set(emptyPublicHotelFilters());}
-  applyHotelFilters(){if(!this.hotelStarRangeValid())return;clearTimeout(this.timer);this.hotelFilters.set({...this.hotelFilterDraft(),search:this.hotelFilterDraft().search.trim()});this.hotelFiltersOpen.set(false);void this.load(0);}
-  clearHotelFilters(){clearTimeout(this.timer);this.hotelFilters.set(emptyPublicHotelFilters());void this.load(0);}
+  applyHotelFilters() {
+    if (!this.hotelStarRangeValid()) return;
+    const draft = this.hotelFilterDraft();
+    this.hotelFilters.set({...draft, search: draft.search.trim()});
+    this.hotelFiltersOpen.set(false);
+    void this.load();
+  }
+  clearHotelFilters() {
+    this.hotelFilterDraft.set(emptyPublicHotelFilters());
+    if (!this.hotelFiltersOpen()) this.hotelFilterButton()?.nativeElement.focus();
+    this.applyHotelFilters();
+  }
   hotelPageSize=signal(12);
   loadingMoreHotels=signal(false);
   moreHotelsError=signal('');
@@ -227,7 +251,17 @@ export class PublicPage implements OnInit, OnDestroy {
     const {page,total}=this.page();
     return (page+1)*this.hotelPageSize()<total;
   });
-  hotelDestinationName = signal('');
+  hotelDestinationName = computed(() => this.cover()?.nombre_destino ?? '');
+  protected hotelListHeading = computed(() => {
+    const destination = this.hotelDestinationName();
+    return destination ? this.text('Hoteles en {destino}', 'Hotels in {destino}').replace('{destino}', () => destination)
+      : this.text('Hoteles', 'Hotels');
+  });
+  protected hotelBadges(record: Record<string, unknown>) {
+    return hotelBadges(record, (es, en) => this.text(es, en));
+  }
+  protected hotelDetailBadges = computed(() => this.hotelBadges(this.detailRecord() ?? {}));
+  protected readonly hotelWhatsApp = agencyWhatsAppUrl('Hola, me gustaría recibir una recomendación de hotel.');
   homeSection=signal<'home'|'destinations'>('home');
   activeSection=computed(()=>this.mode==='promociones'?'offers':this.mode==='home'?this.homeSection():this.mode==='circuitos'||this.mode==='circuito'?'circuits':'destinations');
   showBackToTop=signal(false);
@@ -257,6 +291,7 @@ export class PublicPage implements OnInit, OnDestroy {
   private destinationSection = viewChild<ElementRef<HTMLElement>>('destinationSection');
   private catalogHeading = viewChild<ElementRef<HTMLElement>>('catalogHeading');
   private hotelLoadMore = viewChild<ElementRef<HTMLElement>>('hotelLoadMore');
+  private hotelFilterButton = viewChild('hotelFilterButton', {read: ElementRef<HTMLButtonElement>});
   constructor() {
     effect(onCleanup=>{
       if(this.homeEditor()||this.mode!=='home')return;
@@ -374,6 +409,7 @@ export class PublicPage implements OnInit, OnDestroy {
       this.heroPhotos.set(state.heroPhotos);
       this.hotelFilters.set(state.hotelFilters);
       this.hotelRegimes.set(state.hotelRegimes);
+      this.hotelZones.set(state.hotelZones);
       this.hotelPageSize.set(state.hotelPageSize);
       this.homeSection.set(this.startAtHome ? 'home' : state.homeSection);
       this.loading.set(false);
@@ -385,12 +421,12 @@ export class PublicPage implements OnInit, OnDestroy {
   }
   private isBrowsePage() { return ['home','destinos','hoteles','circuitos','cabanas'].includes(this.mode); }
   private saveBrowseState() {
-    if (!this.isBrowsePage() || this.error()) return;
+    if (!this.isBrowsePage() || this.error() || (this.mode === 'hoteles' && this.id && this.loading())) return;
     this.browseStates.save(this.browseKey, {
       search:this.search(),type:this.type(),region:this.region(),country:this.country(),
       experience:this.experience(),experiences:this.destinationExperiences(),
       countries:this.countries(),page:this.page(),cover:this.cover(),heroPhotos:this.heroPhotos(),
-      hotelFilters:this.hotelFilters(),hotelRegimes:this.hotelRegimes(),hotelPageSize:this.hotelPageSize(),
+      hotelFilters:this.hotelFilters(),hotelRegimes:this.hotelRegimes(),hotelZones:this.hotelZones(),hotelPageSize:this.hotelPageSize(),
       homeSection:this.homeSection(),scrollTop:this.lastScrollTop,
     });
   }
@@ -449,9 +485,10 @@ export class PublicPage implements OnInit, OnDestroy {
           nombre_destino: record.data.nombre,
         });
       } else if (this.mode === 'hoteles' && this.id) {
-        const [p, regimes, destinationName] = await Promise.all([
+        const [p, regimes, zones, destinationName] = await Promise.all([
           this.data.hotelPage(this.id, page, this.hotelPageSize(),this.hotelFilters()),
           this.data.hotelRegimeOptions(),
+          this.data.hotelZones(this.id),
           this.data.cached('hotel-destination-name:' + this.id, async () => {
             const { data, error } = await this.data.backend.client
               .from('catalogo_destinos').select('nombre').eq('id', this.id).maybeSingle();
@@ -462,7 +499,8 @@ export class PublicPage implements OnInit, OnDestroy {
         if (generation !== this.generation) return;
         this.page.set(p);
         this.hotelRegimes.set(regimes);
-        this.hotelDestinationName.set(destinationName);
+        this.hotelZones.set(zones);
+        this.cover.set({nombre_destino: destinationName});
       } else if (this.mode === 'circuitos') {
         const rows = await this.data.cached('public-circuits', () =>
           this.data.circuits.listCircuitosPublicos(this.data.language.language()),

@@ -157,6 +157,8 @@
 }
 
 .hotel-stars{display:flex;align-items:center;gap:3px;color:var(--warning);margin-top:0;margin-bottom:12px}.hotel-stars svg{width:14px;height:14px}.hotel-stars small{font-size:10px;margin-left:4px}
+.hotel-star { position: relative; display: flex; }
+.hotel-star-fill { position: absolute; inset: 0; }
 
 .image-card h3.has-stars{margin-bottom:4px}
 
@@ -195,4 +197,10 @@
 :host(.responsive-photo-card) .image-card h3 {
   font-size: 16px;
   line-height: 1.4;
+}
+.image-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
 }

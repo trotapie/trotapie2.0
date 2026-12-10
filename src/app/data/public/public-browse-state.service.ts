@@ -16,6 +16,7 @@ export interface PublicBrowseState {
   heroPhotos: Array<{src:string;location:string;homeStyle?:unknown}>;
   hotelFilters: PublicHotelFilters;
   hotelRegimes: Array<{value:number;label:string}>;
+  hotelZones: string[];
   hotelPageSize: number;
   homeSection: 'home' | 'destinations';
   scrollTop: number;

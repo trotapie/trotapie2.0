@@ -23,6 +23,7 @@ export class ImageCard {
   showStatus = input(true);
   country = input('');
   shortPhrase = input('');
+  badges = input<readonly {label: string; icon: string}[]>([]);
   stars = input<number|string|null>(0);
   starCount=computed(()=>Math.min(5,Math.max(0,Number(this.stars())||0)));
   starIcons=computed(()=>Array.from({length:Math.ceil(this.starCount())},(_,i)=>({index:i,clip:Math.max(0,1-Math.min(1,this.starCount()-i))*100})));

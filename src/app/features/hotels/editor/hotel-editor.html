@@ -43,6 +43,14 @@
             </tp-field>
           }
         }
+        <tp-field label="Zona del hotel" forId="hotel-zone">
+          <input id="hotel-zone" [(ngModel)]="hotel['zona']"/>
+          <small>Se muestra en la tarjeta, la ficha y el filtro del destino. Usa el mismo nombre para agrupar hoteles de una misma zona.</small>
+        </tp-field>
+        <div class="form-full">
+          <label><input type="checkbox" [(ngModel)]="hotel['solo_adultos']"/> Solo adultos</label>
+          <label><input type="checkbox" [(ngModel)]="hotel['proxima_apertura']"/> Próxima apertura</label>
+        </div>
       </div>
     }
     @if(tab()==='services'){

@@ -9,11 +9,12 @@
   font-size: 32px;
   margin: 10px 0;
 }
-.public-section-heading h2.hotel-destination-title {
+.hotel-list-heading h1 {
   font-size: clamp(36px, 6vw, 64px);
   line-height: 1.08;
   letter-spacing: -0.04em;
-  overflow-wrap: anywhere;
+  margin: 10px 0;
+  overflow-wrap: break-word;
 }
 .public-section-heading p {
   font-size: 12px;
@@ -24,29 +25,14 @@
   white-space: nowrap;
 }
 
-@media (width > 700px) {
-  .hotel-list-heading {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "eyebrow ."
-      "title back"
-      "description count";
-    align-items: center;
-    gap: 0 24px;
-  }
-  .hotel-list-heading > div { display: contents; }
-  .hotel-list-heading .eyebrow { grid-area: eyebrow; }
-  .hotel-list-heading h2 { grid-area: title; }
-  .hotel-list-heading p { grid-area: description; }
-  .back-to-destinations {
-    grid-area: back;
-    justify-self: end;
-  }
-  .hotel-list-heading .result-count {
-    grid-area: count;
-    justify-self: end;
-  }
+.back-to-destination {
+  margin-bottom: 16px;
+}
+.hotel-filter-toolbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
 }
 
 @media (max-width: 700px) {
@@ -56,5 +42,8 @@
     gap: 12px;
   }
   .public-section-heading h2 { font-size: 28px; }
-  .back-to-destinations { margin-bottom: 12px; }
+  .hotel-filter-toolbar {
+    align-self: stretch;
+    justify-content: space-between;
+  }
 }

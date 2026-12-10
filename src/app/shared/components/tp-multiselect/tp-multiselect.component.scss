@@ -159,6 +159,26 @@
   background: color-mix(in srgb, var(--brand, #00a67c) 9%, transparent);
 }
 
+.tp-multiselect__option--single {
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .55rem .7rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+
+.tp-multiselect__option--single[aria-selected='true'] {
+  background: var(--brand-soft);
+}
+
+.tp-multiselect__option--single tp-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
 .tp-multiselect__empty {
   margin: 0;
   padding: 1.25rem .75rem;

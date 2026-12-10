@@ -1,6 +1,8 @@
 export interface HotelExtraFilters {regimeIds?:number[];stars?:number|null;sort?:string;}
 
 export const HOTEL_REGIME_FILTER_EMBED = ',regimeMatches:regimen_hotel()';
+export const HOTEL_PUBLIC_CONCEPTS_EMBED =
+  'conceptos_publicos:hotel_conceptos_publicos(concepto_clave,concepto:conceptos!hotel_conceptos_publicos_concepto_clave_fkey(icono))';
 
 export function hotelRegimeIds(values:unknown):number[]{
   if(!Array.isArray(values))return [];

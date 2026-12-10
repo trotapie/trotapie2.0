@@ -29,7 +29,31 @@
     @if (shortPhrase()) {
       <p class="image-card-phrase">{{ shortPhrase() }}</p>
     }
-    @if(starCount()){<span class="hotel-stars" role="img" [attr.aria-label]="starCount()+' estrellas'">@for(star of starIcons();track star.index){<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6 7 1-5 5 1 8-6-4-6 4 1-8-5-5 7-1z" fill="none" stroke="currentColor" stroke-width="1.5" [style.opacity]="star.clip ? 0.25 : 1"/><path d="m12 2 3 6 7 1-5 5 1 8-6-4-6 4 1-8-5-5 7-1z" fill="none" stroke="currentColor" stroke-width="1.5" [style.clip-path]="'inset(0 '+star.clip+'% 0 0)'"/></svg>}<small>{{starCount()}}</small></span>}
+    @if (starCount()) {
+      <span class="hotel-stars" role="img" [attr.aria-label]="starCount() + ' estrellas'">
+        @for (star of starIcons(); track star.index) {
+          <span class="hotel-star" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="m12 2 3 6 7 1-5 5 1 8-6-4-6 4 1-8-5-5 7-1z"
+                [attr.fill]="star.clip ? 'none' : 'currentColor'" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+            @if (star.clip) {
+              <svg viewBox="0 0 24 24" class="hotel-star-fill" [style.clip-path]="'inset(0 ' + star.clip + '% 0 0)'">
+                <path d="m12 2 3 6 7 1-5 5 1 8-6-4-6 4 1-8-5-5 7-1z" fill="currentColor"/>
+              </svg>
+            }
+          </span>
+        }
+        <small>{{ starCount() }}</small>
+      </span>
+    }
+    @if (badges().length) {
+      <div class="image-card-badges">
+        @for (badge of badges(); track $index) {
+          <tp-badge [label]="badge.label" [icon]="badge.icon"/>
+        }
+      </div>
+    }
     <div class="image-card-bottom" [class.has-actions]="hasActions()">
       @if (showStatus() && record().status) {
         <tp-badge [label]="record().status" />

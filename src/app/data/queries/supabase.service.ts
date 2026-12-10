@@ -4820,6 +4820,9 @@ export class SupabaseService {
 
   async crearHotelDetalleAdmin(payload: {
     nombre_hotel: string;
+    zona?: string | null;
+    solo_adultos?: boolean;
+    proxima_apertura?: boolean;
     descripcion: string | null;
     orden: number | null;
     estrellas: number | null;
@@ -4853,6 +4856,9 @@ export class SupabaseService {
   async actualizarHotelDetalleAdmin(payload: {
     hotelId: number;
     nombre_hotel: string;
+    zona?: string | null;
+    solo_adultos?: boolean;
+    proxima_apertura?: boolean;
     descripcion: string | null;
     orden: number | null;
     estrellas: number | null;
@@ -4891,6 +4897,9 @@ export class SupabaseService {
     hotelId: number | null,
     payload: {
       nombre_hotel: string;
+      zona?: string | null;
+      solo_adultos?: boolean;
+      proxima_apertura?: boolean;
       descripcion: string | null;
       orden: number | null;
       estrellas: number | null;
@@ -4982,6 +4991,9 @@ export class SupabaseService {
 
     const rpcPayload = {
       nombre_hotel: (payload.nombre_hotel ?? '').trim(),
+      zona: payload.zona,
+      solo_adultos: payload.solo_adultos,
+      proxima_apertura: payload.proxima_apertura,
       descripcion: payload.descripcion,
       orden: payload.orden,
       estrellas: payload.estrellas,

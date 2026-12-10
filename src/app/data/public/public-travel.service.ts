@@ -4,15 +4,24 @@ import { LanguageService } from '../../core/services/language.service';
 import { Page, PAGE_SIZE, normalizeRecord, Row } from '../models/travel-record';
 import { randomSample } from '../../core/utils/random-sample';
 import {InternationalCountry} from '../models/international-geography';
-import {filterHotelRegimes,HOTEL_REGIME_FILTER_EMBED,hotelStatusColumnAvailable} from '../utils/hotel-catalog-filters';
+import {filterHotelRegimes,HOTEL_PUBLIC_CONCEPTS_EMBED,HOTEL_REGIME_FILTER_EMBED,hotelStatusColumnAvailable} from '../utils/hotel-catalog-filters';
+import {hotelRegimeDetails} from '../utils/hotel-regime-details';
+const PUBLIC_REGIME_COLUMNS = 'id,descripcion,icono_svg,traducciones:regimen_traducciones(idioma_id,descripcion)';
 const HOTEL_COLUMNS =
-  'id,estrellas,fondo,orden,ubicacion,traducciones:hotel_traducciones(idioma_id,nombre_hotel,descripcion),catalogoDestino:catalogo_destino_id!inner(id,nombre)';
+  'id,estrellas,fondo,orden,ubicacion,zona,' + HOTEL_PUBLIC_CONCEPTS_EMBED + ',' +
+  'traducciones:hotel_traducciones(idioma_id,nombre_hotel,descripcion),' +
+  `regimen_principal:regimen_id(${PUBLIC_REGIME_COLUMNS}),` +
+  `regimenes:regimen_hotel(regimen:regimen_id(${PUBLIC_REGIME_COLUMNS})),` +
+  'catalogoDestino:catalogo_destino_id!inner(id)';
 
 export interface PublicHotelFilters {
   search: string;
   starsMin: number | null;
   starsMax: number | null;
   regimeIds: number[];
+  zones: string[];
+  adultsOnly: boolean;
+  sort: 'recommended' | 'stars-desc' | 'stars-asc';
 }
 
 export interface DestinationExperiences {
@@ -23,7 +32,7 @@ export const normalizeExperience = (value:string) =>
   value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 
 export function emptyPublicHotelFilters(): PublicHotelFilters {
-  return {search:'', starsMin:null, starsMax:null, regimeIds:[]};
+  return {search:'', starsMin:null, starsMax:null, regimeIds:[], zones:[], adultsOnly:false, sort:'recommended'};
 }
 
 @Injectable({ providedIn: 'root' })
@@ -171,17 +180,36 @@ export class PublicTravelService {
     const item=options.find(option=>aliases.includes(normalize(option.slug))||aliases.includes(normalize(option.nombre)));
     return item?.id ?? null;
   }
-  async hotelRegimeOptions(){return this.cached('hotel-regime-options',async()=>{const [result,languageId]=await Promise.all([this.backend.client.from('regimen').select('id,traducciones:regimen_traducciones(idioma_id,descripcion)'),this.hotelLanguageId()]);if(result.error)throw result.error;return (result.data||[]).map((item:any)=>({value:Number(item.id),label:item.traducciones?.find((t:any)=>t.idioma_id===languageId)?.descripcion||item.traducciones?.find((t:any)=>t.idioma_id===1)?.descripcion||''})).filter(item=>item.label);});}
+  async hotelRegimeOptions(){return this.cached('hotel-regime-options',async()=>{const [result,languageId]=await Promise.all([this.backend.client.from('regimen').select('id,descripcion,traducciones:regimen_traducciones(idioma_id,descripcion)'),this.hotelLanguageId()]);if(result.error)throw result.error;return (result.data||[]).map((item:any)=>({value:Number(item.id),label:item.traducciones?.find((t:any)=>t.idioma_id===languageId)?.descripcion||item.traducciones?.find((t:any)=>t.idioma_id===1)?.descripcion||item.descripcion})).filter(item=>item.label);});}
+
+  hotelZones(destinationId: number) {
+    return this.cached('hotel-zones:' + destinationId, async () => {
+      const {data, error} = await this.backend.client.rpc('zonas_hoteles_publicos', {p_destino_id: destinationId});
+      if (error) throw error;
+      return ((data ?? []) as {zona: string}[]).map(({zona}) => zona);
+    });
+  }
+
   async hotelPage(id: number, page = 0, pageSize = 10, filters = emptyPublicHotelFilters()): Promise<Page> {
     return this.cached('hotels:' + id + ':' + page + ':' + pageSize + ':' + JSON.stringify(filters), async () => {
       const languageId=await this.hotelLanguageId();
       const columns=filters.search.trim()?HOTEL_COLUMNS.replace('traducciones:hotel_traducciones(', 'traducciones:hotel_traducciones!inner('):HOTEL_COLUMNS;
-      let query=this.backend.client.from('hoteles').select(columns+(filters.regimeIds.length?HOTEL_REGIME_FILTER_EMBED:''),{count:'exact'}).eq('catalogo_destino_id',id);
+      const filtersEmbed = (filters.regimeIds.length ? HOTEL_REGIME_FILTER_EMBED : '') +
+        (filters.adultsOnly ? ',adultos:hotel_conceptos_publicos!inner()' : '');
+      let query=this.backend.client.from('hoteles').select(columns+filtersEmbed,{count:'exact'}).eq('catalogo_destino_id',id);
       if(await this.hotelStatusAvailable())query=query.eq('activo',true);
       if(filters.search.trim())query=query.ilike('traducciones.nombre_hotel','%'+filters.search.replace(/[%_,]/g,'').trim()+'%').eq('traducciones.idioma_id',languageId);
       if(filters.starsMin!==null)query=query.gte('estrellas',filters.starsMin);
       if(filters.starsMax!==null)query=query.lte('estrellas',filters.starsMax);
+      if (filters.zones.length) {
+        const zones = filters.zones.map(zone => `"${zone.replace(/["\\]/g, '\\$&')}"`);
+        query = query.filter('zona', 'in', `(${zones.join(',')})`);
+      }
+      if (filters.adultsOnly) query = query.eq('adultos.concepto_clave', 'solo_adultos');
       query=filterHotelRegimes(query,filters.regimeIds);
+      if (filters.sort !== 'recommended') {
+        query = query.order('estrellas', {ascending: filters.sort === 'stars-asc', nullsFirst: false});
+      }
       const result=await query.order('orden').order('id').range(page*pageSize,(page+1)*pageSize-1);
       if (result.error) throw result.error;
       return {
@@ -266,15 +294,17 @@ export class PublicTravelService {
       const translation =
         row['traducciones']?.find((t: Row) => t['idioma_id'] === languageId) ||
         row['traducciones']?.find((t: Row) => t['idioma_id'] === 1);
-      return normalizeRecord(
+      const record = normalizeRecord(
         {
           ...row,
           nombre_hotel: translation?.nombre_hotel,
           descripcion: translation?.descripcion,
-          destino_nombre: row['catalogoDestino']?.nombre,
+          regimenes: hotelRegimeDetails(row['regimen_principal'] ?? null,
+            (row['regimenes'] ?? []).map((item: Row) => item['regimen'] ?? null), languageId),
         },
         'hoteles',
       );
+      return {...record, subtitle: row['zona'] ?? ''};
     });
   }
 }

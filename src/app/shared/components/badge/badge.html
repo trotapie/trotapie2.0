@@ -1,1 +1,9 @@
-<span class="badge" [class.badge-success]="tone()==='success'" [class.badge-warning]="tone()==='warning'" [class.badge-danger]="tone()==='danger'"><span class="badge-dot"></span>{{label()||'Sin estado'}}</span>
+@if (icon()) {
+  <span class="badge badge-icon" role="img" [attr.aria-label]="label()" [attr.title]="label()">
+    <tp-catalog-icon [value]="icon()" aria-hidden="true"/>
+  </span>
+} @else {
+  <span class="badge" [class.badge-success]="tone()==='success'" [class.badge-warning]="tone()==='warning'" [class.badge-danger]="tone()==='danger'">
+    <span class="badge-dot" aria-hidden="true"></span>{{label()||'Sin estado'}}
+  </span>
+}

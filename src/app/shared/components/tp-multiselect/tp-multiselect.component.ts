@@ -31,6 +31,7 @@ export class TpMultiselectComponent implements ControlValueAccessor {
   @Input() emptyMessage = 'No hay opciones que coincidan.';
   @Input() options: TpMultiselectOption[] = [];
   @Input() required = false;
+  @Input() single = false;
 
   @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('triggerButton') private triggerButton?: ElementRef<HTMLButtonElement>;
@@ -104,6 +105,13 @@ export class TpMultiselectComponent implements ControlValueAccessor {
 
   alternar(option: TpMultiselectOption): void {
     if (option.disabled) return;
+
+    if (this.single) {
+      this.valoresSeleccionados = [option.value];
+      this.onChange([option.value]);
+      this.cerrar();
+      return;
+    }
 
     const index = this.valoresSeleccionados.findIndex((value) => this.sameValue(value, option.value));
     if (index >= 0) {

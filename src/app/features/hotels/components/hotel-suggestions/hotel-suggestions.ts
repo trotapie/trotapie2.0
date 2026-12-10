@@ -9,6 +9,7 @@ import type { Page, TravelRecord } from '../../../../data/models/travel-record';
 import type { PublicCopyField } from '../../../../shared/models/public-copy-editor';
 import { DESTINATION_COPY } from '../../../../../../supabase/functions/_shared/destination-copy';
 import type { CopyBlock } from '../../../../../../supabase/functions/_shared/quote-copy';
+import { hotelBadges } from '../../utils/hotel-badges';
 
 type HotelCopyKey = Exclude<keyof typeof DESTINATION_COPY.hoteles, 'titulo' | 'verMas'>;
 
@@ -26,6 +27,9 @@ export class HotelSuggestions {
   copy = input<CopyBlock>({});
   copyEditor = input<TemplateRef<PublicCopyField>|null>(null);
   selected = output<TravelRecord>();
+  protected badges(record: TravelRecord) {
+    return hotelBadges(record.raw, (es, en) => this.text(es, en));
+  }
   private readonly headingElement = viewChild.required<ElementRef<HTMLElement>>('hotelHeading');
   focusHeading() {
     const heading = this.headingElement().nativeElement;

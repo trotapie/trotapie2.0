@@ -12,6 +12,7 @@
       @for (record of page().items; track record.id) {
         <tp-image-card
           [record]="record"
+          [badges]="badges(record)"
           [label]="hotelText('tarjeta', 'View hotel')"
           [labelTemplate]="copyEditor()?cardLabel:null"
           (selected)="selected.emit($event)"
