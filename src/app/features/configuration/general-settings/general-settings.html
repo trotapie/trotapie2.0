@@ -45,7 +45,16 @@
             <input id="settings-max-people" name="maxPeoplePerRoom" type="number" min="1" max="2147483647" step="1" required [ngModel]="maxPeoplePerRoom()" (ngModelChange)="maxPeoplePerRoom.set($event)"/>
           </tp-field>
         </fieldset>
-        @if(!valid()){<p class="error-banner" role="alert">Completa ambos límites con números enteros válidos.</p>}
+         @if(!valid()){<p class="error-banner" role="alert">Completa ambos límites con números enteros válidos.</p>}
+         <fieldset class="settings-whatsapp" [disabled]="saving()">
+           <legend>Atención por WhatsApp</legend>
+           <tp-field label="Horario de atención por WhatsApp" forId="settings-whatsapp-hours"
+             hint="Incluye los días, las horas y la zona horaria. Si lo dejas vacío, el botón de WhatsApp no se mostrará en la confirmación.">
+             <textarea id="settings-whatsapp-hours" name="whatsAppHours" rows="3" maxlength="300"
+               placeholder="Ej. Lunes a viernes, 9:00 a 18:00 (hora del centro de México)"
+               [ngModel]="whatsAppHours()" (ngModelChange)="whatsAppHours.set($event)"></textarea>
+           </tp-field>
+         </fieldset>
       } @else if(tab()==='texts'){
          @if(textScreen()==='cotizacion'){
            <tp-quote-copy-preview [texts]="texts()" [busy]="saving()" (textChanged)="setText($event.group,$event.key,$event.value)"/>

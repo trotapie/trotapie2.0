@@ -17,7 +17,7 @@ const signal=initial=>{let value=initial;return Object.assign(()=>value,{set:nex
 function editor({allowed=true,loadError=false,saveError=false,hotelLoadError=false,hotelSaveError=false,textSaveError=false,published={}}={}){
   const writes=[];
   const hotelWrites=[];
-  const settings={load:async()=>{if(loadError)throw new Error('No disponible');return {maxRooms:8,maxPeoplePerRoom:8};},save:async value=>{writes.push(value);if(saveError)throw new Error('Sin permiso');return value;}};
+  const settings={load:async()=>{if(loadError)throw new Error('No disponible');return {maxRooms:8,maxPeoplePerRoom:8,whatsAppHours:''};},save:async value=>{writes.push(value);if(saveError)throw new Error('Sin permiso');return value;}};
   const hotels={load:async()=>{if(hotelLoadError)throw new Error('Horarios no disponibles');return {check_in_desde:'15:00',check_out:'12:00'};},save:async value=>{hotelWrites.push(value);if(hotelSaveError)throw new Error('Error al guardar horarios');return normalizarHorarios(value)||{};}};
   const textWrites=[];
   const textSections=[];
@@ -126,7 +126,7 @@ test('general settings loads, saves both limits and clears the pending state',as
   page.maxRooms.set(10);page.maxPeoplePerRoom.set(12);
   assert.equal(page.canDeactivate(),false);
   await page.save();
-  assert.deepEqual(writes,[{maxRooms:10,maxPeoplePerRoom:12}]);
+  assert.deepEqual(writes,[{maxRooms:10,maxPeoplePerRoom:12,whatsAppHours:''}]);
   assert.equal(page.dirty(),false);
   assert.equal(page.canDeactivate(),true);
 });
@@ -154,16 +154,39 @@ test('failed loads cannot save uninitialized settings',async()=>{
 
 test('settings service updates only the singleton and rejects invalid values before calling the database',async()=>{
   const calls=[];
-  const query={update(value){calls.push(['update',value]);return this;},eq(...args){calls.push(['eq',...args]);return this;},select(){return this;},single:async()=>({data:{max_habitaciones:10,max_personas_por_habitacion:12},error:null})};
+  const query={update(value){calls.push(['update',value]);return this;},eq(...args){calls.push(['eq',...args]);return this;},select(){return this;},single:async()=>({data:{max_habitaciones:10,max_personas_por_habitacion:12,horario_whatsapp:null},error:null})};
   const backend={client:{from(table){calls.push(['from',table]);return query;}}};
   const code=classCode('src/app/features/quotations/services/quote-settings.service.ts','QuoteSettingsService');
   const Service=new Function('inject','ClientService',`${code};return QuoteSettingsService;`)(()=>backend,null);
   const service=new Service();
-  await assert.rejects(service.save({maxRooms:0,maxPeoplePerRoom:8}));assert.equal(calls.length,0);
-  assert.deepEqual(await service.save({maxRooms:10,maxPeoplePerRoom:12}),{maxRooms:10,maxPeoplePerRoom:12});
+  const previous={maxRooms:8,maxPeoplePerRoom:8,whatsAppHours:''};
+  const next={...previous,maxRooms:10,maxPeoplePerRoom:12};
+  await assert.rejects(service.save({...previous,maxRooms:0},previous));assert.equal(calls.length,0);
+  assert.deepEqual(await service.save(next,previous),next);
   assert.deepEqual(calls,[['from','configuracion_cotizaciones'],['update',{max_habitaciones:10,max_personas_por_habitacion:12}],['eq','id',1]]);
+  const hours='Lunes a viernes, 9:00 a 18:00 (hora del centro)';
+  query.single=async()=>({data:{max_habitaciones:10,max_personas_por_habitacion:12,horario_whatsapp:hours},error:null});
+  assert.deepEqual(await service.save({...next,whatsAppHours:` ${hours} `},next),{...next,whatsAppHours:hours});
+  assert.deepEqual(calls[4],['update',{horario_whatsapp:hours}]);
+  query.single=async()=>({data:{max_habitaciones:10,max_personas_por_habitacion:12,horario_whatsapp:null},error:null});
+  assert.deepEqual(await service.save(next,{...next,whatsAppHours:hours}),next);
+  assert.deepEqual(calls[7],['update',{horario_whatsapp:null}]);
   query.single=async()=>({data:null,error:{code:'42501'}});
-  await assert.rejects(service.save({maxRooms:10,maxPeoplePerRoom:12}),/No pudimos guardar/);
+  await assert.rejects(service.save(next,previous),/No pudimos guardar/);
+});
+
+test('editing WhatsApp hours participates in the quote settings save and discard flow',async()=>{
+  const {page,writes}=editor();
+  await page.load();
+  page.whatsAppHours.set('Lunes a viernes, 9:00 a 18:00');
+  assert.equal(page.activeDirty(),true);
+  await page.save();
+  assert.equal(writes[0].whatsAppHours,'Lunes a viernes, 9:00 a 18:00');
+  page.whatsAppHours.set('');
+  assert.equal(page.activeDirty(),true);
+  page.reset();
+  assert.equal(page.whatsAppHours(),writes[0].whatsAppHours);
+  assert.equal(page.activeDirty(),false);
 });
 
 test('configuration management is admin-only even if another role claims the permission',()=>{

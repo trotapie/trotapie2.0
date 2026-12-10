@@ -2,8 +2,7 @@ import {Component, OnInit, computed, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {AuthService} from '../../../core/services/auth.service';
 import {protectUnsavedChanges} from '../../../core/guards/unsaved-changes.guard';
-import {QuoteSettingsService} from '../../quotations/services/quote-settings.service';
-import {QuoteRoomLimits} from '../../quotations/models/room';
+import {QuoteSettingsService, type QuoteSettings} from '../../quotations/services/quote-settings.service';
 import {UiTextPipe} from '../../../shared/pipes/ui-text.pipe';
 import {Button} from '../../../shared/components/button/button';
 import {Field} from '../../../shared/components/field/field';
@@ -107,17 +106,21 @@ export class GeneralSettings implements OnInit {
   readonly hotelDirty=computed(()=>this.savedHours()!==null&&this.timeFields.some(field=>(this.hours()[field.key]||'')!==(this.savedHours()![field.key]||'')));
   readonly hotelValid=computed(()=>Object.values(this.hours()).every(value=>!value||/^([01]\d|2[0-3]):[0-5]\d$/.test(value)));
   readonly activeDirty=computed(()=>this.tab()==='texts'?this.textDirty():this.tab()==='hotels'?this.hotelDirty():this.quoteDirty());
-  readonly activeValid=computed(()=>this.tab()==='texts'?this.textValid():this.tab()==='hotels'?this.hotelValid():this.valid());
+   readonly activeValid=computed(()=>this.tab()==='texts'?this.textValid():this.tab()==='hotels'?this.hotelValid():this.valid()&&this.whatsAppHours().trim().length<=300);
   readonly activeError=computed(()=>this.tab()==='texts'?this.textError():this.tab()==='hotels'?this.hotelError():this.error());
   readonly activeReady=computed(()=>this.tab()==='texts'?!!this.savedTexts():this.tab()==='hotels'?!!this.savedHours():!!this.saved());
   readonly loading=signal(true);
   readonly saving=signal(false);
   readonly error=signal('');
-  readonly saved=signal<QuoteRoomLimits|null>(null);
-  readonly maxRooms=signal<number|null>(null);
-  readonly maxPeoplePerRoom=signal<number|null>(null);
+   readonly saved=signal<QuoteSettings|null>(null);
+   readonly maxRooms=signal<number|null>(null);
+   readonly maxPeoplePerRoom=signal<number|null>(null);
+   readonly whatsAppHours=signal('');
   readonly valid=computed(()=>[this.maxRooms(),this.maxPeoplePerRoom()].every(value=>value!==null&&Number.isInteger(value)&&value>=1&&value<=2147483647));
-  readonly quoteDirty=computed(()=>!!this.saved()&&(this.maxRooms()!==this.saved()!.maxRooms||this.maxPeoplePerRoom()!==this.saved()!.maxPeoplePerRoom));
+   readonly quoteDirty=computed(()=>{
+     const saved=this.saved();
+     return !!saved&&(this.maxRooms()!==saved.maxRooms||this.maxPeoplePerRoom()!==saved.maxPeoplePerRoom||this.whatsAppHours().trim()!==saved.whatsAppHours);
+   });
   readonly dirty=computed(()=>this.quoteDirty()||this.hotelDirty()||this.anyTextDirty());
   private readonly pending=protectUnsavedChanges(()=>this.dirty(),()=>this.saving());
   canDeactivate(){return this.pending.confirm();}
@@ -137,8 +140,9 @@ export class GeneralSettings implements OnInit {
     ]);
     this.loading.set(false);
   }
-  private apply(limits:QuoteRoomLimits){
-    this.saved.set(limits);this.maxRooms.set(limits.maxRooms);this.maxPeoplePerRoom.set(limits.maxPeoplePerRoom);
+   private apply(settings:QuoteSettings){
+     this.saved.set(settings);this.maxRooms.set(settings.maxRooms);this.maxPeoplePerRoom.set(settings.maxPeoplePerRoom);
+     this.whatsAppHours.set(settings.whatsAppHours);
   }
   private applyHours(hours:HotelHorarios){this.savedHours.set({...hours});this.hours.set({...hours});}
   setHour(key:keyof HotelHorarios,value:string){this.hours.set({...this.hours(),[key]:value});}
@@ -162,7 +166,9 @@ export class GeneralSettings implements OnInit {
         this.hotelError.set('');
         this.applyHours(await this.hotelSettings.save(this.hours()));
       }else{
-        this.apply(await this.settings.save({maxRooms:this.maxRooms()!,maxPeoplePerRoom:this.maxPeoplePerRoom()!}));
+         this.apply(await this.settings.save({
+           maxRooms:this.maxRooms()!,maxPeoplePerRoom:this.maxPeoplePerRoom()!,whatsAppHours:this.whatsAppHours(),
+         },this.saved()!));
       }
       this.toast.success('Configuración de '+(this.tab()==='hotels'?'hoteles':'cotizaciones')+' guardada.');
     }catch(error){

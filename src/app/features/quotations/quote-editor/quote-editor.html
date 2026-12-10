@@ -46,7 +46,7 @@
   <section class="panel">
     @if(publicRequest){
      <tp-state [title]="text('Recibimos tu solicitud.')" [message]="text('Te escribimos por WhatsApp en horario de atención.')">
-      @if(contactHours){<p class="quote-confirmation-hours">{{contactHours}}</p>}
+      @if(contactHours();as hours){<p class="quote-confirmation-hours">{{hours}}</p>}
       <p class="quote-confirmation-folio">{{text('Folio {folio}',{folio:confirmationFolio()})}}</p>
       <div class="quote-success-actions">
        @if(confirmationWhatsApp();as whatsapp){

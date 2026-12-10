@@ -111,7 +111,7 @@ for(const publicRequest of [false,true]){
   test(`loads the same restricted advisor list (${publicRequest?'public':'internal'})`,async()=>{
     const editor=Object.assign(new Editor(),{
       publicRequest,hotelId:0,employeeId:99,employees:signal([]),treatments:signal([]),roomTypes:signal([]),error:signal(''),loading:signal(true),
-      settings:{load:async()=>({maxRooms:7,maxPeoplePerRoom:8})},roomLimits:signal({}),limitsReady:signal(false),party:{update(){}},
+       settings:{load:async()=>({maxRooms:7,maxPeoplePerRoom:8,whatsAppHours:''})},roomLimits:signal({}),limitsReady:signal(false),contactHours:signal(''),party:{update(){}},
       async loadDestinations(){},changes:{capture(){}},draft:()=>({}),
       data:{auth:{identity:()=>({employeeId:99})},legacy:{obtenerTratamientosActivos:async()=>[]},
         catalogs:{obtenerTiposHabitacionCamas:async()=>roomTypes},language:{language:()=> 'es'},

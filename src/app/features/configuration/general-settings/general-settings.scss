@@ -32,6 +32,8 @@
 .panel-heading p{max-width:640px;line-height:1.6}
 .settings-scope{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.75rem;color:var(--muted)}
 .settings-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;border:0;padding:24px 0 0;margin:0;min-width:0}
+.settings-whatsapp{border:0;padding:0;margin:28px 0 0;min-width:0}
+.settings-whatsapp legend{padding:0;margin-bottom:12px;font-weight:600}
 .number-help{color:var(--muted);font-size:.8rem;margin:16px 0 24px}
 .settings-note{padding:20px;background:var(--muted-surface);border-radius:12px}
 .settings-note strong{font-size:.9rem}

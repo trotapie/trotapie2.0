@@ -3,7 +3,7 @@ import {effect} from '@angular/core';
 import {QuoteCopyService} from '../services/quote-copy.service';
 import {copyOverride, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
 import {quoteAdminSegment} from '../models/quote-route';
-import {agencyWhatsAppUrl,quoteContact} from '../models/quote-whatsapp';
+import {agencyWhatsAppUrl} from '../models/quote-whatsapp';
 import {formatQuoteStay} from '../models/quote-stay-dates';
 import {ClientService} from '../../../core/services/client.service';
 import {DEFAULT_ROOM_LIMITS} from '../models/room';
@@ -74,10 +74,10 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
     protected readonly helpWhatsApp=computed(()=>agencyWhatsAppUrl(
       this.text('Hola, necesito ayuda con una cotización.'),
     ));
-    protected readonly contactHours=quoteContact.hours;
+    protected readonly contactHours=signal('');
     protected readonly confirmationWhatsApp=computed(()=>{
       const folio=this.confirmationFolio();
-      return this.contactHours && folio ? agencyWhatsAppUrl(
+      return this.contactHours() && folio ? agencyWhatsAppUrl(
         this.text('Hola, quisiera consultar mi solicitud {folio}.',{folio}),
       ) : null;
     });
@@ -119,8 +119,9 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
     ...this.treatments().map(treatment=>({value:treatment.id,label:`${treatment.abreviacion} — ${treatment.nombre}`})),
   ]);
   async ngOnInit(){try{
-   const limits=await this.settings.load();
-   this.roomLimits.set(limits);
+    const {whatsAppHours,...limits}=await this.settings.load();
+    this.roomLimits.set(limits);
+    this.contactHours.set(whatsAppHours);
    this.party.update(party=>({...party,adults:Math.min(party.adults,limits.maxPeoplePerRoom)}));
    this.limitsReady.set(true);
    await this.loadDestinations();this.employeeId=null;
