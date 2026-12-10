@@ -20,8 +20,13 @@ function formatDate(value: string): string {
   return `${day}/${months[Number(month) - 1]}/${year}`;
 }
 
+export const quoteContact: {phone: string; hours: string | null} = {
+  phone: '526188032003',
+  hours: null,
+};
+
 export function agencyWhatsAppUrl(message: string): string {
-  return `https://wa.me/526188032003?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${quoteContact.phone}?text=${encodeURIComponent(message)}`;
 }
 
 export function quoteWhatsAppUrl(quote: WhatsAppQuote): string {

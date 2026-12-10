@@ -3,7 +3,9 @@ import {effect} from '@angular/core';
 import {QuoteCopyService} from '../services/quote-copy.service';
 import {copyOverride, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
 import {quoteAdminSegment} from '../models/quote-route';
-import {agencyWhatsAppUrl} from '../models/quote-whatsapp';
+import {agencyWhatsAppUrl,quoteContact} from '../models/quote-whatsapp';
+import {formatQuoteStay} from '../models/quote-stay-dates';
+import {ClientService} from '../../../core/services/client.service';
 import {DEFAULT_ROOM_LIMITS} from '../models/room';
 import {allocatedRooms, hasAllocatedParty, type TravelParty} from '../models/traveler-distribution';
 import {TravelerPicker} from '../components/traveler-picker/traveler-picker';
@@ -19,6 +21,7 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
  @Component({selector:'tp-quote-editor',imports:[PublicNavigation,TpSelectSearchComponent,DateRangeFilterComponent,RouterLink,FormsModule,PageHeader,Field,Button,Icon,State,TravelerPicker],templateUrl:'./quote-editor.html',styleUrl:'./quote-editor.scss'})
  export class QuoteEditor implements OnInit {
   savedQuoteSegment = signal('');
+   protected readonly confirmationFolio = signal('');
   private stayRange: DateRangeFilterValue = {start:null,end:null};
   get stayDates(): DateRangeFilterValue { return this.stayRange; }
   set stayDates(value: DateRangeFilterValue) { this.stayRange=value || {start:null,end:null};this.start=value?.start || '';this.end=value?.end || ''; }
@@ -57,18 +60,30 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
    protected readonly advisorLoadFailed=signal(false);
    hotelId=Number(this.route.snapshot.paramMap.get('hotelId'));
    step=signal(0);busy=signal(false);loading=signal(true);loadingHotels=signal(false);error=signal('');success=signal(false);destinations=signal<TravelRecord[]>([]);hotels=signal<TravelRecord[]>([]);selectedHotels=signal<TravelRecord[]>([]);regimeOptions=signal<Record<string,TpSelectSearchOption[]>>({});regimeLoading=signal<Record<string,boolean>>({});regimeErrors=signal<Record<string,string>>({});employees=signal<any[]>([]);today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date());name='';email='';phone='';start='';end='';notes='';destinationId:number|null=null;employeeId:number|null=null;hotelRegimes:Record<string,number|null>={};hotelPrices:Record<string,number|null>={};hotelPage=0;hotelTotal=0;nightCount(){return nights(this.start,this.end);}
-   protected readonly hotelRequest=this.publicRequest && !this.publicCatalogRequest;
-   protected readonly requestHotel=computed(()=>this.hotelRequest ? this.hotels()[0] : undefined);
-   protected readonly headerTitle=computed(()=>{
-     const hotelName=this.requestHotel()?.title?.trim();
+    protected readonly hotelRequest=this.publicRequest && !this.publicCatalogRequest;
+    protected readonly requestHotel=computed(()=>this.hotelRequest ? this.hotels()[0] : undefined);
+    protected readonly privacyNoticeUrl=inject(ClientService).privacyNoticeUrl;
+    protected readonly headerTitle=computed(()=>{
+      if(this.publicRequest && this.success())return this.text('¡Listo, {nombre}!',{nombre:this.name.trim()});
+      const hotelName=this.requestHotel()?.title?.trim();
      if(hotelName)return this.text('Cotiza tu estancia en {hotel}',{hotel:hotelName});
      return this.publicRequest
        ? this.sharedText('Nueva cotización','Tu viaje empieza aquí')
        : this.text(this.multiple?'Nueva comparativa':'Nueva cotización');
    });
-   protected readonly helpWhatsApp=computed(()=>agencyWhatsAppUrl(
-     this.text('Hola, necesito ayuda con una cotización.'),
-   ));
+    protected readonly helpWhatsApp=computed(()=>agencyWhatsAppUrl(
+      this.text('Hola, necesito ayuda con una cotización.'),
+    ));
+    protected readonly contactHours=quoteContact.hours;
+    protected readonly confirmationWhatsApp=computed(()=>{
+      const folio=this.confirmationFolio();
+      return this.contactHours && folio ? agencyWhatsAppUrl(
+        this.text('Hola, quisiera consultar mi solicitud {folio}.',{folio}),
+      ) : null;
+    });
+    protected reviewStay(){
+      return formatQuoteStay(this.start,this.end,this.data.language.language());
+    }
    protected selectedPlan(hotelId:string):string|undefined {
      return this.regimeOptions()[hotelId]?.find(option=>option.value===this.hotelRegimes[hotelId])?.label;
    }
@@ -225,7 +240,8 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
     try{
       const destinationName=this.destinations().find(r=>Number(r.id)===this.destinationId)?.title||this.selectedHotels()[0]?.subtitle||'';
         const result=await this.workflow.create({name:this.name,treatmentId:this.treatmentId,email:this.email,phone:this.phone,start:this.start,end:this.end,destinationId:this.destinationId||0,destinationName,rooms:this.rooms(),recommendedDistribution:!this.party().custom,notes:this.notes,multiple:this.multiple,employeeId:this.employeeId,language:this.data.language.language(),hotels:this.selectedHotels().map(h=>({id:Number(h.id),name:h.title,regimeId:this.hotelRegimes[h.id]??null,price:this.hotelPrices[h.id]??null}))},this.publicRequest);
-       if(!this.publicRequest)this.savedQuoteSegment.set(this.multiple?result.public_id:quoteAdminSegment(result.id,result.public_id));
+        if(this.publicRequest)this.confirmationFolio.set(`TP-${String(result.id).padStart(4,'0')}`);
+        else this.savedQuoteSegment.set(this.multiple?result.public_id:quoteAdminSegment(result.id,result.public_id));
        this.changes.capture(this.draft());
        this.success.set(true);
      }catch(e){

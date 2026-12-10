@@ -18,6 +18,9 @@ export class ClientService {
       return fetch(url, { ...init, signal });
     } },
   });
+  get privacyNoticeUrl(): string {
+    return this.client.storage.from('Public-docs').getPublicUrl('aviso-privacidad.pdf').data.publicUrl;
+  }
   constructor() {
     this.client.auth.onAuthStateChange(event => {
       if (event === 'SIGNED_OUT' || event === 'SIGNED_IN' || event === 'USER_UPDATED') this.cache.clear();

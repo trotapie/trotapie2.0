@@ -10,7 +10,7 @@ export class PublicFooter {
   english = input(false);
   text(es: string, en?: string) { return this.language.translateText(es, en); }
   readonly year=new Date().getFullYear();
-  readonly privacyUrl=inject(ClientService).client.storage.from('Public-docs').getPublicUrl('aviso-privacidad.pdf').data.publicUrl;
+  readonly privacyUrl=inject(ClientService).privacyNoticeUrl;
   privacyOpen=signal(false);
   privacyLoading=signal(false);
   privacyAvailable=signal(false);

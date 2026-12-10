@@ -2094,6 +2094,60 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "de": "Zurück",
     "pt": "Voltar"
   },
+  "Aceptas el": {
+    "en": "You accept the",
+    "fr": "Vous acceptez cet",
+    "de": "Sie akzeptieren den",
+    "pt": "Você aceita o"
+  },
+  "Aviso de privacidad": {
+    "en": "Privacy notice",
+    "fr": "Avis de confidentialité",
+    "de": "Datenschutzhinweis",
+    "pt": "Aviso de privacidade"
+  },
+  "¡Listo, {nombre}!": {
+    "en": "All set, {nombre}!",
+    "fr": "C’est fait, {nombre} !",
+    "de": "Alles erledigt, {nombre}!",
+    "pt": "Tudo certo, {nombre}!"
+  },
+  "Recibimos tu solicitud.": {
+    "en": "We received your request.",
+    "fr": "Nous avons reçu votre demande.",
+    "de": "Wir haben Ihre Anfrage erhalten.",
+    "pt": "Recebemos sua solicitação."
+  },
+  "Te escribimos por WhatsApp en horario de atención.": {
+    "en": "We’ll message you on WhatsApp during business hours.",
+    "fr": "Nous vous écrirons sur WhatsApp pendant les heures d’ouverture.",
+    "de": "Wir schreiben Ihnen während unserer Öffnungszeiten per WhatsApp.",
+    "pt": "Vamos falar com você pelo WhatsApp durante o horário de atendimento."
+  },
+  "Folio {folio}": {
+    "en": "Reference {folio}",
+    "fr": "Référence {folio}",
+    "de": "Referenz {folio}",
+    "pt": "Protocolo {folio}"
+  },
+  "Escribir por WhatsApp": {
+    "en": "Message us on WhatsApp",
+    "fr": "Écrivez-nous sur WhatsApp",
+    "de": "Schreiben Sie uns auf WhatsApp",
+    "pt": "Fale conosco pelo WhatsApp"
+  },
+  "Ver más destinos": {
+    "en": "See more destinations",
+    "fr": "Voir plus de destinations",
+    "de": "Weitere Reiseziele ansehen",
+    "pt": "Ver mais destinos"
+  },
+  "Hola, quisiera consultar mi solicitud {folio}.": {
+    "en": "Hello, I’d like to check on my request {folio}.",
+    "fr": "Bonjour, je voudrais suivre ma demande {folio}.",
+    "de": "Hallo, ich möchte mich nach meiner Anfrage {folio} erkundigen.",
+    "pt": "Olá, gostaria de consultar minha solicitação {folio}."
+  },
   "Un viaje a su medida.": {
     "en": "A trip tailored to you.",
     "fr": "Un voyage sur mesure.",

@@ -17,6 +17,27 @@ export class CotizacionesService {
 
   private get client() { return this.supabase.getClient(); }
 
+  async registrarSolicitudPublica(payload: {
+    nombre: string;
+    telefono: string;
+    correo: string | null;
+    hotel_id: number;
+    empleado_id: number | null;
+    regimen_id: number | null;
+    idioma: string;
+    fecha_entrada: string;
+    fecha_salida: string;
+    habitaciones: {
+      es: string;
+      distribucion: {adultos: number; menores: number}[];
+    };
+    peticiones_especiales: string | null;
+  }): Promise<number> {
+    const {data, error} = await this.client.rpc('registrar_solicitud_cotizacion_publica', {p_datos: payload});
+    if (error) throw error;
+    return data;
+  }
+
   async obtenerEmpleadoFirmaPorCotizacion(publicId: string): Promise<EmpleadoFirma | null> {
     const id = String(publicId ?? '').trim();
     if (!id) return null;

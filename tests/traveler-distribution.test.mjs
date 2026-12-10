@@ -81,6 +81,12 @@ test('both forms require a room category and the public request stores it with t
     ] },
     employees: { asesoresCotizacion: async () => ({ data: [{ id: 2 }], error: null }) },
     hotels: { obtenerRegimenesCotizacionHotel: async () => [] },
+    quotes: {
+      registrarSolicitudPublica: async payload => {
+        writes.push(payload);
+        return 1;
+      },
+    },
     legacy: {
       upsertCliente: async () => ({ id: 1 }),
       crearSolicitudCotizacion: async payload => {

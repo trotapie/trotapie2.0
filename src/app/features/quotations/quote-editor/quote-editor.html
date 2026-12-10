@@ -31,7 +31,7 @@
    }
    <tp-page-header [showBack]="!success()"
     [title]="headerTitle()"
-    [description]="publicRequest ? sharedText('Una propuesta clara, desde el primer detalle.','Cuéntanos cómo quieres viajar. Te ayudaremos a encontrar tu estancia.') : text('Una propuesta clara, desde el primer detalle.')"
+     [description]="publicRequest && success() ? '' : publicRequest ? sharedText('Una propuesta clara, desde el primer detalle.','Cuéntanos cómo quieres viajar. Te ayudaremos a encontrar tu estancia.') : text('Una propuesta clara, desde el primer detalle.')"
     [eyebrow]="quotedHotel ? '' : text('Trotapie / Cotizaciones')">
     @if(!success()){
      @if(quotedHotel){
@@ -44,19 +44,27 @@
   }
  @if(loading()){<tp-state mode="loading" [title]="text('Un momento, estamos preparando todo.')" [message]="text('Preparando tu siguiente paso…')"/>}@else if(success()){
   <section class="panel">
-   <tp-state [title]="text('¡Solicitud registrada correctamente!')" [message]="text('Un asesor se pondrá en contacto contigo para dar seguimiento a tu cotización.')">
-    <div class="quote-success-actions">
-     @if(publicRequest){
-      <a tpButton variant="primary" icon="globe" routerLink="/destinos">{{text('Explorar más destinos')}}</a>
-      <a tpButton [routerLink]="destinationId ? '/hoteles/'+destinationId : '/hoteles'">{{text('Regresar al catálogo')}}</a>
-     }@else{
-      @if(savedQuoteSegment(); as segment){
-       <a tpButton variant="primary" icon="arrow" [routerLink]="['/admin/cotizaciones',segment]" [queryParams]="{tipo:multiple?'comparativa':'individual'}">{{text('Ver cotización')}}</a>
-      }
-      <a tpButton routerLink="/admin/cotizaciones" [queryParams]="{tipo:multiple?'comparativa':'individual'}">{{text('Ver listado de cotizaciones')}}</a>
-     }
-    </div>
-   </tp-state>
+    @if(publicRequest){
+     <tp-state [title]="text('Recibimos tu solicitud.')" [message]="text('Te escribimos por WhatsApp en horario de atención.')">
+      @if(contactHours){<p class="quote-confirmation-hours">{{contactHours}}</p>}
+      <p class="quote-confirmation-folio">{{text('Folio {folio}',{folio:confirmationFolio()})}}</p>
+      <div class="quote-success-actions">
+       @if(confirmationWhatsApp();as whatsapp){
+        <a tpButton variant="primary" icon="arrow" [href]="whatsapp" target="_blank" rel="noopener noreferrer">{{text('Escribir por WhatsApp')}}</a>
+       }
+       <a tpButton [variant]="confirmationWhatsApp() ? 'secondary' : 'primary'" icon="globe" routerLink="/destinos">{{text('Ver más destinos')}}</a>
+      </div>
+     </tp-state>
+    }@else{
+     <tp-state [title]="text('¡Solicitud registrada correctamente!')" [message]="text('Un asesor se pondrá en contacto contigo para dar seguimiento a tu cotización.')">
+     <div class="quote-success-actions">
+       @if(savedQuoteSegment(); as segment){
+        <a tpButton variant="primary" icon="arrow" [routerLink]="['/admin/cotizaciones',segment]" [queryParams]="{tipo:multiple?'comparativa':'individual'}">{{text('Ver cotización')}}</a>
+       }
+       <a tpButton routerLink="/admin/cotizaciones" [queryParams]="{tipo:multiple?'comparativa':'individual'}">{{text('Ver listado de cotizaciones')}}</a>
+     </div>
+     </tp-state>
+    }
   </section>
  }@else{
  @if(preview){<div class="preview-notice">{{text('Vista previa del flujo. Inicia sesión para registrar una propuesta.')}}</div>}
@@ -129,12 +137,17 @@
  @if(hasMoreHotels()){<button tpButton icon="plus" type="button" (click)="loadHotels(true)">{{text('Ver más hoteles')}}</button>}
  }
  }
-  @if(step()===2){<div class="panel-heading"><div><h2>{{text('Todo listo para el siguiente paso')}}</h2><p>{{text('Revisa la información antes de registrar la solicitud.')}}</p></div><tp-icon name="check"/></div><dl class="meta-grid"><div><dt>{{text('Cliente')}}</dt><dd>{{name}}</dd></div><div><dt>{{text('Contacto')}}</dt><dd>{{phone}}<br/>{{email}}</dd></div><div><dt>{{text('Estancia')}}</dt><dd>{{start}} → {{end}}</dd></div><div><dt>{{text('Distribución')}}</dt><dd>{{countText(nightCount(),'noche','noches',nightCount()===1?'{count} noche':'{count} noches')}} · {{countText(rooms().length,'habitacion','habitaciones',rooms().length===1?'{count} habitación':'{count} habitaciones')}}</dd></div></dl><div class="review-hotels">@for(h of selectedHotels();track h.id){<div><tp-icon name="hotel"/><strong>{{h.title}}</strong><span>{{hotelPrices[h.id] ? '$'+hotelPrices[h.id]+' MXN':text('Precio por confirmar')}}</span></div>}</div><tp-field [label]="text('Peticiones especiales')" forId="quote-notes" [hint]="text('Comparte necesidades de accesibilidad o detalles que debamos considerar.')"><textarea id="quote-notes" name="notes" [(ngModel)]="notes"></textarea></tp-field>}
+   @if(step()===2){<div class="panel-heading"><div><h2>{{text('Todo listo para el siguiente paso')}}</h2><p>{{text('Revisa la información antes de registrar la solicitud.')}}</p></div><tp-icon name="check"/></div><dl class="meta-grid"><div><dt>{{text('Cliente')}}</dt><dd>{{name}}</dd></div><div><dt>{{text('Contacto')}}</dt><dd>{{phone}}<br/>{{email}}</dd></div><div><dt>{{text('Estancia')}}</dt><dd>{{publicRequest ? reviewStay() : start + ' → ' + end}}</dd></div><div><dt>{{text('Distribución')}}</dt><dd>{{countText(nightCount(),'noche','noches',nightCount()===1?'{count} noche':'{count} noches')}} · {{countText(rooms().length,'habitacion','habitaciones',rooms().length===1?'{count} habitación':'{count} habitaciones')}}</dd></div></dl><div class="review-hotels">@for(h of selectedHotels();track h.id){<div><tp-icon name="hotel"/><strong>{{h.title}}</strong><span>{{hotelPrices[h.id] ? '$'+hotelPrices[h.id]+' MXN':text('Precio por confirmar')}}</span></div>}</div><tp-field [label]="text('Peticiones especiales')" forId="quote-notes" [hint]="text('Comparte necesidades de accesibilidad o detalles que debamos considerar.')"><textarea id="quote-notes" name="notes" [(ngModel)]="notes"></textarea></tp-field>}
      @let firstStepIncomplete = publicRequest && step()===0 && (form.invalid || !name.trim() || !configuredRoomsValid());
      @if(firstStepIncomplete){
        <p class="quote-continue-help" id="quote-continue-help">{{text('Completa los campos con *')}}</p>
      }
-      <div class="dialog-actions">@if(step()>0){<button tpButton icon="left" type="button" [disabled]="busy()" (click)="step.set(step()-1)">{{text(publicRequest && step()===1 ? 'Atrás' : 'Anterior')}}</button>}@if(step()<2){<button tpButton icon="right" variant="primary" type="button" [disabled]="firstStepIncomplete || form.invalid || !configuredRoomsValid() || (step()===1 && !regimesReady())" [attr.aria-describedby]="firstStepIncomplete ? 'quote-continue-help' : null" (click)="next()">{{text('Continuar')}}</button>}@else{<button tpButton icon="check" variant="primary" type="submit" [busy]="busy()" [disabled]="busy()||preview||!configuredRoomsValid()">{{busy() ? text('Registrando…') : publicRequest ? sharedText('Crear propuesta','Enviar solicitud') : text('Crear propuesta')}}</button>}</div>
+       <div class="dialog-actions">@if(step()>0){<button tpButton icon="left" type="button" [disabled]="busy()" (click)="step.set(step()-1)">{{text(publicRequest && step()===1 ? 'Atrás' : 'Anterior')}}</button>}@if(step()<2){<button tpButton icon="right" variant="primary" type="button" [disabled]="firstStepIncomplete || form.invalid || !configuredRoomsValid() || (step()===1 && !regimesReady())" [attr.aria-describedby]="firstStepIncomplete ? 'quote-continue-help' : null" (click)="next()">{{text('Continuar')}}</button>}@else{<button tpButton icon="check" variant="primary" type="submit" [busy]="busy()" [disabled]="busy()||preview||!configuredRoomsValid()" [attr.aria-describedby]="publicRequest ? 'quote-privacy-notice' : null">{{busy() ? text('Registrando…') : publicRequest ? sharedText('Crear propuesta','Enviar solicitud') : text('Crear propuesta')}}</button>}</div>
+      @if(publicRequest && step()===2){
+       <p class="quote-privacy-notice" id="quote-privacy-notice">{{text('Aceptas el')}}
+        <a [href]="privacyNoticeUrl" target="_blank" rel="noopener noreferrer">{{text('Aviso de privacidad')}}</a>
+       </p>
+      }
   </section><aside class="panel quote-summary"><span class="eyebrow">{{text('Tu propuesta')}}</span><h2>{{text(multiple?'Más opciones. Mejores decisiones.':'Un viaje a su medida.')}}</h2>
   @if(publicRequest && selectedHotels().length){
     <section class="request-hotel" [attr.aria-label]="text('Hotel seleccionado')" aria-live="polite">

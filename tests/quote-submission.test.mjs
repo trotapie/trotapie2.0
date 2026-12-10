@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {quoteAdminSegment} from '../src/app/features/quotations/models/quote-route.ts';
+import {formatQuoteStay} from '../src/app/features/quotations/models/quote-stay-dates.ts';
 
 // Exercise the actual handler without bootstrapping Angular or contacting the backend.
 const source=readFileSync(new URL('../src/app/features/quotations/quote-editor/quote-editor.ts',import.meta.url),'utf8');
@@ -19,6 +20,7 @@ function setup({publicRequest=true,preview=false,multiple=false}={}){
   const editor={
     configuredRoomsValid:()=>true,
     save,publicRequest,preview,busy:signal(false),success:signal(false),error:signal(''),savedQuoteSegment:signal(''),
+    confirmationFolio:signal(''),
     name:'Ana',phone:'6181234567',email:'',start:'2026-12-20',end:'2026-12-23',notes:'',
     destinationId:1,employeeId:2,multiple,treatmentId:null,hotelRegimes:{3:4},hotelPrices:{},
     destinations:()=>[{id:'1',title:'Acapulco'}],
@@ -48,10 +50,11 @@ for(const publicRequest of [true,false]){
     assert.equal(editor.success(),false);
     await editor.save();
     assert.equal(writes.length,1);
-    writes[0].resolve({id:1,public_id:'public-id'});
+    writes[0].resolve({id:47,public_id:'public-id'});
     await pending;
     assert.equal(editor.success(),true);
-    assert.equal(editor.savedQuoteSegment(),publicRequest?'':'1-public-id');
+    assert.equal(editor.savedQuoteSegment(),publicRequest?'':'47-public-id');
+    assert.equal(editor.confirmationFolio(),publicRequest?'TP-0047':'');
     assert.equal(editor.busy(),false);
     assert.deepEqual(opened,[]);
     assert.deepEqual(navigations,[]);
@@ -76,15 +79,22 @@ for(const publicRequest of [true,false]){
   });
 }
 
-test('the editor replaces the form with a confirmation and no WhatsApp link',()=>{
-  assert.match(template,/@else if\(success\(\)\)\{[\s\S]*?¡Solicitud registrada correctamente![\s\S]*?Un asesor se pondrá en contacto contigo[\s\S]*?@else\{[\s\S]*?<form/);
+test('the public confirmation offers WhatsApp when the contact is configured',()=>{
   const confirmation=template.slice(template.indexOf('@else if(success())'),template.indexOf('<form'));
-  assert.doesNotMatch(confirmation,/WhatsApp|whatsappUrl/);
+  assert.match(confirmation,/@if\(publicRequest\)[\s\S]*?Recibimos tu solicitud\.[\s\S]*?Folio \{folio\}[\s\S]*?@if\(confirmationWhatsApp\(\);as whatsapp\)[\s\S]*?\[href\]="whatsapp"[\s\S]*?Escribir por WhatsApp/);
+  assert.match(confirmation,/@else\{[\s\S]*?¡Solicitud registrada correctamente![\s\S]*?Un asesor se pondrá en contacto contigo/);
 });
 
 test('confirmation hides the header back button and offers actions under the message',()=>{
   assert.match(template,/<tp-page-header \[showBack\]="!success\(\)"[^>]*>\s*@if\(!success\(\)\)/);
-  assert.match(template,/quote-success-actions[\s\S]*?Explorar más destinos[\s\S]*?Regresar al catálogo[\s\S]*?Ver cotización[\s\S]*?Ver listado de cotizaciones/);
+  assert.match(template,/quote-success-actions[\s\S]*?Ver más destinos[\s\S]*?Ver cotización[\s\S]*?Ver listado de cotizaciones/);
+});
+
+test('public stay dates format the actual calendar dates across months and years',()=>{
+  assert.equal(formatQuoteStay('2026-12-29','2026-12-31','es'),'29 al 31 dic 2026');
+  assert.equal(formatQuoteStay('2026-11-29','2026-12-01','es'),'29 nov al 1 dic 2026');
+  assert.equal(formatQuoteStay('2026-12-31','2027-01-02','es'),'31 dic 2026 al 2 ene 2027');
+  assert.match(formatQuoteStay('2026-12-29','2026-12-31','en'),/Dec 29.*31, 2026/);
 });
 
 test('the detail link for a comparison uses its public ID',async()=>{

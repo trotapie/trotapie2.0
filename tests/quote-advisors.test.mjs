@@ -20,6 +20,9 @@ function setup({advisors=[{id:2,nombre:'Asesor'}],error=null,employeeId=2}={}){
     employees:{asesoresCotizacion:async()=>({data:advisors,error})},
     hotels:{obtenerRegimenesCotizacionHotel:async()=>[]},
     catalogs:{obtenerTiposHabitacionCamas:async()=>roomTypes},
+    quotes:{
+      async registrarSolicitudPublica(payload){writes.push(payload);return 42;},
+    },
     legacy:{
       async upsertCliente(payload){clients.push(payload);writes.push('client');return {id:1};},
       async crearSolicitudCotizacion(payload){writes.push(payload);return {id:1,public_id:'quote'};},
@@ -35,10 +38,11 @@ function setup({advisors=[{id:2,nombre:'Asesor'}],error=null,employeeId=2}={}){
 
 for(const publicRequest of [false,true]){
   for(const multiple of [false,true]){
+    if(publicRequest && multiple)continue;
     test(`accepts enabled advisors (${publicRequest?'public':'internal'}, ${multiple?'multiple':'individual'})`,async()=>{
       const {workflow,draft,writes}=setup();
       await workflow.create({...draft,multiple},publicRequest);
-      assert.equal(writes[1].empleado_id,2);
+       assert.equal(writes[publicRequest?0:1].empleado_id,2);
     });
     test(`rejects disabled or inactive advisors before any writes (${publicRequest}, ${multiple})`,async()=>{
       const {workflow,draft,writes}=setup({advisors:[]});
@@ -54,13 +58,21 @@ test('does not silently assign the logged-in employee when no advisor was select
   assert.equal(writes.length,0);
 });
 
-test('saves a public individual request without querying advisors or overwriting a customer prefix',async()=>{
+test('saves a public request through a single RPC without accessing customer tables or querying unselected advisors',async()=>{
   const {workflow,draft,writes,clients}=setup({employeeId:null});
   workflow.data.employees.asesoresCotizacion=async()=>assert.fail('No selected advisor to look up');
-  await workflow.create(draft,true);
-  assert.equal(writes[1].empleado_id,null);
-  assert.equal(clients[0].telefono,'6181234567');
-  assert.equal(Object.hasOwn(clients[0],'tratamiento_id'),false);
+   assert.deepEqual(await workflow.create(draft,true),{id:42});
+   assert.equal(writes.length,1);
+   assert.equal(clients.length,0);
+   assert.equal(writes[0].empleado_id,null);
+   assert.equal(writes[0].telefono,'6181234567');
+   assert.equal(Object.hasOwn(writes[0],'tratamiento_id'),false);
+});
+
+test('public requests cannot create comparisons',async()=>{
+  const {workflow,draft,writes}=setup();
+  await assert.rejects(workflow.create({...draft,multiple:true},true),/un solo hotel/);
+  assert.equal(writes.length,0);
 });
 
 test('saves the recommended public distribution without a room or bed preference',async()=>{
@@ -69,10 +81,10 @@ test('saves the recommended public distribution without a room or bed preference
   const room={adults:2,children:0,childAges:[]};
   const recommended={...draft,recommendedDistribution:true,rooms:[room]};
   await workflow.create(recommended,true);
-  assert.deepEqual(writes[1].habitaciones.distribucion,[{adultos:2,menores:0}]);
-  assert.doesNotMatch(writes[1].habitaciones.es,/Tipo:|Camas:/);
+   assert.deepEqual(writes[0].habitaciones.distribucion,[{adultos:2,menores:0}]);
+   assert.doesNotMatch(writes[0].habitaciones.es,/Tipo:|Camas:/);
   await assert.rejects(workflow.create({...recommended,rooms:[{...room,bedTypeId:1}]},true),/tipo de habitación/);
-  assert.equal(writes.length,2);
+   assert.equal(writes.length,1);
 });
 
 test('rejects incorrectly formatted public WhatsApp numbers before writing any data',async()=>{
@@ -128,8 +140,8 @@ for(const publicRequest of [false,true]){
     const {workflow,draft,writes}=setup();
     draft.rooms[0].roomTypeName='Nombre obsoleto';
     await workflow.create(draft,publicRequest);
-    assert.match(writes[1].habitaciones.es,/Tipo: Doble · Camas: King/);
-    assert.doesNotMatch(writes[1].habitaciones.es,/obsoleto/);
+     assert.match(writes[publicRequest?0:1].habitaciones.es,/Tipo: Doble · Camas: King/);
+     assert.doesNotMatch(writes[publicRequest?0:1].habitaciones.es,/obsoleto/);
   });
 }
 test('saves a quotation without selecting beds',async()=>{

@@ -110,7 +110,7 @@ test('public requests and admin quotes load the same published copy and retain t
   const getters=source.slice(source.indexOf('readonly copyPending='),source.indexOf('constructor(){'));
   const constructor=source.slice(source.indexOf('constructor(){'),source.indexOf('employeeOptions=computed'))
     .replace('constructor(){','constructor(state){Object.assign(this,state);');
-  const headerTitle=source.slice(source.indexOf('protected readonly headerTitle='),source.indexOf('   hasMoreHotels()'));
+  const headerTitle=source.slice(source.indexOf('protected readonly headerTitle='),source.indexOf('protected readonly helpWhatsApp='));
   const code=ts.transpile(`class Editor {${getters}${constructor}${methods}${headerTitle}}`,{target:ts.ScriptTarget.ES2022});
   const calls=[];
   const copy={encabezado:{titulo:'Plan your stay'},cliente:{telefono:'Contact number'}};
@@ -123,7 +123,7 @@ test('public requests and admin quotes load the same published copy and retain t
     };
     const Editor=new Function('effect','computed','copyOverride',`${code};return Editor;`)(effect,fn=>fn,copyOverride);
     const editor=new Editor({
-      publicRequest,preview:false,requestHotel:()=>undefined,
+      publicRequest,preview:false,requestHotel:()=>undefined,success:()=>false,
       data:{language:{language:()=>language,formatText:(label,params)=>`${language}:${label.replace('{hotel}',()=>params?.hotel)}`}},
       copyService:{loadLanguage:code=>new Promise((resolve,reject)=>{
         calls.push(code);pending.set(code,{resolve,reject});
@@ -161,7 +161,7 @@ test('public requests and admin quotes load the same published copy and retain t
   assert.match(template,/@if\(copyPending\(\)\)[\s\S]*?<tp-state mode="loading"/);
   assert.match(template,/<div class="quote-editor-shell"[^>]*\[hidden\]="copyPending\(\)"/);
   assert.match(template,/\[title\]="headerTitle\(\)"/);
-  assert.match(template,/\[description\]="publicRequest \? sharedText\(/);
+  assert.match(template,/\[description\]="publicRequest && success\(\) \? '' : publicRequest \? sharedText\(/);
   assert.match(template,/publicRequest \? sharedText\('Crear propuesta','Enviar solicitud'\)/);
 });
 
