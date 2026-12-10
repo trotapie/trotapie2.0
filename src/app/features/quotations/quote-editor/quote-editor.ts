@@ -3,6 +3,7 @@ import {effect} from '@angular/core';
 import {QuoteCopyService} from '../services/quote-copy.service';
 import {copyOverride, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
 import {quoteAdminSegment} from '../models/quote-route';
+import {agencyWhatsAppUrl} from '../models/quote-whatsapp';
 import {DEFAULT_ROOM_LIMITS} from '../models/room';
 import {allocatedRooms, hasAllocatedParty, type TravelParty} from '../models/traveler-distribution';
 import {TravelerPicker} from '../components/traveler-picker/traveler-picker';
@@ -65,6 +66,12 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
        ? this.sharedText('Nueva cotización','Tu viaje empieza aquí')
        : this.text(this.multiple?'Nueva comparativa':'Nueva cotización');
    });
+   protected readonly helpWhatsApp=computed(()=>agencyWhatsAppUrl(
+     this.text('Hola, necesito ayuda con una cotización.'),
+   ));
+   protected selectedPlan(hotelId:string):string|undefined {
+     return this.regimeOptions()[hotelId]?.find(option=>option.value===this.hotelRegimes[hotelId])?.label;
+   }
    hasMoreHotels(){return this.canChooseDestination && (this.hotelPage+1)*PAGE_SIZE<this.hotelTotal;}
   destinationOptions=computed<TpSelectSearchOption[]>(()=>this.destinations().map(destination=>({value:Number(destination.id),label:destination.title})));
   private readonly copyService=inject(QuoteCopyService);
@@ -89,7 +96,8 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
   employeeOptions=computed<TpSelectSearchOption[]>(()=>this.employees().map(employee=>({value:employee.id,label:employee.nombre})));
   treatmentId:number|null=null;
   roomTypes=signal<RoomType[]>([]);
-  roomConfigurationValidity=computed(()=>this.rooms().every(room=>validRoomConfiguration(room,this.roomTypes())));
+   protected readonly requireRoomType=computed(()=>!this.publicRequest || !!this.party().custom);
+   roomConfigurationValidity=computed(()=>this.rooms().every(room=>validRoomConfiguration(room,this.roomTypes(),this.requireRoomType())));
   treatments=signal<Array<{id:number;nombre:string;abreviacion:string}>>([]);
   treatmentOptions=computed<TpSelectSearchOption[]>(()=>[
     {value:'',label:this.text('Sin prefijo')},
@@ -216,7 +224,7 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
     this.error.set('');
     try{
       const destinationName=this.destinations().find(r=>Number(r.id)===this.destinationId)?.title||this.selectedHotels()[0]?.subtitle||'';
-       const result=await this.workflow.create({name:this.name,treatmentId:this.treatmentId,email:this.email,phone:this.phone,start:this.start,end:this.end,destinationId:this.destinationId||0,destinationName,rooms:this.rooms(),notes:this.notes,multiple:this.multiple,employeeId:this.employeeId,language:this.data.language.language(),hotels:this.selectedHotels().map(h=>({id:Number(h.id),name:h.title,regimeId:this.hotelRegimes[h.id]??null,price:this.hotelPrices[h.id]??null}))},this.publicRequest);
+        const result=await this.workflow.create({name:this.name,treatmentId:this.treatmentId,email:this.email,phone:this.phone,start:this.start,end:this.end,destinationId:this.destinationId||0,destinationName,rooms:this.rooms(),recommendedDistribution:!this.party().custom,notes:this.notes,multiple:this.multiple,employeeId:this.employeeId,language:this.data.language.language(),hotels:this.selectedHotels().map(h=>({id:Number(h.id),name:h.title,regimeId:this.hotelRegimes[h.id]??null,price:this.hotelPrices[h.id]??null}))},this.publicRequest);
        if(!this.publicRequest)this.savedQuoteSegment.set(this.multiple?result.public_id:quoteAdminSegment(result.id,result.public_id));
        this.changes.capture(this.draft());
        this.success.set(true);

@@ -27,6 +27,7 @@ export class TravelerPicker implements OnInit {
   readonly hotelName = input('');
   readonly destinationName = input('');
   readonly roomTypes = input<RoomType[]>([]);
+  readonly requireRoomType = input(true);
   readonly copy = input<CopyBlock>({});
   readonly inlineAges = input(false);
   readonly expanded = signal(false);
@@ -51,7 +52,8 @@ export class TravelerPicker implements OnInit {
     - this.rooms().reduce((total, room) => total + room.children, 0));
   readonly allocationValid = computed(() => hasAllocatedParty(this.party(), this.rooms())
     && this.rooms().every(room => room.adults > 0));
-  readonly roomTypesValid = computed(() => this.rooms().every(room => validRoomConfiguration(room, this.roomTypes())));
+  readonly roomTypesValid = computed(() => this.rooms().every(room =>
+    validRoomConfiguration(room, this.roomTypes(), this.requireRoomType())));
 
   ngOnInit(): void {
     this.expanded.set(this.party().custom !== null);

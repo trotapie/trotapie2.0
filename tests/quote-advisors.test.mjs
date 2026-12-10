@@ -63,6 +63,18 @@ test('saves a public individual request without querying advisors or overwriting
   assert.equal(Object.hasOwn(clients[0],'tratamiento_id'),false);
 });
 
+test('saves the recommended public distribution without a room or bed preference',async()=>{
+  const {workflow,draft,writes}=setup();
+  workflow.data.catalogs.obtenerTiposHabitacionCamas=async()=>assert.fail('No room preference to look up');
+  const room={adults:2,children:0,childAges:[]};
+  const recommended={...draft,recommendedDistribution:true,rooms:[room]};
+  await workflow.create(recommended,true);
+  assert.deepEqual(writes[1].habitaciones.distribucion,[{adultos:2,menores:0}]);
+  assert.doesNotMatch(writes[1].habitaciones.es,/Tipo:|Camas:/);
+  await assert.rejects(workflow.create({...recommended,rooms:[{...room,bedTypeId:1}]},true),/tipo de habitación/);
+  assert.equal(writes.length,2);
+});
+
 test('rejects incorrectly formatted public WhatsApp numbers before writing any data',async()=>{
   for(const phone of ['618123456','61812345678','618123456x','+526181234567','618 123 4567']){
     const {workflow,draft,writes}=setup();

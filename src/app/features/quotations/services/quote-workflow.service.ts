@@ -2,7 +2,7 @@ import {Injectable,inject} from '@angular/core';import {TravelDataService,Row} f
 import {validRoomConfiguration,reconcileRoom} from '../models/room-configuration';
 import {QuoteSettingsService} from './quote-settings.service';
 export const QUOTE_WHATSAPP_PATTERN = '[0-9]{10}';
-export interface QuoteDraft {name:string;treatmentId?:number|null;email:string;phone:string;start:string;end:string;destinationId:number;destinationName:string;rooms:Room[];notes:string;hotels:Array<{id:number;name:string;regimeId:number|null;price:number|null}>;multiple:boolean;employeeId:number|null;language:string;}
+export interface QuoteDraft {name:string;treatmentId?:number|null;email:string;phone:string;start:string;end:string;destinationId:number;destinationName:string;rooms:Room[];recommendedDistribution?:boolean;notes:string;hotels:Array<{id:number;name:string;regimeId:number|null;price:number|null}>;multiple:boolean;employeeId:number|null;language:string;}
 @Injectable({providedIn:'root'})
 export class QuoteWorkflowService {
  data=inject(TravelDataService);
@@ -13,9 +13,11 @@ export class QuoteWorkflowService {
   if(!draft.name.trim()||!draft.phone.trim()||!nights(draft.start,draft.end)||!validRooms(draft.rooms)||!draft.hotels.length)throw new Error('Revisa los datos del cliente, las fechas, las habitaciones y el hotel.');
    const limits=await this.settings.load();
    if(!validRooms(draft.rooms,limits))throw new Error(`Se permiten hasta ${limits.maxRooms} habitaciones y ${limits.maxPeoplePerRoom} personas por habitación, entre adultos y menores.`);
-   const types=await this.data.catalogs.obtenerTiposHabitacionCamas(draft.language);
-   const rooms=draft.rooms.map(room=>{
-     if(!validRoomConfiguration(room,types))throw new Error('Selecciona un tipo de habitación con capacidad suficiente y revisa las camas elegidas, si las indicaste.');
+    const requireRoomType=!publicRequest || draft.multiple || draft.recommendedDistribution!==true;
+    const types=requireRoomType || draft.rooms.some(room=>room.roomTypeId!=null)
+      ? await this.data.catalogs.obtenerTiposHabitacionCamas(draft.language) : [];
+    const rooms=draft.rooms.map(room=>{
+      if(!validRoomConfiguration(room,types,requireRoomType))throw new Error('Selecciona un tipo de habitación con capacidad suficiente y revisa las camas elegidas, si las indicaste.');
     return reconcileRoom(room,types);
   });
   draft={...draft,rooms};

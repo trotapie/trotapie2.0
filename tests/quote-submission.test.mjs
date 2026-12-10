@@ -23,6 +23,7 @@ function setup({publicRequest=true,preview=false,multiple=false}={}){
     destinationId:1,employeeId:2,multiple,treatmentId:null,hotelRegimes:{3:4},hotelPrices:{},
     destinations:()=>[{id:'1',title:'Acapulco'}],
     selectedHotels:()=>[{id:'3',title:'Hotel de prueba'}],
+    party:()=>({custom:null}),
     rooms:()=>[{adults:2,children:0,childAges:[]}],
     data:{language:{language:()=> 'es'}},
     workflow:{create(draft,isPublic){

@@ -2058,6 +2058,42 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "de": "Ihr Angebot",
     "pt": "Sua proposta"
   },
+  "Elige tus fechas": {
+    "en": "Choose your dates",
+    "fr": "Choisissez vos dates",
+    "de": "Wählen Sie Ihre Reisedaten",
+    "pt": "Escolha suas datas"
+  },
+  "Plan: {plan}": {
+    "en": "Meal plan: {plan}",
+    "fr": "Formule : {plan}",
+    "de": "Verpflegung: {plan}",
+    "pt": "Plano: {plan}"
+  },
+  "¿Prefieres hablarlo?": {
+    "en": "Prefer to talk it through?",
+    "fr": "Vous préférez en parler ?",
+    "de": "Möchten Sie lieber darüber sprechen?",
+    "pt": "Prefere conversar?"
+  },
+  "Escríbenos por WhatsApp": {
+    "en": "Message us on WhatsApp",
+    "fr": "Écrivez-nous sur WhatsApp",
+    "de": "Schreiben Sie uns auf WhatsApp",
+    "pt": "Fale conosco pelo WhatsApp"
+  },
+  "Hola, necesito ayuda con una cotización.": {
+    "en": "Hello, I need help with a quote.",
+    "fr": "Bonjour, j’ai besoin d’aide pour un devis.",
+    "de": "Hallo, ich brauche Hilfe mit einem Reiseangebot.",
+    "pt": "Olá, preciso de ajuda com uma cotação."
+  },
+  "Atrás": {
+    "en": "Back",
+    "fr": "Retour",
+    "de": "Zurück",
+    "pt": "Voltar"
+  },
   "Un viaje a su medida.": {
     "en": "A trip tailored to you.",
     "fr": "Un voyage sur mesure.",

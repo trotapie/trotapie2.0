@@ -38,7 +38,8 @@ export function reconcileRoom(room:Room,types:RoomType[]):Room {
   return {...room,roomTypeName:type.nombre_habitacion,bedTypeId:bed?.id??null,bedTypeName:bed?.nombre??''};
 }
 
-export function validRoomConfiguration(room:Room,types:RoomType[]):boolean {
+export function validRoomConfiguration(room:Room,types:RoomType[],requireRoomType=true):boolean {
+  if(room.roomTypeId==null)return !requireRoomType&&room.bedTypeId==null;
   const type=availableRoomTypes(room,types).find(type=>type.id===room.roomTypeId);
   return !!type&&(room.bedTypeId==null||type.camas.some(bed=>bed.id===room.bedTypeId));
 }

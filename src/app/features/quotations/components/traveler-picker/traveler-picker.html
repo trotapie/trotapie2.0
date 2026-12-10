@@ -178,7 +178,7 @@
               <div class="form-grid room-configuration">
                 <app-tp-select-search [label]="text('Tipo de habitación')" [options]="types"
                   [ngModel]="room.roomTypeId ?? null" (ngModelChange)="selectType(index, $event)"
-                  [ngModelOptions]="{ standalone: true }" [required]="true"
+                   [ngModelOptions]="{ standalone: true }" [required]="requireRoomType()"
                   [placeholder]="text('Seleccionar habitación')" [emptyMessage]="text('No hay habitaciones con capacidad suficiente.')" />
                 <app-tp-select-search [label]="text('Camas (opcional)')" [options]="beds"
                   [ngModel]="room.bedTypeId ?? null" (ngModelChange)="selectBed(index, $event)"

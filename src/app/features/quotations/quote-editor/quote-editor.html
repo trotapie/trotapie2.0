@@ -100,7 +100,7 @@
       @let hotel = selectedHotels().length === 1 ? selectedHotels()[0] : undefined;
       <tp-traveler-picker class="room-section" [(party)]="party" [limits]="roomLimits()" [copy]="copy()"
         [hotelName]="hotel?.title ?? ''" [destinationName]="hotel?.subtitle ?? ''"
-          [roomTypes]="roomTypes()" [inlineAges]="publicRequest" />
+          [roomTypes]="roomTypes()" [requireRoomType]="requireRoomType()" [inlineAges]="publicRequest" />
      }
      @if(publicRequest){
        <app-tp-select-search class="quote-optional-advisor" [label]="text('¿Ya te atiende un asesor?')"
@@ -134,16 +134,38 @@
      @if(firstStepIncomplete){
        <p class="quote-continue-help" id="quote-continue-help">{{text('Completa los campos con *')}}</p>
      }
-     <div class="dialog-actions">@if(step()>0){<button tpButton icon="left" type="button" [disabled]="busy()" (click)="step.set(step()-1)">{{text('Anterior')}}</button>}@if(step()<2){<button tpButton icon="right" variant="primary" type="button" [disabled]="firstStepIncomplete || form.invalid || !configuredRoomsValid() || (step()===1 && !regimesReady())" [attr.aria-describedby]="firstStepIncomplete ? 'quote-continue-help' : null" (click)="next()">{{text('Continuar')}}</button>}@else{<button tpButton icon="check" variant="primary" type="submit" [busy]="busy()" [disabled]="busy()||preview||!configuredRoomsValid()">{{busy() ? text('Registrando…') : publicRequest ? sharedText('Crear propuesta','Enviar solicitud') : text('Crear propuesta')}}</button>}</div>
+      <div class="dialog-actions">@if(step()>0){<button tpButton icon="left" type="button" [disabled]="busy()" (click)="step.set(step()-1)">{{text(publicRequest && step()===1 ? 'Atrás' : 'Anterior')}}</button>}@if(step()<2){<button tpButton icon="right" variant="primary" type="button" [disabled]="firstStepIncomplete || form.invalid || !configuredRoomsValid() || (step()===1 && !regimesReady())" [attr.aria-describedby]="firstStepIncomplete ? 'quote-continue-help' : null" (click)="next()">{{text('Continuar')}}</button>}@else{<button tpButton icon="check" variant="primary" type="submit" [busy]="busy()" [disabled]="busy()||preview||!configuredRoomsValid()">{{busy() ? text('Registrando…') : publicRequest ? sharedText('Crear propuesta','Enviar solicitud') : text('Crear propuesta')}}</button>}</div>
   </section><aside class="panel quote-summary"><span class="eyebrow">{{text('Tu propuesta')}}</span><h2>{{text(multiple?'Más opciones. Mejores decisiones.':'Un viaje a su medida.')}}</h2>
   @if(publicRequest && selectedHotels().length){
     <section class="request-hotel" [attr.aria-label]="text('Hotel seleccionado')" aria-live="polite">
       @for(hotel of selectedHotels();track hotel.id){<strong>{{hotel.title}}</strong>}
     </section>
   }
-  @let guests = party().adults + party().childAges.length;
-  @let hotelsSelected = selectedHotels().length;
-  <div><tp-icon name="calendar"/><span>{{countText(nightCount(),'noche','noches',nightCount()===1?'{count} noche':'{count} noches')}}</span></div><div><tp-icon name="people"/><span>{{countText(guests,'persona','personas',guests===1?'{count} persona':'{count} personas')}}</span></div><div><tp-icon name="hotel"/><span>{{countText(hotelsSelected,'hotel','hoteles',hotelsSelected===1?'{count} hotel seleccionado':'{count} hoteles seleccionados')}}</span></div><p>{{text('Las cotizaciones son propuestas. Los precios se confirman con tu asesor.')}}</p></aside>
+   @let nights = nightCount();
+   @let adults = party().adults;
+   @let children = party().childAges.length;
+   @let roomCount = rooms().length;
+   <div><tp-icon name="calendar"/><span>{{publicRequest && !nights ? text('Elige tus fechas') : countText(nights,'noche','noches',nights===1?'{count} noche':'{count} noches')}}</span></div>
+   @if(publicRequest){
+     <div><tp-icon name="people"/><span>{{text(adults===1?'{count} adulto':'{count} adultos',{count:adults})}}@if(children){ · {{text(children===1?'{count} menor':'{count} menores',{count:children})}}} · {{countText(roomCount,'habitacion','habitaciones',roomCount===1?'{count} habitación':'{count} habitaciones')}}</span></div>
+     @if(selectedHotels()[0];as hotel){
+       @if(selectedPlan(hotel.id);as plan){
+         <div><tp-icon name="hotel"/><span>{{text('Plan: {plan}',{plan})}}</span></div>
+       }
+     }
+   }@else{
+     @let guests = adults + children;
+     @let hotelsSelected = selectedHotels().length;
+     <div><tp-icon name="people"/><span>{{countText(guests,'persona','personas',guests===1?'{count} persona':'{count} personas')}}</span></div>
+     <div><tp-icon name="hotel"/><span>{{countText(hotelsSelected,'hotel','hoteles',hotelsSelected===1?'{count} hotel seleccionado':'{count} hoteles seleccionados')}}</span></div>
+   }
+   <p>{{text('Las cotizaciones son propuestas. Los precios se confirman con tu asesor.')}}</p>
+   @if(publicRequest){
+     <p class="quote-summary-help">{{text('¿Prefieres hablarlo?')}}
+       <a [href]="helpWhatsApp()" target="_blank" rel="noopener noreferrer">{{text('Escríbenos por WhatsApp')}}</a>
+     </p>
+   }
+   </aside>
  </form>
  }
 </div>

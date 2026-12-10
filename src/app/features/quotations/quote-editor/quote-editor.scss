@@ -19,6 +19,9 @@
 @media(max-width:400px){.quote-client-name.with-prefix{grid-template-columns:1fr}}
 .quote-optional-advisor{display:block;margin-block-start:24px}
 .quote-continue-help{margin-block:20px 0;color:var(--muted);font-size:13px;text-align:end}
+.quote-summary>.quote-summary-help{margin-block:16px 0;font-size:13px;line-height:1.5}
+.quote-summary-help a{color:var(--ink);font-weight:600;text-decoration:underline}
+.quote-summary>div>span{overflow-wrap:anywhere}
 #quote-whatsapp-help.field-error{color:var(--danger)}
 .quote-success-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:10px}
 .quote-editor-shell[hidden]{display:none}
