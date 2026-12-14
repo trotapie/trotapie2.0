@@ -4,7 +4,6 @@ import { copyOverride, QUOTE_COPY, type CopyBlock } from '../../../../../../supa
 import { LanguageService } from '../../../../core/services/language.service';
 import { Button } from '../../../../shared/components/button/button';
 import { Dialog } from '../../../../shared/components/dialog/dialog';
-import { Field } from '../../../../shared/components/field/field';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { TpSelectSearchComponent } from '../../../../shared/components/tp-select-search/tp-select-search.component';
 import { DEFAULT_ROOM_LIMITS, type Room } from '../../models/room';
@@ -16,7 +15,7 @@ import {
 
 @Component({
   selector: 'tp-traveler-picker',
-  imports: [FormsModule, Button, Dialog, Field, Icon, TpSelectSearchComponent],
+  imports: [FormsModule, Button, Dialog, Icon, TpSelectSearchComponent],
   templateUrl: './traveler-picker.html',
   styleUrl: './traveler-picker.scss',
 })
@@ -29,7 +28,6 @@ export class TravelerPicker implements OnInit {
   readonly roomTypes = input<RoomType[]>([]);
   readonly requireRoomType = input(true);
   readonly copy = input<CopyBlock>({});
-  readonly inlineAges = input(false);
   readonly expanded = signal(false);
   readonly ageDialog = signal<{
     room: number;
@@ -143,13 +141,6 @@ export class TravelerPicker implements OnInit {
       children: dialog.children.map(child => child.index === index
         ? { ...child, age: age === null ? null : Number(age) }
         : child),
-    }));
-  }
-
-  setChildAge(index: number, age: number | null): void {
-    this.party.update(party => ({
-      ...party,
-      childAges: party.childAges.map((currentAge, child) => child === index ? age : currentAge),
     }));
   }
 

@@ -108,7 +108,7 @@
       @let hotel = selectedHotels().length === 1 ? selectedHotels()[0] : undefined;
       <tp-traveler-picker class="room-section" [(party)]="party" [limits]="roomLimits()" [copy]="copy()"
         [hotelName]="hotel?.title ?? ''" [destinationName]="hotel?.subtitle ?? ''"
-          [roomTypes]="roomTypes()" [requireRoomType]="requireRoomType()" [inlineAges]="publicRequest" />
+         [roomTypes]="roomTypes()" [requireRoomType]="requireRoomType()" />
      }
      @if(publicRequest){
        <app-tp-select-search class="quote-optional-advisor" [label]="text('¿Ya te atiende un asesor?')"
