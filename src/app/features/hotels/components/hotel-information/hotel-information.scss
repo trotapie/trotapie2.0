@@ -3,7 +3,8 @@
 .section-heading h2 { margin:10px 0 24px; font-size:26px; letter-spacing:-.04em; }
 .hotel-tabs { display:grid; grid-template-columns:repeat(var(--tab-columns,4),minmax(0,1fr)); column-gap:8px; }
 .accordion-heading { margin:0; padding:6px; background:var(--muted-surface); min-width:0; border-radius:16px; }
-.hotel-tabs button { display:flex; align-items:center; gap:10px; width:100%; height:100%; min-height:48px; border:0; border-radius:13px; padding:14px 12px; background:transparent; color:var(--muted); cursor:pointer; font:inherit; font-size:13px; min-width:0; }
+.accordion-heading > :is(button,.accordion-preview) { display:flex; align-items:center; gap:10px; width:100%; height:100%; min-height:48px; border:0; border-radius:13px; padding:14px 12px; background:transparent; color:var(--muted); font:inherit; font-size:13px; min-width:0; }
+.accordion-heading > button { cursor:pointer; }
 .tab-label { display:flex; flex:1; align-items:center; justify-content:center; gap:10px; min-width:0; overflow-wrap:anywhere; }
 .accordion-heading:has(> button.selected) { background:var(--brand); }
 .hotel-tabs button.selected { color:var(--surface); }
@@ -42,7 +43,7 @@ h3 { margin:0 0 20px; font-size:20px; letter-spacing:-.03em; }
   .hotel-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .accordion-heading:nth-of-type(n+3) { margin-top:8px; }
   .accordion-heading:nth-of-type(odd):last-of-type { grid-column:1 / -1; }
-  .hotel-tabs button { padding:12px; text-align:start; }
+  .accordion-heading > :is(button,.accordion-preview) { padding:12px; text-align:start; }
   .tab-label { justify-content:flex-start; }
   .hotel-panel-collapse { grid-row:3; }
   .hotel-tabs:has(.accordion-heading:nth-of-type(5)) .hotel-panel-collapse { grid-row:4; }
@@ -50,7 +51,7 @@ h3 { margin:0 0 20px; font-size:20px; letter-spacing:-.03em; }
 @container hotel-information (max-width:34rem) {
   .hotel-tabs { display:flex; flex-direction:column; }
   .accordion-heading:not(:first-of-type) { margin-top:8px; }
-  .hotel-tabs button, .tab-label { gap:8px; }
+  .accordion-heading > :is(button,.accordion-preview), .tab-label { gap:8px; }
   .hotel-panel { padding:20px 0 12px; }
   .schedule-grid, .schedule-grid.with-breakfast { grid-template-columns:1fr; }
   .schedule-grid, .policy-grid { gap:10px; }

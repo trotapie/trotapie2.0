@@ -55,6 +55,31 @@ export class PublicTravelService {
     },
   };
   private hotelStatusAvailable(){return this.cached('hotel-status-column',()=>hotelStatusColumnAvailable(this.backend.client));}
+  private readonly lastCopyPreview: Partial<Record<'hotel'|'destino', number>> = {};
+
+  async randomCopyPreviewId(kind: 'hotel'|'destino'): Promise<number|null> {
+    const table = kind === 'hotel' ? 'hoteles' : 'catalogo_destinos';
+    const ids = await this.cached(`copy-preview-ids:${kind}`, async () => {
+      const onlyActive = kind === 'destino' || await this.hotelStatusAvailable();
+      const pool: number[] = [];
+      const batchSize = 1000;
+      for (let offset = 0; ; offset += batchSize) {
+        let query = this.backend.client.from(table).select('id').order('id').range(offset, offset + batchSize - 1);
+        if (onlyActive) query = query.eq('activo', true);
+        const {data, error} = await query;
+        if (error) throw error;
+        pool.push(...data.map(row => row.id));
+        if (data.length < batchSize) return pool;
+      }
+    }, 120_000, 'es');
+
+    const candidates = ids.length > 1 ? ids.filter(id => id !== this.lastCopyPreview[kind]) : ids;
+    const [id] = randomSample(candidates, 1);
+    if (id === undefined) return null;
+    this.lastCopyPreview[kind] = id;
+    return id;
+  }
+
   destinations = {
     obtenerDetalleDestino: async (id: number, lang: string) => {
       const { DestinosService } = await import('../queries/destinos.service');

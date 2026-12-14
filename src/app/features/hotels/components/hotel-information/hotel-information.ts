@@ -25,6 +25,7 @@ type HotelSection = {
   key: string;
   label: string;
   icon: string;
+  copyKey?: InformationKey;
   svg?: ReturnType<typeof parseSvgPathIcon>;
   regimes?: RegimeContent[];
 };
@@ -65,9 +66,9 @@ export class HotelInformation {
   tabs = computed<HotelSection[]>(() => {
     const hotel = this.hotel();
     const tabs: HotelSection[] = [
-      { key: 'hours', label: this.text('Horarios', 'Hours'), icon: 'clock' },
-      { key: 'description', label: this.text('El hotel', 'The hotel'), icon: 'quote' },
-      { key: 'amenities', label: this.text('Amenidades', 'Amenities'), icon: 'star' },
+      { key: 'hours', label: this.copyText('horarios', 'Hours'), icon: 'clock', copyKey: 'horarios' },
+      { key: 'description', label: this.copyText('elHotel', 'The hotel'), icon: 'quote', copyKey: 'elHotel' },
+      { key: 'amenities', label: this.copyText('amenidades', 'Amenities'), icon: 'star', copyKey: 'amenidades' },
     ];
     const regimes = hotel.regimenes ?? [];
     const [firstRegime] = regimes;

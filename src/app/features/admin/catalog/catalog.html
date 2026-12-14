@@ -124,17 +124,17 @@
       (click)="export()"
     ></button>
     -->
+    @if(hotelAssignmentAvailable() ? hotelSelection() : null; as selection){
+      <div filter-footer class="hotel-selection-bar" role="group" aria-label="Selección de hoteles">
+        <span role="status">{{selection.size}} {{selection.size===1?'hotel seleccionado':'hoteles seleccionados'}}</span>
+        <button tpButton type="button" icon="check" [busy]="selectingAllHotels()"
+          [disabled]="selectingAllHotels()||loading()||!!error()||!page().total"
+          (click)="selectAllFilteredHotels()">Seleccionar todo</button>
+        <button tpButton variant="quiet" type="button" (click)="toggleHotelSelection()">Cancelar</button>
+        <button tpButton variant="primary" type="button" [disabled]="!selection.size||loading()||selectingAllHotels()" (click)="openHotelRegimeAssignment()">Seleccionar régimen</button>
+      </div>
+    }
   </tp-filter-bar>
-  @if(hotelAssignmentAvailable() ? hotelSelection() : null; as selection){
-    <div class="hotel-selection-bar">
-      <span role="status">{{selection.size}} {{selection.size===1?'hotel seleccionado':'hoteles seleccionados'}}</span>
-      <button tpButton type="button" icon="check" [busy]="selectingAllHotels()"
-        [disabled]="selectingAllHotels()||loading()||!!error()||!page().total"
-        (click)="selectAllFilteredHotels()">Seleccionar todo</button>
-      <button tpButton variant="quiet" type="button" (click)="toggleHotelSelection()">Cancelar</button>
-      <button tpButton variant="primary" type="button" [disabled]="!selection.size||loading()||selectingAllHotels()" (click)="openHotelRegimeAssignment()">Seleccionar régimen</button>
-    </div>
-  }
   @if(kind==='hoteles'&&!hotelDestinationId&&!hotelDestinations().length){
     <span class="hotel-destination-empty" role="status">{{loading()?'Cargando destinos…':hotelFiltersError()?'No se pudieron cargar los destinos.':'No hay destinos activos en esta categoría.'}}</span>
   }

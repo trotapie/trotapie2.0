@@ -13,15 +13,19 @@ const information='src/app/features/hotels/components/hotel-information/hotel-in
 test('Hoteles uses a data-driven eyebrow and disables real actions in the preview',()=>{
   assert.deepEqual(copyGroups(HOTEL_COPY).flatMap(({key,fields})=>fields.map(field=>`${key}.${field.key}`)),[
     'ficha.descripcion','ficha.cotizar','ficha.ubicacion',
-    'informacion.antetitulo','informacion.titulo','informacion.ubicacion','informacion.compartir','informacion.cotizar',
+    'informacion.antetitulo','informacion.titulo','informacion.horarios','informacion.elHotel','informacion.amenidades',
+    'informacion.ubicacion','informacion.compartir','informacion.cotizar',
   ]);
   const legacy = {ficha:{antetitulo:'Otro antetítulo'}};
   assert.deepEqual(cleanCopy(legacy,HOTEL_COPY_STORAGE),legacy);
   assert.throws(()=>cleanCopy({ficha:{nombre:'Otro hotel'}},HOTEL_COPY));
-  assert.throws(()=>cleanCopy({informacion:{horarios:'Otros horarios'}},HOTEL_COPY));
+  const customTabs={informacion:{horarios:'Horarios de llegada',elHotel:'Sobre el hotel',amenidades:'Servicios'}};
+  assert.deepEqual(cleanCopy(customTabs,HOTEL_COPY_STORAGE),customTabs);
   for(const path of [page,information]) assert.equal(parseTemplate(read(path+'.html'),path).errors,null);
   assert.match(read(page+'.html'),/class="hotel-photo-gallery"[^>]+\[inert\]="!!hotelEditor\(\)"/);
-  assert.match(read(information+'.html'),/class="hotel-tabs" \[inert\]="!!copyEditor\(\)"/);
+  const informationTemplate=read(information+'.html');
+  assert.match(informationTemplate,/\*ngTemplateOutlet="copyEditor\(\); context:copyField\(tab.copyKey\)"/);
+  assert.match(informationTemplate,/@if \(copyEditor\(\)\) \{\s*<span class="accordion-preview"[\s\S]*?@else \{\s*<button[^>]+\(click\)="select\(tab.key\)"/);
   assert.match(read(information+'.html'),/\(click\)="share\(\)"[\s\S]*?\[routerLink\]="\['\/solicitar', hotel\(\)\.id\]"/);
 });
 

@@ -7,6 +7,9 @@ export const HOTEL_COPY = {
   informacion: {
     antetitulo: 'Todo para tu estancia',
     titulo: 'Conoce tu hotel',
+    horarios: 'Horarios',
+    elHotel: 'El hotel',
+    amenidades: 'Amenidades',
     ubicacion: 'Ubicación',
     compartir: 'Compartir hotel',
     cotizar: 'Cotizar mi estancia',

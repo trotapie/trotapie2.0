@@ -1,4 +1,4 @@
-import {afterNextRender, Component, inject, Injector, input, output, signal} from '@angular/core';
+import {afterNextRender, Component, inject, Injector, input, model, output, signal} from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
 import {Button} from '../../../shared/components/button/button';
 import {Icon} from '../../../shared/components/icon/icon';
@@ -18,7 +18,7 @@ export class QuoteCopyPreview {
   readonly texts = input.required<CopyBlock>();
   readonly busy = input(false);
   readonly textChanged = output<{group:string;key:string;value:string}>();
-  readonly screen = signal(0);
+  readonly screen = model(0);
   readonly roomsExpanded = signal(false);
   readonly editing = signal<{slot:HTMLElement;group:string;key:string;previous:string;value:string}|null>(null);
   readonly limit = COPY_LIMIT;

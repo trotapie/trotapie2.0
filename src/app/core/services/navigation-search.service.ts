@@ -7,7 +7,7 @@ export const workspaceNavigation=[{name:'Dashboard',path:'dashboard',icon:'grid'
 export const workspaceMoreNavigation=[{name:'Hoteles',path:'hoteles',icon:'hotel',permission:'hoteles.view'},{name:'Clientes',path:'clientes',icon:'people',permission:'cotizaciones.view'},{name:'Empleados',path:'empleados',icon:'people',permission:'empleados.manage'},
   // {name:'Circuitos',path:'circuitos',icon:'suitcase',permission:'circuitos.view'},
   {name:'Catálogos',path:'catalogos',icon:'grid',permission:'destinos.edit'},{name:'Imágenes del inicio',path:'imagenes-inicio',icon:'home',permission:'destinos.edit'},
-  {name:'Promociones',path:'promociones',icon:'sparkles',permission:'configuracion.manage',adminOnly:true},
+  {name:'Promociones',path:'promociones',icon:'sparkles',permission:'configuracion.manage',adminOnly:true,hiddenInMenu:true},
   {name:'Configuración general',path:'configuracion',icon:'settings',permission:'configuracion.manage'}
 ];
 

@@ -29,6 +29,8 @@ const TEXT_GROUPS = {
   hotel: copyGroups(HOTEL_COPY), circuitos: copyGroups(CIRCUITS_COPY), promociones: copyGroups(PROMOTIONS_COPY),
 };
 const TEXT_SECTIONS = ['cotizacion', 'inicio', 'destino', 'hotel', 'circuitos', 'promociones'] as const;
+const SELECTION_KEY = 'trotapie-general-settings-selection';
+type SettingsTab = 'quotes'|'hotels'|'texts';
 type TextDraft = {saved: QuoteCopySnapshot|null; textos: CopyBlock; error: string};
 const emptyDraft = (): TextDraft => ({saved: null, textos: {}, error: ''});
 
@@ -44,8 +46,9 @@ export class GeneralSettings implements OnInit {
   private readonly toast=inject(TpToastService);
   private readonly hotelSettings=inject(HotelSettingsService);
   private readonly quoteCopy=inject(QuoteCopyService);
-  readonly tab=signal<'quotes'|'hotels'|'texts'>('quotes');
+  readonly tab=signal<SettingsTab>('quotes');
   readonly textScreen=signal<CopySection>('cotizacion');
+  readonly quoteStep=signal(0);
   readonly textScreens=[
     {key:'cotizacion',label:'Cotizaciones',icon:'quote'},
     {key:'inicio',label:'Inicio',icon:'home'},
@@ -123,6 +126,46 @@ export class GeneralSettings implements OnInit {
    });
   readonly dirty=computed(()=>this.quoteDirty()||this.hotelDirty()||this.anyTextDirty());
   private readonly pending=protectUnsavedChanges(()=>this.dirty(),()=>this.saving());
+
+  constructor(){
+    try{
+      const selection=JSON.parse(sessionStorage.getItem(SELECTION_KEY) ?? 'null');
+      if(selection?.tab==='quotes'||selection?.tab==='hotels'||selection?.tab==='texts'){
+        this.tab.set(selection.tab);
+      }
+      const screen=TEXT_SECTIONS.find(section=>section===selection?.textScreen);
+      if(screen)this.textScreen.set(screen);
+      if(selection?.quoteStep===1||selection?.quoteStep===2)this.quoteStep.set(selection.quoteStep);
+    }catch{
+      // The default selection also works when browser storage is unavailable.
+    }
+  }
+
+  selectTab(tab:SettingsTab){
+    this.tab.set(tab);
+    this.rememberSelection();
+  }
+
+  selectTextScreen(screen:CopySection){
+    this.textScreen.set(screen);
+    this.rememberSelection();
+  }
+
+  selectQuoteStep(step:number){
+    this.quoteStep.set(step);
+    this.rememberSelection();
+  }
+
+  private rememberSelection(){
+    try{
+      sessionStorage.setItem(SELECTION_KEY,JSON.stringify({
+        tab:this.tab(), textScreen:this.textScreen(), quoteStep:this.quoteStep(),
+      }));
+    }catch{
+      // The selection still applies to the current page.
+    }
+  }
+
   canDeactivate(){return this.pending.confirm();}
   ngOnInit(){void this.load();}
   async load(){

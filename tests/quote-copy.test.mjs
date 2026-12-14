@@ -113,7 +113,11 @@ test('public requests and admin quotes load the same published copy and retain t
   const headerTitle=source.slice(source.indexOf('protected readonly headerTitle='),source.indexOf('protected readonly helpWhatsApp='));
   const code=ts.transpile(`class Editor {${getters}${constructor}${methods}${headerTitle}}`,{target:ts.ScriptTarget.ES2022});
   const calls=[];
-  const copy={encabezado:{titulo:'Plan your stay'},cliente:{telefono:'Contact number'}};
+  const copy=cleanCopy({
+    encabezado:{titulo:'Plan your stay'},
+    cliente:{telefono:'Contact number'},
+    resumen:{nota:'Ask your advisor for final prices.',preguntaContacto:'Have a question?',enlaceWhatsApp:'Chat with an advisor'},
+  });
   for(const publicRequest of [true,false]){
     let language='en',snapshot=null,runEffect,cleanup;
     const pending=new Map();
@@ -142,6 +146,9 @@ test('public requests and admin quotes load the same published copy and retain t
     }
     assert.equal(editor.text('Teléfono'),'Contact number');
     assert.equal(editor.text('Correo electrónico'),'en:Correo electrónico');
+    assert.equal(editor.text('Las cotizaciones son propuestas. Los precios se confirman con tu asesor.'),'Ask your advisor for final prices.');
+    assert.equal(editor.text('¿Prefieres hablarlo?'),'Have a question?');
+    assert.equal(editor.text('Escríbenos por WhatsApp'),'Chat with an advisor');
 
     language='fr';
     runEffect();

@@ -3,17 +3,28 @@
     <span class="eyebrow"><ng-container *ngTemplateOutlet="label; context:{key:'antetitulo',en:'Everything for your stay'}"/></span>
     <h2><ng-container *ngTemplateOutlet="label; context:{key:'titulo',en:'Get to know your hotel'}"/></h2>
   </div>
-  <div class="hotel-tabs" [inert]="!!copyEditor()" [style.--tab-columns]="tabs().length">
+  <div class="hotel-tabs" [style.--tab-columns]="tabs().length">
     @for (tab of tabs(); track tab.key) {
-      <h3 class="accordion-heading">
-        <button type="button" [id]="tabId(tab.key)" [attr.aria-expanded]="selected() === tab.key" [attr.aria-controls]="panelId(tab.key)" [class.selected]="selected() === tab.key" (click)="select(tab.key)" (keydown)="navigateTabs($event, $index)">
-          <span class="tab-label">
-            @if (tab.svg; as icon) { <tp-svg-path-icon [icon]="icon" /> }
-            @else { <tp-icon [name]="tab.icon" /> }
+      <ng-template #tabContent>
+        <span class="tab-label">
+          @if (tab.svg; as icon) { <tp-svg-path-icon [icon]="icon" /> }
+          @else { <tp-icon [name]="tab.icon" /> }
+          @if (copyEditor() && tab.copyKey) {
+            <ng-container *ngTemplateOutlet="copyEditor(); context:copyField(tab.copyKey)"/>
+          } @else {
             <span>{{ tab.label }}</span>
-          </span>
-          <tp-icon [name]="selected() === tab.key ? 'close' : 'chevron-down'" />
-        </button>
+          }
+        </span>
+        <tp-icon [name]="selected() === tab.key ? 'close' : 'chevron-down'" aria-hidden="true"/>
+      </ng-template>
+      <h3 class="accordion-heading">
+        @if (copyEditor()) {
+          <span class="accordion-preview" [id]="tabId(tab.key)"><ng-container *ngTemplateOutlet="tabContent"/></span>
+        } @else {
+          <button type="button" [id]="tabId(tab.key)" [attr.aria-expanded]="selected() === tab.key" [attr.aria-controls]="panelId(tab.key)" [class.selected]="selected() === tab.key" (click)="select(tab.key)" (keydown)="navigateTabs($event, $index)">
+            <ng-container *ngTemplateOutlet="tabContent"/>
+          </button>
+        }
       </h3>
       <div class="hotel-panel-collapse" [class.open]="selected() === tab.key" role="region" [id]="panelId(tab.key)" [attr.aria-labelledby]="tabId(tab.key)" [attr.aria-hidden]="selected() !== tab.key" [attr.inert]="selected() !== tab.key ? '' : null">
         <div class="hotel-panel-clip">

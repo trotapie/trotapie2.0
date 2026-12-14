@@ -10,16 +10,16 @@
 </header>
 <p class="settings-description">{{'Administra los textos del sitio, los límites de cotizaciones y los horarios predeterminados de los hoteles.' | uiText}}</p>
 <div class="settings-tabs filter-options" role="group" aria-label="Secciones de configuración">
-  <button tpButton icon="quote" [variant]="tab()==='quotes'?'primary':'secondary'" [attr.aria-pressed]="tab()==='quotes'" [disabled]="saving()" (click)="tab.set('quotes')">Cotizaciones @if(quoteDirty()){<span aria-label="Cambios sin guardar">•</span>}</button>
-  <button tpButton icon="clock" [variant]="tab()==='hotels'?'primary':'secondary'" [attr.aria-pressed]="tab()==='hotels'" [disabled]="saving()" (click)="tab.set('hotels')">Hoteles @if(hotelDirty()){<span aria-label="Cambios sin guardar">•</span>}</button>
-  <button tpButton icon="edit" [variant]="tab()==='texts'?'primary':'secondary'" [attr.aria-pressed]="tab()==='texts'" [disabled]="saving()" (click)="tab.set('texts')">Textos @if(anyTextDirty()){<span aria-label="Cambios sin guardar">•</span>}</button>
+  <button tpButton icon="quote" [variant]="tab()==='quotes'?'primary':'secondary'" [attr.aria-pressed]="tab()==='quotes'" [disabled]="saving()" (click)="selectTab('quotes')">Cotizaciones @if(quoteDirty()){<span aria-label="Cambios sin guardar">•</span>}</button>
+  <button tpButton icon="clock" [variant]="tab()==='hotels'?'primary':'secondary'" [attr.aria-pressed]="tab()==='hotels'" [disabled]="saving()" (click)="selectTab('hotels')">Hoteles @if(hotelDirty()){<span aria-label="Cambios sin guardar">•</span>}</button>
+  <button tpButton icon="edit" [variant]="tab()==='texts'?'primary':'secondary'" [attr.aria-pressed]="tab()==='texts'" [disabled]="saving()" (click)="selectTab('texts')">Textos @if(anyTextDirty()){<span aria-label="Cambios sin guardar">•</span>}</button>
 </div>
 @if(tab()==='texts'){
   <div class="settings-screen-selector">
     <div class="filter-options" role="group" aria-label="Pantalla a editar">
       @for(screen of textScreens;track screen.key){
         <button tpButton type="button" [icon]="screen.icon" [variant]="textScreen()===screen.key?'primary':'secondary'"
-          [attr.aria-pressed]="textScreen()===screen.key" [disabled]="saving()" (click)="textScreen.set(screen.key)">
+          [attr.aria-pressed]="textScreen()===screen.key" [disabled]="saving()" (click)="selectTextScreen(screen.key)">
            {{screen.label}} @if(isTextDirty(screen.key)){<span aria-label="Cambios sin guardar">•</span>}
         </button>
       }
@@ -57,7 +57,8 @@
          </fieldset>
       } @else if(tab()==='texts'){
          @if(textScreen()==='cotizacion'){
-           <tp-quote-copy-preview [texts]="texts()" [busy]="saving()" (textChanged)="setText($event.group,$event.key,$event.value)"/>
+            <tp-quote-copy-preview [texts]="texts()" [busy]="saving()" [screen]="quoteStep()"
+              (screenChange)="selectQuoteStep($event)" (textChanged)="setText($event.group,$event.key,$event.value)"/>
          } @else {
            <ng-template #editPublicText let-group="group" let-key="key" let-fallback="fallback" let-icon="icon" let-variant="variant">
              <tp-inline-copy [value]="textValue(group,key,fallback)" [busy]="saving()" [icon]="icon" [variant]="variant"

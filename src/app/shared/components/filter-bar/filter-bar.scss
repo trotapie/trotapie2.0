@@ -2,6 +2,8 @@
 :host .filter-bar, :host .filter-options { align-items:flex-end; }
 :host { min-width:0; max-width:100%; }
 .filter-bar { flex-wrap:wrap; }
+.filter-bar:has(+ .filter-footer:not(:empty)) { margin-bottom:12px; }
+.filter-footer:empty { display:none; }
 .filter-options { min-width:0; max-width:100%; }
 .filter-fields { display:contents; }
 .filter-fields:has(.filter-leading:not(:empty)) {

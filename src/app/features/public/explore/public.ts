@@ -64,19 +64,17 @@ const DESTINATION_GROUPS = [
     ? {...group, label: 'Destinos de playa', english: 'Beach destinations'} : group),
 ];
 const DESTINATION_PREVIEW_RECORD: DestinationHeadingRecord = {
-  id: 19584, nombre: 'Mazatlán', slug: 'mazatlan', imagen_destino: null,
-  division: {nombre: 'Sinaloa', slug: 'sinaloa', pais: {nombre: 'México', iso2: 'MX', region: null}},
-  tipo: {slug: 'playa'},
+  id: 0, nombre: 'Destino de muestra', slug: '', imagen_destino: null,
+  division: null, tipo: null,
 };
 const PREVIEW_DESTINATION: TravelRecord = {
   id:'muestra',title:'Riviera Maya',subtitle:'Quintana Roo',image:'',status:'',raw:{},
 };
-const HOTEL_PREVIEW_ID = 42; // Courtyard by Marriott Mazatlan Beach Resort.
-const HOTEL_PREVIEW_DETAIL = {id:HOTEL_PREVIEW_ID,nombre_hotel:'Courtyard by Marriott Mazatlan Beach Resort',
-  catalogoDestino:{nombre:'Mazatlán'},
+const HOTEL_PREVIEW_DETAIL = {id:0,nombre_hotel:'Hotel de muestra',
+  catalogoDestino:{nombre:'Destino de muestra'},
   regimenes:[{descripcion:'Solo Hospedaje'}]};
 const PREVIEW_HOTEL: TravelRecord = {
-  id:'muestra-hotel',title:'Hotel de muestra',subtitle:'Mazatlán',image:'',status:'',raw:{},
+  id:'muestra-hotel',title:'Hotel de muestra',subtitle:'',image:'',status:'',raw:{},
 };
 @Component({
   selector: 'tp-public',
@@ -147,7 +145,8 @@ export class PublicPage implements OnInit, OnDestroy {
   readonly circuitDetail = signal<CircuitoPublico|null>(null);
   private readonly circuitDateFormat = computed(() =>
     new Intl.DateTimeFormat(this.data.language.language(), {dateStyle:'medium', timeZone:'UTC'}));
-  get id(){return this.hotelEditor() ? HOTEL_PREVIEW_ID : this.destinationEditor() ? DESTINATION_PREVIEW_RECORD.id : Number(this.route.snapshot.paramMap.get('id'));}
+  private copyPreviewId = 0;
+  get id(){return this.hotelEditor() || this.destinationEditor() ? this.copyPreviewId : Number(this.route.snapshot.paramMap.get('id'));}
   loading = signal(true);
   error = signal('');
   page = signal<Page>({ items: [], total: 0, page: 0 });
@@ -464,7 +463,15 @@ export class PublicPage implements OnInit, OnDestroy {
     if (!retainContent) this.loading.set(true);
     this.error.set('');
     try {
-      if (this.mode === 'hotel') {
+      const mode = this.mode;
+      if ((mode === 'hotel' && this.hotelEditor()) || (mode === 'destino' && this.destinationEditor())) {
+        if (!this.copyPreviewId) {
+          const id = await this.data.randomCopyPreviewId(mode);
+          if (generation !== this.generation || !id) return;
+          this.copyPreviewId = id;
+        }
+      }
+      if (mode === 'hotel') {
         const language = this.hotelEditor() ? 'es' : this.data.language.language();
         const detail = await this.data.cached('hotel-detail:' + this.id, () =>
           this.data.hotels.infoHotel(this.id, language), undefined, language,
@@ -473,7 +480,7 @@ export class PublicPage implements OnInit, OnDestroy {
         if (!detail) throw new Error('No encontramos ese hotel.');
         this.detail.set(detail);
         this.cover.set({ url_imagen: detail.fondo, nombre_destino: detail.nombre_hotel });
-      } else if (this.mode === 'destino') {
+      } else if (mode === 'destino') {
         this.destinationRecord.set(null);
         this.detail.set(null);
         this.mapOpen.set(false);
@@ -578,7 +585,10 @@ export class PublicPage implements OnInit, OnDestroy {
       if (generation === this.generation)
         this.error.set(e instanceof Error ? e.message : 'No pudimos cargar esta información.');
     } finally {
-      if (generation === this.generation) this.loading.set(false);
+      if (generation === this.generation) {
+        if (this.destinationEditor() && !this.copyPreviewId) this.suggestedHotelsLoading.set(false);
+        this.loading.set(false);
+      }
     }
   }
   async loadMoreHotels() {

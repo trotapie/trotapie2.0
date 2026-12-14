@@ -55,6 +55,7 @@ export const QUOTE_COPY = {
   resumen: {
     antetitulo: 'Tu propuesta', titulo: 'Un viaje a su medida.', comparativa: 'Más opciones. Mejores decisiones.',
     nota: 'Las cotizaciones son propuestas. Los precios se confirman con tu asesor.',
+    preguntaContacto: '¿Prefieres hablarlo?', enlaceWhatsApp: 'Escríbenos por WhatsApp',
     noche: 'noche', noches: 'noches', persona: 'persona', personas: 'personas',
     habitacion: 'habitación', habitaciones: 'habitaciones', hotel: 'hotel seleccionado', hoteles: 'hoteles seleccionados',
   },

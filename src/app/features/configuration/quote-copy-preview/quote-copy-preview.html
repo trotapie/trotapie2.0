@@ -223,10 +223,13 @@
     <aside class="panel quote-summary">
       <span class="eyebrow"><ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'antetitulo'}"/></span>
       <h2><ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'titulo'}"/></h2>
-      <div><tp-icon name="calendar"/><span>0 {{text('resumen','noches')}}</span></div>
-      <div><tp-icon name="people"/><span>2 {{text('resumen','personas')}}</span></div>
-      <div><tp-icon name="hotel"/><span>0 {{text('resumen','hoteles')}}</span></div>
-      <p><ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'nota'}"/></p>
+       <div><tp-icon name="calendar"/><span>0 <ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'noches'}"/></span></div>
+       <div><tp-icon name="people"/><span>2 <ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'personas'}"/></span></div>
+       <div><tp-icon name="hotel"/><span>0 <ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'hoteles'}"/></span></div>
+       <p><ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'nota'}"/></p>
+       <p class="quote-summary-help">
+         <ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'preguntaContacto'}"/>&ngsp;<span class="sample-summary-link"><ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'enlaceWhatsApp'}"/></span>
+       </p>
     </aside>
   </div>
 
@@ -243,9 +246,12 @@
             <span><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'edad'}"/> 1</span>
             <span>1 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'adulto'}"/></span>
             <span>1 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'menor'}"/></span>
-            <span>1 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'anio'}"/></span>
-            <span>2 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'anios'}"/></span>
-            <ng-container *ngTemplateOutlet="copy;context:{group:'acciones',key:'continuar'}"/>
+             <span>1 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'anio'}"/></span>
+             <span>2 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'anios'}"/></span>
+             @for(key of ['noche','persona','hotel'];track key){
+               <span>1 <ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key}"/></span>
+             }
+             <ng-container *ngTemplateOutlet="copy;context:{group:'acciones',key:'continuar'}"/>
           }
           @case(1){
             <ng-container *ngTemplateOutlet="copy;context:{group:'destino',key:'buscar'}"/>

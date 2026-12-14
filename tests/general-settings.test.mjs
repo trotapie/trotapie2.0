@@ -14,7 +14,7 @@ const source=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const classCode=(path,name)=>ts.transpile(source(path).slice(source(path).indexOf('export class '+name)).replace('export class','class'),{target:ts.ScriptTarget.ES2022});
 const signal=initial=>{let value=initial;return Object.assign(()=>value,{set:next=>value=next,update:fn=>value=fn(value)});};
 
-function editor({allowed=true,loadError=false,saveError=false,hotelLoadError=false,hotelSaveError=false,textSaveError=false,published={}}={}){
+function editor({allowed=true,loadError=false,saveError=false,hotelLoadError=false,hotelSaveError=false,textSaveError=false,published={},storage}={}){
   const writes=[];
   const hotelWrites=[];
   const settings={load:async()=>{if(loadError)throw new Error('No disponible');return {maxRooms:8,maxPeoplePerRoom:8,whatsAppHours:''};},save:async value=>{writes.push(value);if(saveError)throw new Error('Sin permiso');return value;}};
@@ -31,9 +31,39 @@ function editor({allowed=true,loadError=false,saveError=false,hotelLoadError=fal
   const dependencies=[settings,{hasPermission:()=>allowed},{success:()=>{},error:message=>errorToasts.push(message)},hotels,texts];
   const code=classCode('src/app/features/configuration/general-settings/general-settings.ts','GeneralSettings');
   const groups={cotizacion:COPY_GROUPS,inicio:copyGroups(HOME_COPY),destino:copyGroups(DESTINATION_COPY),hotel:copyGroups(HOTEL_COPY)};
-  const Editor=new Function('inject','signal','computed','protectUnsavedChanges','QuoteSettingsService','AuthService','TpToastService','HotelSettingsService','HOTEL_TIME_FIELDS','QuoteCopyService','TEXT_GROUPS','TEXT_SECTIONS','emptyDraft','validCopyText','hotelInheritsDestinationCopy',`${code};return GeneralSettings;`)(()=>dependencies.shift(),signal,fn=>fn,(dirty,busy)=>({sync(){},confirm:()=>!busy()&&!dirty()}),null,null,null,null,HOTEL_TIME_FIELDS,null,groups,Object.keys(groups),()=>({saved:null,textos:{},error:''}),validCopyText,hotelInheritsDestinationCopy);
+  const Editor=new Function('inject','signal','computed','protectUnsavedChanges','QuoteSettingsService','AuthService','TpToastService','HotelSettingsService','HOTEL_TIME_FIELDS','QuoteCopyService','TEXT_GROUPS','TEXT_SECTIONS','emptyDraft','validCopyText','hotelInheritsDestinationCopy','sessionStorage','SELECTION_KEY',`${code};return GeneralSettings;`)(()=>dependencies.shift(),signal,fn=>fn,(dirty,busy)=>({sync(){},confirm:()=>!busy()&&!dirty()}),null,null,null,null,HOTEL_TIME_FIELDS,null,groups,Object.keys(groups),()=>({saved:null,textos:{},error:''}),validCopyText,hotelInheritsDestinationCopy,storage,'test-settings-selection');
   return {page:new Editor(),writes,hotelWrites,textWrites,textSections,errorToasts};
 }
+
+test('reopening settings in the same browser tab restores the selected section, screen and quotation step',()=>{
+  const values=new Map();
+  const storage={getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)};
+  const {page}=editor({storage});
+  page.selectTab('texts');
+  page.selectTextScreen('destino');
+
+  const {page:reloaded}=editor({storage});
+  assert.equal(reloaded.tab(),'texts');
+  assert.equal(reloaded.textScreen(),'destino');
+  reloaded.selectTextScreen('cotizacion');
+  reloaded.selectQuoteStep(2);
+
+  const {page:reloadedQuote}=editor({storage});
+  assert.equal(reloadedQuote.tab(),'texts');
+  assert.equal(reloadedQuote.textScreen(),'cotizacion');
+  assert.equal(reloadedQuote.quoteStep(),2);
+  reloadedQuote.selectTab('hotels');
+  assert.equal(editor({storage}).page.tab(),'hotels');
+});
+
+test('invalid selection data falls back to the default settings view',()=>{
+  for(const value of ['{',JSON.stringify({tab:'missing',textScreen:'constructor',quoteStep:3})]){
+    const {page}=editor({storage:{getItem:()=>value}});
+    assert.equal(page.tab(),'quotes');
+    assert.equal(page.textScreen(),'cotizacion');
+    assert.equal(page.quoteStep(),0);
+  }
+});
 
 test('quote copy saves a single nested block of overrides and leaves other settings alone',async()=>{
   const {page,textWrites,writes}=editor();await page.load();page.tab.set('texts');

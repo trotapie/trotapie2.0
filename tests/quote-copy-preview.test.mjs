@@ -14,8 +14,8 @@ const code=ts.transpile(source.slice(source.indexOf('export class')).replace('ex
 
 test('inline editing updates the settings draft, normalizes on blur and restores on Escape',()=>{
   const changes=[];
-  const Preview=new Function('input','output','signal','QUOTE_COPY','COPY_LIMIT','validCopyText','inject','Injector','afterNextRender',`${code};return QuoteCopyPreview;`)(
-    input,()=>({emit:value=>changes.push(value)}),signal,QUOTE_COPY,COPY_LIMIT,validCopyText,
+  const Preview=new Function('input','output','signal','model','QUOTE_COPY','COPY_LIMIT','validCopyText','inject','Injector','afterNextRender',`${code};return QuoteCopyPreview;`)(
+    input,()=>({emit:value=>changes.push(value)}),signal,signal,QUOTE_COPY,COPY_LIMIT,validCopyText,
     ()=>({}),{},({write})=>write(),
   );
   const preview=new Preview();
@@ -52,7 +52,8 @@ test('settings presents an icon and screen picker; the preview has no real quote
   const template=read(path+'.html');
   assert.equal(parseTemplate(template,path+'.html').errors,null);
   assert.match(settings,/<button tpButton icon="edit"[^>]+>Textos/);
-  assert.match(settings,/settings-screen-selector[\s\S]*?textScreens[\s\S]*?tp-quote-copy-preview/);
+   assert.match(settings,/settings-screen-selector[\s\S]*?textScreens[\s\S]*?tp-quote-copy-preview/);
+  assert.match(settings,/<tp-quote-copy-preview[^>]+\[screen\]="quoteStep\(\)"\s+\(screenChange\)="selectQuoteStep\(\$event\)"/);
   assert.match(template,/quote-stepper[\s\S]*?quote-workflow[\s\S]*?quote-summary/);
   assert.doesNotMatch(settings,/Vista editable|Próximamente/);
   assert.doesNotMatch(template,/variant="back"|>Individual<|>Comparativa<|>Confirmación</);
@@ -66,7 +67,23 @@ test('settings presents an icon and screen picker; the preview has no real quote
   assert.match(template,/\(click\)="screen\.set\(screen\(\)-1\)"/);
   assert.match(template,/\(click\)="screen\.set\(screen\(\)\+1\)"/);
   assert.match(template,/@if\(screen\(\)<2\)\{\s*<details class="extra-copy">/);
-  assert.doesNotMatch(template.match(/<details class="extra-copy">[\s\S]*?<\/details>/)[0],/group:'resumen'/);
-  assert.doesNotMatch(template,/group:'resumen',key:'(?:noches|personas|hoteles)'/);
   assert.equal((template.match(/<textarea\b/g)??[]).length,1);
+});
+
+test('summary count labels are editable while the sample numbers stay fixed',()=>{
+  const template=read(path+'.html');
+  const summary=template.match(/<aside class="panel quote-summary">[\s\S]*?<\/aside>/)[0];
+  for(const [count,key] of [[0,'noches'],[2,'personas'],[0,'hoteles']]){
+    assert.ok(summary.includes(`<span>${count} <ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'${key}'}"/>`));
+  }
+  const variants=template.match(/<details class="extra-copy">[\s\S]*?<\/details>/)[0];
+  assert.match(variants,/@for\(key of \['noche','persona','hotel'\];track key\)\{\s*<span>1 <ng-container \*ngTemplateOutlet="copy;context:\{group:'resumen',key\}"/);
+});
+
+test('summary note and WhatsApp labels use the inline editor',()=>{
+  const template=read(path+'.html');
+  const summary=template.match(/<aside class="panel quote-summary">[\s\S]*?<\/aside>/)[0];
+  for(const key of ['nota','preguntaContacto','enlaceWhatsApp']){
+    assert.ok(summary.includes(`*ngTemplateOutlet="copy;context:{group:'resumen',key:'${key}'}"`));
+  }
 });
