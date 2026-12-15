@@ -1,12 +1,13 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.56.0';
-import {changedCopy, cleanCopy, COPY_LANGUAGES, mergeCopyTranslations, QUOTE_COPY, type CopyBlock} from '../_shared/quote-copy.ts';
-import {HOME_COPY} from '../_shared/home-copy.ts';
+import {changedCopy, cleanCopy, COPY_LANGUAGES, mergeCopyTranslations, QUOTE_COPY, readStoredCopy, type CopyBlock} from '../_shared/quote-copy.ts';
+import {HOME_COPY, homeAllowsEmptyCopy} from '../_shared/home-copy.ts';
 import {DESTINATION_COPY} from '../_shared/destination-copy.ts';
-import {HOTEL_COPY_STORAGE} from '../_shared/hotel-copy.ts';
+import {HOTEL_COPY_STORAGE, hotelAllowsEmptyCopy} from '../_shared/hotel-copy.ts';
 import {PROMOTIONS_COPY} from '../_shared/promotions-copy.ts';
 import {CIRCUITS_COPY} from '../_shared/circuits-copy.ts';
 
 const sections = {cotizacion: QUOTE_COPY, inicio: HOME_COPY, destino: DESTINATION_COPY, hotel: HOTEL_COPY_STORAGE, promociones: PROMOTIONS_COPY, circuitos: CIRCUITS_COPY};
+const optionalCopy = {inicio: homeAllowsEmptyCopy, hotel: hotelAllowsEmptyCopy};
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -29,7 +30,10 @@ async function translateTexts(textos: CopyBlock, {scriptUrl, secreto}: NonNullab
     body: JSON.stringify({secreto, idiomaOrigen: 'es', idiomasDestino: COPY_LANGUAGES, textos}),
     signal: AbortSignal.timeout(45_000),
   });
-  if (!response.ok) throw new Error('Translation HTTP error');
+  if (!response.ok) {
+    console.warn('Google Apps Script responded with HTTP status', response.status);
+    throw new Error('Translation HTTP error');
+  }
   const body = await response.json();
   if (!body.ok || !body.traducciones) throw new Error('Translation failed');
   return body.traducciones as Record<string, CopyBlock>;
@@ -79,6 +83,7 @@ Deno.serve(async (request) => {
   let version: number;
   let section: keyof typeof sections;
   let defaults: CopyBlock;
+  let allowsEmpty: typeof hotelAllowsEmptyCopy | undefined;
   try {
     const raw = await request.text();
     if (raw.length > 48_000) return reply(413, {error: 'El bloque de textos es demasiado grande.'});
@@ -87,9 +92,10 @@ Deno.serve(async (request) => {
     section = body.seccion === undefined ? 'cotizacion' : body.seccion;
     if (typeof section !== 'string' || !Object.hasOwn(sections, section)) throw new Error('La sección no es válida.');
     defaults = sections[section];
+    allowsEmpty = section === 'inicio' || section === 'hotel' ? optionalCopy[section] : undefined;
     if (!Number.isInteger(body.version) || body.version < 0) throw new Error('La versión no es válida.');
     version = body.version;
-    next = cleanCopy(body.textos, defaults);
+    next = cleanCopy(body.textos, defaults, allowsEmpty);
   } catch (error) {
     return reply(400, {error: error instanceof SyntaxError ? 'El bloque de textos no es válido.' : (error as Error).message});
   }
@@ -104,24 +110,30 @@ Deno.serve(async (request) => {
 
   let translations: Record<string, CopyBlock>;
   try {
-    const changed = changedCopy(cleanCopy(current.data.textos, defaults), next);
-    const previous = new Map(saved.data.map(row => [row.idioma, cleanCopy(row.textos, defaults)]));
+    const changed = changedCopy(readStoredCopy(current.data.textos, next), next);
+    const previous = new Map(saved.data.map(row => [row.idioma, readStoredCopy(row.textos, next)]));
     // Repair missing translations as well, without re-translating complete unchanged keys.
     for (const [group, fields] of Object.entries(next))
       for (const [key, text] of Object.entries(fields))
-        if (COPY_LANGUAGES.some(lang => !previous.get(lang)?.[group]?.[key]))
+        if (text && COPY_LANGUAGES.some(lang => !previous.get(lang)?.[group]?.[key]))
           (changed[group] ??= {})[key] = text;
 
     let result: Record<string, unknown> = {};
     if (Object.keys(changed).length) {
       const script = translationScript();
       if (!script) return reply(503, {error: 'El servicio de traducción aún no está configurado.'});
-      result = await translateTexts(changed, script);
+      try {
+        result = await translateTexts(changed, script);
+      } catch (error) {
+        console.warn('Translation service did not complete the request', {section, errorType: error instanceof Error ? error.name : 'Unknown'});
+        return reply(502, {error: 'El servicio de traducción no pudo procesar los textos nuevos. No se publicó ningún cambio.'});
+      }
     }
     translations = Object.fromEntries(COPY_LANGUAGES.map(lang => [
       lang, mergeCopyTranslations(next, changed, previous.get(lang) ?? {}, cleanCopy(result[lang] ?? {}, defaults)),
     ]));
   } catch {
+    console.warn('Translation response was incomplete or invalid', {section});
     return reply(502, {error: 'No pudimos generar todas las traducciones. No se publicó ningún cambio; intenta de nuevo.'});
   }
 

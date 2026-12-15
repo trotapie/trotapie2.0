@@ -13,10 +13,13 @@ export class InlineCopy {
   readonly busy = input(false);
   readonly icon = input('');
   readonly variant = input<'primary'|'secondary'|'quiet'|undefined>();
+  readonly allowEmpty = input(false);
   readonly valueChanged = output<string>();
   readonly editing = signal<{previous:string; value:string}|null>(null);
   readonly limit = COPY_LIMIT;
-  readonly valid = validCopyText;
+  valid(value: unknown) {
+    return validCopyText(value, this.allowEmpty());
+  }
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 

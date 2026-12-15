@@ -6,9 +6,9 @@ import {HOTEL_TIME_FIELDS} from '../src/app/features/hotels/models/hotel-editor-
 import {normalizarHorarios,resolverHorarios} from '../src/app/data/models/hotel-estancia.interface.ts';
 import {parseTemplate} from '@angular/compiler';
 import {COPY_GROUPS,copyGroups,validCopyText} from '../supabase/functions/_shared/quote-copy.ts';
-import {HOME_COPY} from '../supabase/functions/_shared/home-copy.ts';
+import {HOME_COPY,homeAllowsEmptyCopy} from '../supabase/functions/_shared/home-copy.ts';
 import {DESTINATION_COPY} from '../supabase/functions/_shared/destination-copy.ts';
-import {HOTEL_COPY,hotelInheritsDestinationCopy} from '../supabase/functions/_shared/hotel-copy.ts';
+import {HOTEL_COPY,hotelAllowsEmptyCopy,hotelInheritsDestinationCopy} from '../supabase/functions/_shared/hotel-copy.ts';
 
 const source=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const classCode=(path,name)=>ts.transpile(source(path).slice(source(path).indexOf('export class '+name)).replace('export class','class'),{target:ts.ScriptTarget.ES2022});
@@ -31,7 +31,7 @@ function editor({allowed=true,loadError=false,saveError=false,hotelLoadError=fal
   const dependencies=[settings,{hasPermission:()=>allowed},{success:()=>{},error:message=>errorToasts.push(message)},hotels,texts];
   const code=classCode('src/app/features/configuration/general-settings/general-settings.ts','GeneralSettings');
   const groups={cotizacion:COPY_GROUPS,inicio:copyGroups(HOME_COPY),destino:copyGroups(DESTINATION_COPY),hotel:copyGroups(HOTEL_COPY)};
-  const Editor=new Function('inject','signal','computed','protectUnsavedChanges','QuoteSettingsService','AuthService','TpToastService','HotelSettingsService','HOTEL_TIME_FIELDS','QuoteCopyService','TEXT_GROUPS','TEXT_SECTIONS','emptyDraft','validCopyText','hotelInheritsDestinationCopy','sessionStorage','SELECTION_KEY',`${code};return GeneralSettings;`)(()=>dependencies.shift(),signal,fn=>fn,(dirty,busy)=>({sync(){},confirm:()=>!busy()&&!dirty()}),null,null,null,null,HOTEL_TIME_FIELDS,null,groups,Object.keys(groups),()=>({saved:null,textos:{},error:''}),validCopyText,hotelInheritsDestinationCopy,storage,'test-settings-selection');
+  const Editor=new Function('inject','signal','computed','protectUnsavedChanges','QuoteSettingsService','AuthService','TpToastService','HotelSettingsService','HOTEL_TIME_FIELDS','QuoteCopyService','TEXT_GROUPS','TEXT_SECTIONS','emptyDraft','validCopyText','homeAllowsEmptyCopy','hotelAllowsEmptyCopy','hotelInheritsDestinationCopy','sessionStorage','SELECTION_KEY',`${code};return GeneralSettings;`)(()=>dependencies.shift(),signal,fn=>fn,(dirty,busy)=>({sync(){},confirm:()=>!busy()&&!dirty()}),null,null,null,null,HOTEL_TIME_FIELDS,null,groups,Object.keys(groups),()=>({saved:null,textos:{},error:''}),validCopyText,homeAllowsEmptyCopy,hotelAllowsEmptyCopy,hotelInheritsDestinationCopy,storage,'test-settings-selection');
   return {page:new Editor(),writes,hotelWrites,textWrites,textSections,errorToasts};
 }
 
@@ -203,6 +203,26 @@ test('settings service updates only the singleton and rejects invalid values bef
   assert.deepEqual(calls[7],['update',{horario_whatsapp:null}]);
   query.single=async()=>({data:null,error:{code:'42501'}});
   await assert.rejects(service.save(next,previous),/No pudimos guardar/);
+});
+
+test('optional copy saves as an explicit empty override while titles stay required',async()=>{
+  const {page,textWrites}=editor();
+  await page.load();
+  page.selectTab('texts');
+  page.selectTextScreen('inicio');
+  page.setText('principal','antetitulo','');
+  page.setText('principal','descripcion','   ');
+  page.setText('principal','titulo','');
+  assert.equal(page.textValid(),false);
+  page.setText('principal','titulo',HOME_COPY.principal.titulo);
+  await page.save();
+  assert.deepEqual(textWrites[0].textos,{principal:{antetitulo:'',descripcion:''}});
+
+  page.selectTextScreen('hotel');
+  page.setText('informacion','antetitulo','');
+  await page.save();
+  assert.deepEqual(textWrites[1].textos,{informacion:{antetitulo:''}});
+  assert.equal(page.textValue('informacion','antetitulo',HOTEL_COPY.informacion.antetitulo),'');
 });
 
 test('editing WhatsApp hours participates in the quote settings save and discard flow',async()=>{

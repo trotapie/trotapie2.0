@@ -678,7 +678,7 @@ export class PublicPage implements OnInit, OnDestroy {
     const fallback=this.homeField(group,key).fallback;
     if(this.homeEditor())return fallback;
     if(this.homeCopyPending())return '';
-    return (this.mode==='home' ? this.homeSnapshot()?.textos[group]?.[key] : undefined) || this.text(fallback,english);
+    return (this.mode==='home' ? this.homeSnapshot()?.textos[group]?.[key] : undefined) ?? this.text(fallback,english);
   }
   destinationField(key:'ubicacion'):PublicCopyField {
     return {group:'ficha',key,fallback:DESTINATION_COPY.ficha[key],icon:'pin',variant:'quiet'};

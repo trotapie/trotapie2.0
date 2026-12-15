@@ -34,6 +34,55 @@
   align-items: center;
   gap: 12px;
 }
+.filter-count {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 11px;
+}
+.hotel-filters-dialog {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.hotel-adults-label {
+  display: block;
+  margin: 0 0 .45rem .2rem;
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 500;
+  letter-spacing: .02em;
+}
+.hotel-adults-filter {
+  --tp-switch-row-justify: space-between;
+  display: grid;
+  align-content: center;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+.star-range {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.star-range legend {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.star-range-inputs { display: block; }
+.range-error {
+  color: var(--danger);
+  font-size: 12px;
+  margin-top: 8px;
+}
 
 @media (max-width: 700px) {
   .public-section-heading {
@@ -46,4 +95,5 @@
     align-self: stretch;
     justify-content: space-between;
   }
+  .hotel-filters-dialog { grid-template-columns: minmax(0, 1fr); }
 }

@@ -21,3 +21,6 @@ export const HOME_COPY = {
     mundo: 'El mundo',
   },
 } as const;
+
+export const homeAllowsEmptyCopy = (group: string, key: string) =>
+  group === 'principal' && (key === 'antetitulo' || key === 'descripcion');

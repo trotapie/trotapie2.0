@@ -2,6 +2,7 @@ export const HOTEL_COPY = {
   ficha: {
     descripcion: 'Descubre los horarios, servicios y detalles para planear tu próxima estancia.',
     cotizar: 'Solicitar cotización',
+    notaCotizacion: 'Gratis y sin compromiso.',
     ubicacion: 'Ver ubicación',
   },
   informacion: {
@@ -24,3 +25,6 @@ export const HOTEL_COPY_STORAGE = {
 
 export const hotelInheritsDestinationCopy = (group: string, key: string) =>
   group === 'ficha' && key === 'ubicacion';
+
+export const hotelAllowsEmptyCopy = (group: string, key: string) =>
+  group === 'informacion' && key === 'antetitulo';

@@ -373,17 +373,6 @@
 }
 
 
-.hotel-filters-dialog{display:grid;gap:18px}.filter-count{display:grid;place-items:center;min-width:20px;height:20px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-size:11px}
-.hotel-adults-filter {
-  --tp-switch-row-justify: space-between;
-  display: grid;
-  align-content: center;
-  min-height: 48px;
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  background: var(--surface);
-}
 .hotel-detail-badges {
   display: flex;
   align-items: center;
@@ -402,8 +391,6 @@
   border-top: 1px solid var(--line);
   padding-top: 20px;
 }
-
-.star-range{border:0;padding:0;margin:0;min-width:0}.star-range legend{font-size:13px;margin-bottom:12px}.star-range-inputs{display:block}.range-error{color:var(--danger);font-size:12px;margin-top:8px}
 
 .public-header nav a.active{background:transparent;color:var(--surface);font-weight:600}
 

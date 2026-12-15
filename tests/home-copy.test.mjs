@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {parseTemplate} from '@angular/compiler';
-import {HOME_COPY} from '../supabase/functions/_shared/home-copy.ts';
+import {HOME_COPY,homeAllowsEmptyCopy} from '../supabase/functions/_shared/home-copy.ts';
 import {DESTINATION_COPY} from '../supabase/functions/_shared/destination-copy.ts';
-import {HOTEL_COPY_STORAGE} from '../supabase/functions/_shared/hotel-copy.ts';
+import {HOTEL_COPY_STORAGE,hotelAllowsEmptyCopy} from '../supabase/functions/_shared/hotel-copy.ts';
 import {PROMOTIONS_COPY} from '../supabase/functions/_shared/promotions-copy.ts';
 import {CIRCUITS_COPY} from '../supabase/functions/_shared/circuits-copy.ts';
-import {changedCopy,cleanCopy,COPY_LANGUAGES,copyGroups,mergeCopyTranslations,QUOTE_COPY,validCopyText} from '../supabase/functions/_shared/quote-copy.ts';
+import {changedCopy,cleanCopy,COPY_LANGUAGES,copyGroups,mergeCopyTranslations,QUOTE_COPY,readStoredCopy,validCopyText} from '../supabase/functions/_shared/quote-copy.ts';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const publicPath='src/app/features/public/explore/public';
@@ -39,12 +39,13 @@ test('Inicio shows published text first, waits on language changes, and falls ba
   let pending=true;
   const page=Object.assign(new Page(),{
     mode:'home', homeEditor:()=>null, homeCopyPending:()=>pending,
-    homeSnapshot:()=>({language:'en',textos:{principal:{titulo:'Your published headline'}}}),
+    homeSnapshot:()=>({language:'en',textos:{principal:{titulo:'Your published headline',descripcion:''}}}),
     text:(_spanish,english)=>english,
   });
   assert.equal(page.homeText('principal','titulo','Fallback headline'),'');
   pending=false;
   assert.equal(page.homeText('principal','titulo','Fallback headline'),'Your published headline');
+  assert.equal(page.homeText('principal','descripcion','Fallback description'),'');
   assert.equal(page.homeText('filtros','mexico','Mexico'),'Mexico');
   page.mode='destinos';
   assert.equal(page.homeText('principal','titulo','Fallback headline'),'Fallback headline');
@@ -94,8 +95,8 @@ test(`the Edge Function publishes ${section} in one batch, or leaves it unchange
   const backend={
     from(table){return {select(){return this;},eq(column,section){
       reads.push([table,column,section]);
-      if(table==='textos_configurables')return {single:async()=>({data:{version:3,textos:old}})};
-      return Promise.resolve({data:COPY_LANGUAGES.map(idioma=>({idioma,textos:{[group]:{[updatedKey]:'Old'},[sharedGroup]:{[sharedKey]:'Existing'}}}))});
+      if(table==='textos_configurables')return {single:async()=>({data:{version:3,textos:{...old,retired:{label:'Anterior'}}}})};
+      return Promise.resolve({data:COPY_LANGUAGES.map(idioma=>({idioma,textos:{[group]:{[updatedKey]:'Old'},[sharedGroup]:{[sharedKey]:'Existing'},retired:{label:'Old'}}}))});
     }};},
     rpc:async (...args)=>{publishes.push(args);return {data:4};},
   };
@@ -103,11 +104,15 @@ test(`the Edge Function publishes ${section} in one batch, or leaves it unchange
   const translate=async (_url,{body})=>{
     batches.push(JSON.parse(body));
     return Response.json({ok:true,traducciones:Object.fromEntries(
-      COPY_LANGUAGES.filter(lang=>!incomplete||lang!=='de').map(lang=>[lang,{[group]:{[updatedKey]:`${lang}: Un nuevo viaje`}}])
+      COPY_LANGUAGES.filter(lang=>!incomplete||lang!=='de').map(lang=>[lang,Object.fromEntries(
+        Object.entries(JSON.parse(body).textos).map(([group,fields])=>[
+          group,Object.fromEntries(Object.entries(fields).map(([key,value])=>[key,`${lang}: ${value}`])),
+        ])
+      )])
     )});
   };
-  new Function('Deno','createClient','fetch','changedCopy','cleanCopy','COPY_LANGUAGES','mergeCopyTranslations','QUOTE_COPY','HOME_COPY','DESTINATION_COPY','HOTEL_COPY_STORAGE','PROMOTIONS_COPY','CIRCUITS_COPY',code)(
-    deno,(_url,_key,options)=>options?user:backend,translate,changedCopy,cleanCopy,COPY_LANGUAGES,mergeCopyTranslations,QUOTE_COPY,HOME_COPY,DESTINATION_COPY,HOTEL_COPY_STORAGE,PROMOTIONS_COPY,CIRCUITS_COPY,
+  new Function('Deno','createClient','fetch','changedCopy','cleanCopy','COPY_LANGUAGES','mergeCopyTranslations','QUOTE_COPY','readStoredCopy','HOME_COPY','homeAllowsEmptyCopy','DESTINATION_COPY','HOTEL_COPY_STORAGE','hotelAllowsEmptyCopy','PROMOTIONS_COPY','CIRCUITS_COPY',code)(
+    deno,(_url,_key,options)=>options?user:backend,translate,changedCopy,cleanCopy,COPY_LANGUAGES,mergeCopyTranslations,QUOTE_COPY,readStoredCopy,HOME_COPY,homeAllowsEmptyCopy,DESTINATION_COPY,HOTEL_COPY_STORAGE,hotelAllowsEmptyCopy,PROMOTIONS_COPY,CIRCUITS_COPY,
   );
   const save=(textos=next)=>handler(new Request('http://localhost',{method:'POST',headers:{Authorization:'Bearer mock'},body:JSON.stringify({seccion:section,version:3,textos})}));
   assert.equal((await save()).status,200);
@@ -120,9 +125,34 @@ test(`the Edge Function publishes ${section} in one batch, or leaves it unchange
   assert.equal((await save()).status,502);
   assert.equal(publishes.length,1);
   assert.equal((await save({cliente:{telefono:'No permitido'}})).status,400);
+  const optional = section==='hotel' ? {informacion:{antetitulo:''}} :
+    section==='inicio' ? {principal:{antetitulo:'',descripcion:''}} : null;
+  if(optional){
+    const submitted=structuredClone(old);
+    for(const [group,fields] of Object.entries(optional)) Object.assign(submitted[group]??={},fields);
+    assert.equal((await save(submitted)).status,200);
+    assert.deepEqual(publishes.at(-1)[1].p_textos,submitted);
+    for(const language of COPY_LANGUAGES){
+      for(const [group,fields] of Object.entries(optional)){
+        for(const key of Object.keys(fields)) assert.equal(publishes.at(-1)[1].p_traducciones[language][group][key],'');
+      }
+    }
+  }
   allowed=false;
   assert.equal((await save()).status,403);
   assert.equal(batches.length,2);
+  if(section==='hotel'){
+    allowed=true;
+    incomplete=false;
+    const request={ficha:{notaCotizacion:'Gratis y sin compromiso prueba.'},informacion:{antetitulo:''}};
+    assert.equal((await save(request)).status,200);
+    assert.deepEqual(batches.at(-1).textos,{ficha:request.ficha});
+    assert.deepEqual(publishes.at(-1)[1].p_textos,request);
+    for(const language of COPY_LANGUAGES){
+      assert.equal(publishes.at(-1)[1].p_traducciones[language].informacion.antetitulo,'');
+      assert.equal(publishes.at(-1)[1].p_traducciones[language].ficha.notaCotizacion,`${language}: Gratis y sin compromiso prueba.`);
+    }
+  }
 });
 }
 
@@ -148,11 +178,11 @@ test('the Edge Function translates the regime title and description in one batch
         .map(([index, text]) => [index, `${lang}: ${text}`]))},
     ]))});
   };
-  new Function('Deno','createClient','fetch','COPY_LANGUAGES','QUOTE_COPY','HOME_COPY','DESTINATION_COPY','HOTEL_COPY_STORAGE','PROMOTIONS_COPY','CIRCUITS_COPY',code)(
+  new Function('Deno','createClient','fetch','COPY_LANGUAGES','QUOTE_COPY','HOME_COPY','homeAllowsEmptyCopy','DESTINATION_COPY','HOTEL_COPY_STORAGE','hotelAllowsEmptyCopy','PROMOTIONS_COPY','CIRCUITS_COPY',code)(
     deno, (_url, _key, options) => {
       assert.ok(options, 'translation must not use a database service role');
       return user;
-    }, translate, COPY_LANGUAGES, QUOTE_COPY, HOME_COPY, DESTINATION_COPY, HOTEL_COPY_STORAGE, PROMOTIONS_COPY, CIRCUITS_COPY,
+    }, translate, COPY_LANGUAGES, QUOTE_COPY, HOME_COPY, homeAllowsEmptyCopy, DESTINATION_COPY, HOTEL_COPY_STORAGE, hotelAllowsEmptyCopy, PROMOTIONS_COPY, CIRCUITS_COPY,
   );
 
   const fragments = ['Alojamiento y Desayuno', 'La tarifa incluye el desayuno.', 'Desayuno Americano', 'Desayuno Buffet', 'Desayuno Continental'];

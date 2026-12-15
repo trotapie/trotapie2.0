@@ -14,9 +14,9 @@ import {HotelHorarios} from '../../../data/models/hotel-estancia.interface';
 import {HOTEL_TIME_FIELDS} from '../../hotels/models/hotel-editor-model';
 import {QuoteCopyService, type CopySection, type QuoteCopySnapshot} from '../../quotations/services/quote-copy.service';
 import {COPY_GROUPS, copyGroups, validCopyText, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
-import {HOME_COPY} from '../../../../../supabase/functions/_shared/home-copy';
+import {HOME_COPY, homeAllowsEmptyCopy} from '../../../../../supabase/functions/_shared/home-copy';
 import {DESTINATION_COPY} from '../../../../../supabase/functions/_shared/destination-copy';
-import {HOTEL_COPY, hotelInheritsDestinationCopy} from '../../../../../supabase/functions/_shared/hotel-copy';
+import {HOTEL_COPY, hotelAllowsEmptyCopy, hotelInheritsDestinationCopy} from '../../../../../supabase/functions/_shared/hotel-copy';
 import {PROMOTIONS_COPY} from '../../../../../supabase/functions/_shared/promotions-copy';
 import {CIRCUITS_COPY} from '../../../../../supabase/functions/_shared/circuits-copy';
 import {QuoteCopyPreview} from '../quote-copy-preview/quote-copy-preview';
@@ -64,7 +64,11 @@ export class GeneralSettings implements OnInit {
   readonly textDirty=computed(()=>this.isTextDirty(this.textScreen()));
   readonly anyTextDirty=computed(()=>TEXT_SECTIONS.some(section=>this.isTextDirty(section)));
   readonly textValid=computed(()=>TEXT_GROUPS[this.textScreen()].every(group=>group.fields.every(field=>
-    validCopyText(this.textValue(group.key,field.key,field.text)))));
+    validCopyText(this.textValue(group.key,field.key,field.text),this.allowsEmptyText(group.key,field.key)))));
+  allowsEmptyText(group:string,key:string){
+    const section=this.textScreen();
+    return section==='hotel' ? hotelAllowsEmptyCopy(group,key) : section==='inicio' && homeAllowsEmptyCopy(group,key);
+  }
   isTextDirty(section:CopySection){
     const {saved,textos}=this.textDrafts()[section];
     return !!saved&&TEXT_GROUPS[section].some(group=>group.fields.some(({key,text})=>{

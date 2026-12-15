@@ -12,7 +12,7 @@ const information='src/app/features/hotels/components/hotel-information/hotel-in
 
 test('Hoteles uses a data-driven eyebrow and disables real actions in the preview',()=>{
   assert.deepEqual(copyGroups(HOTEL_COPY).flatMap(({key,fields})=>fields.map(field=>`${key}.${field.key}`)),[
-    'ficha.descripcion','ficha.cotizar','ficha.ubicacion',
+    'ficha.descripcion','ficha.cotizar','ficha.notaCotizacion','ficha.ubicacion',
     'informacion.antetitulo','informacion.titulo','informacion.horarios','informacion.elHotel','informacion.amenidades',
     'informacion.ubicacion','informacion.compartir','informacion.cotizar',
   ]);
@@ -23,6 +23,7 @@ test('Hoteles uses a data-driven eyebrow and disables real actions in the previe
   assert.deepEqual(cleanCopy(customTabs,HOTEL_COPY_STORAGE),customTabs);
   for(const path of [page,information]) assert.equal(parseTemplate(read(path+'.html'),path).errors,null);
   assert.match(read(page+'.html'),/class="hotel-photo-gallery"[^>]+\[inert\]="!!hotelEditor\(\)"/);
+  assert.match(read(page+'.html'),/class="hotel-quote-note"[\s\S]*?hotelLabel; context:\{key:'notaCotizacion'/);
   const informationTemplate=read(information+'.html');
   assert.match(informationTemplate,/\*ngTemplateOutlet="copyEditor\(\); context:copyField\(tab.copyKey\)"/);
   assert.match(informationTemplate,/@if \(copyEditor\(\)\) \{\s*<span class="accordion-preview"[\s\S]*?@else \{\s*<button[^>]+\(click\)="select\(tab.key\)"/);

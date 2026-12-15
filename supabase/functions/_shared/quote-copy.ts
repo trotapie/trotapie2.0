@@ -84,17 +84,19 @@ export function copyOverride(block: CopyBlock, fallback: string): string | undef
 
 const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
-export const validCopyText = (value: unknown): value is string =>
-  typeof value === 'string' && !!value.trim() && value.length <= COPY_LIMIT && !/[{}]/.test(value);
+export const validCopyText = (value: unknown, allowEmpty = false): value is string =>
+  typeof value === 'string' && (allowEmpty || !!value.trim()) && value.length <= COPY_LIMIT && !/[{}]/.test(value);
 
-// Only known keys and plain, non-empty text; omitted keys use the app's defaults.
-export function cleanCopy(value: unknown, defaults: CopyBlock = QUOTE_COPY): CopyBlock {
+// Omitted keys use the app's defaults; explicitly empty optional text overrides them.
+export function cleanCopy(
+  value: unknown, defaults: CopyBlock = QUOTE_COPY, allowsEmpty?: (group: string, key: string) => boolean,
+): CopyBlock {
   if (!object(value)) throw new Error('El bloque de textos no es válido.');
   const result: CopyBlock = {};
   for (const [group, fields] of Object.entries(value)) {
     if (!Object.hasOwn(defaults, group) || !object(fields)) throw new Error('Hay un grupo de textos desconocido.');
     for (const [key, text] of Object.entries(fields)) {
-      if (!Object.hasOwn(defaults[group], key) || !validCopyText(text))
+      if (!Object.hasOwn(defaults[group], key) || !validCopyText(text, allowsEmpty?.(group, key)))
         throw new Error('Hay un texto vacío, demasiado largo o con variables.');
       (result[group] ??= {})[key] = text.trim();
     }
@@ -106,8 +108,23 @@ export function changedCopy(previous: CopyBlock, next: CopyBlock): CopyBlock {
   const changed: CopyBlock = {};
   for (const [group, fields] of Object.entries(next))
     for (const [key, text] of Object.entries(fields))
-      if (previous[group]?.[key] !== text) (changed[group] ??= {})[key] = text;
+      if (text && previous[group]?.[key] !== text) (changed[group] ??= {})[key] = text;
   return changed;
+}
+
+// Snapshots from older versions may contain retired fields or incomplete translations.
+export function readStoredCopy(value: unknown, next: CopyBlock): CopyBlock {
+  const result: CopyBlock = {};
+  if (!object(value)) return result;
+  for (const [group, fields] of Object.entries(next)) {
+    const stored = value[group];
+    if (!object(stored)) continue;
+    for (const [key, source] of Object.entries(fields)) {
+      const text = Object.hasOwn(stored, key) ? stored[key] : undefined;
+      if (validCopyText(text, source === '')) (result[group] ??= {})[key] = text.trim();
+    }
+  }
+  return result;
 }
 
 export function mergeCopyTranslations(
@@ -116,8 +133,9 @@ export function mergeCopyTranslations(
   const result: CopyBlock = {};
   for (const [group, fields] of Object.entries(next))
     for (const key of Object.keys(fields)) {
-      const text = changed[group]?.[key] !== undefined ? translated[group]?.[key] : previous[group]?.[key];
-      if (!validCopyText(text)) throw new Error('Google no devolvió todas las traducciones válidas.');
+      const source = fields[key];
+      const text = source === '' ? '' : changed[group]?.[key] !== undefined ? translated[group]?.[key] : previous[group]?.[key];
+      if (!validCopyText(text, source === '')) throw new Error('Google no devolvió todas las traducciones válidas.');
       (result[group] ??= {})[key] = text;
     }
   return result;

@@ -31,7 +31,7 @@ h3 { margin:0 0 20px; font-size:20px; letter-spacing:-.03em; }
 .schedule-grid strong.missing { font-size:17px; color:var(--muted); }
 .description { white-space:pre-line; line-height:1.8; max-width:1000px; overflow-wrap:anywhere; }
 .note { color:var(--muted); font-size:12px; line-height:1.7; margin:18px 0 0; }
-.amenity-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; list-style:disc outside; padding:0; margin:0; text-align:start; }
+.amenity-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px 14px; list-style:disc outside; padding:0; margin:0; text-align:start; }
 .amenity-grid li { margin-inline-start:1.25em; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
 .amenity-grid li::marker { color:var(--brand); }
 .amenity-note { display:flex; align-items:flex-start; gap:8px; text-align:start; }

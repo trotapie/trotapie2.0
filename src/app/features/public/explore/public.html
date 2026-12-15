@@ -17,9 +17,13 @@
     @if (mode === 'home') {
       <section class="public-hero">
         <div class="public-hero-copy">
-          <span class="eyebrow"><ng-container *ngTemplateOutlet="homeCopy; context:{group:'principal',key:'antetitulo',en:'Travel feels different with Trotapie'}"/></span>
+          @if(homeEditor() || homeText('principal','antetitulo','Travel feels different with Trotapie').trim()){
+            <span class="eyebrow"><ng-container *ngTemplateOutlet="homeCopy; context:{group:'principal',key:'antetitulo',en:'Travel feels different with Trotapie'}"/></span>
+          }
           <h1><ng-container *ngTemplateOutlet="homeCopy; context:{group:'principal',key:'titulo',en:'Some places stay with you.'}"/></h1>
-          <p><ng-container *ngTemplateOutlet="homeCopy; context:{group:'principal',key:'descripcion',en:'Find your next getaway among beaches, cities and experiences worth living. We help you get there.'}"/></p>
+          @if(homeEditor() || homeText('principal','descripcion','Find your next getaway among beaches, cities and experiences worth living. We help you get there.').trim()){
+            <p><ng-container *ngTemplateOutlet="homeCopy; context:{group:'principal',key:'descripcion',en:'Find your next getaway among beaches, cities and experiences worth living. We help you get there.'}"/></p>
+          }
           @if(homeEditor(); as editor){
             <span class="preview-hero-action"><ng-container *ngTemplateOutlet="editor; context:homeField('principal','boton','globe','primary')"/></span>
           } @else {
@@ -103,7 +107,7 @@
                 } @else {
                   <a tpButton variant="primary" icon="quote" [routerLink]="['/solicitar', id]">{{hotelText('cotizar','Request a quote')}}</a>
                 }
-                <small class="hotel-quote-note">{{ text('Gratis y sin compromiso.', 'Free, with no obligation.') }}</small>
+                 <small class="hotel-quote-note"><ng-container *ngTemplateOutlet="hotelLabel; context:{key:'notaCotizacion',en:'Free, with no obligation.'}"/></small>
              } @else if (!destinationEditor() && page().items.length) {
                <button tpButton type="button" variant="primary" aria-controls="hotels-heading"
                  (click)="hotelSuggestions()?.focusHeading()">{{ text('Ver hoteles', 'View hotels') }}</button>
@@ -307,13 +311,6 @@
            </div>
          }
          @if (mode !== 'destino' && !featuredExperience && !id) {
-          <tp-quick-filters
-            [title]="homeText('filtros','experiencia','Choose an experience')"
-            [titleTemplate]="homeEditor()?experienceTitle:null"
-            [options]="experienceFilters()"
-            [selected]="homeEditor()?'playa':experience()"
-            (changed)="changeExperience($event)"
-          />
            @if(homeEditor(); as editor){
              <tp-filter-bar [showSearch]="false">
                <ng-container *ngTemplateOutlet="editor; context:homeField('filtros','mexico','pin','primary')"/>
@@ -339,7 +336,14 @@
             >
                {{ homeText('filtros','mundo','The world') }}
             </button></tp-filter-bar
-          >}
+           >}
+           <tp-quick-filters
+             [title]="homeText('filtros','experiencia','Choose an experience')"
+             [titleTemplate]="homeEditor()?experienceTitle:null"
+             [options]="experienceFilters()"
+             [selected]="homeEditor()?'playa':experience()"
+             (changed)="changeExperience($event)"
+           />
            @if(type()==='INTERNACIONAL'){
             <tp-international-filters [countries]="countries()" [region]="region()" [country]="country()" [busy]="loading()" [english]="data.language.language()==='en'" (regionChanged)="changeRegion($event)" (countryChanged)="changeCountry($event)" (cleared)="clearGeography()" />
           }
@@ -545,8 +549,11 @@
         <p class="range-error" role="alert">{{text('El mínimo no puede ser mayor que el máximo.','The minimum cannot exceed the maximum.')}}</p>
       }
     </fieldset>
-    <tp-switch class="hotel-adults-filter" [label]="text('Solo adultos', 'Adults only')"
-      [ngModel]="hotelFilterDraft().adultsOnly" (ngModelChange)="changeHotelFilter('adultsOnly', $event)"/>
+    <div>
+      <span class="hotel-adults-label">{{text('Tipo de estancia', 'Stay type')}}</span>
+      <tp-switch class="hotel-adults-filter" [label]="text('Solo adultos', 'Adults only')"
+        [ngModel]="hotelFilterDraft().adultsOnly" (ngModelChange)="changeHotelFilter('adultsOnly', $event)"/>
+    </div>
     <tp-multiselect [label]="text('Ordenar', 'Sort by')" [options]="hotelSortOptions()" [single]="true"
       [ngModel]="hotelSortSelection()" (ngModelChange)="changeHotelFilter('sort', $event[0])"/>
   </div>
