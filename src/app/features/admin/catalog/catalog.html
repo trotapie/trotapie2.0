@@ -295,7 +295,7 @@
 </tp-dialog>
 <tp-dialog
   [open]="editorOpen()"
-  [title]="(selected() ? 'Editar ' : 'Crear ') + definition().singular"
+  [title]="kind==='destinos' && selected() ? 'Datos básicos del destino' : (selected() ? 'Editar ' : 'Crear ') + definition().singular"
   [explicitClose]="kind === 'catalogos' && catalog() === 'regimen_hotel'"
   [busy]="saving()"
   (closed)="closeEditor()"
@@ -355,8 +355,8 @@
       (cancelled)="closeEditor()"
     >
       @if (selected() && canEdit() && kind !== 'clientes' && !(kind==='empleados' && selected()!.title.trim().toLowerCase()==='otro')) {
-        <button form-leading-action tpButton type="button" icon="trash" variant="danger" (click)="removeOpen.set(true)">
-          {{ kind === 'destinos' ? 'Desactivar destino' : 'Eliminar registro' }}
+        <button form-leading-action tpButton type="button" [icon]="activatingDestination()?'check':'trash'" [variant]="activatingDestination()?'secondary':'danger'" (click)="editorError.set('');removeOpen.set(true)">
+          {{ activatingDestination() ? 'Activar destino' : kind === 'destinos' ? 'Desactivar destino' : 'Eliminar registro' }}
         </button>
       }
     </tp-resource-form>
@@ -388,13 +388,13 @@
 </tp-dialog>
 <tp-dialog
   [open]="removeOpen()"
-  [title]="kind === 'destinos' ? 'Desactivar destino' : 'Eliminar este registro'"
+  [title]="activatingDestination() ? 'Activar destino' : kind === 'destinos' ? 'Desactivar destino' : 'Eliminar este registro'"
   [busy]="removing()"
   (closed)="removeOpen.set(false)"
   ><p>
     {{
       kind === 'destinos'
-        ? 'El destino dejará de mostrarse en el catálogo público. Puedes volver a activarlo desde su edición.'
+        ? selected()?.title + (activatingDestination() ? ' volverá a estar activo en el catálogo.' : ' dejará de mostrarse en el catálogo público. Podrás reactivarlo desde este menú.')
         : 'Esta acción elimina el registro. Los datos relacionados pueden impedir su eliminación para conservar el historial.'
     }}
   </p>
@@ -404,8 +404,8 @@
   <div class="dialog-actions">
     <button tpButton icon="close" [disabled]="removing()" (click)="removeOpen.set(false)">
       Cancelar</button
-    ><button tpButton icon="trash" variant="danger" [busy]="removing()" (click)="remove()">
-      Confirmar {{ kind === 'destinos' ? 'desactivación' : 'eliminación' }}
+    ><button tpButton [icon]="activatingDestination()?'check':'trash'" [variant]="activatingDestination()?'primary':'danger'" [busy]="removing()" (click)="remove()">
+      Confirmar {{ activatingDestination() ? 'activación' : kind === 'destinos' ? 'desactivación' : 'eliminación' }}
     </button>
   </div></tp-dialog
 >

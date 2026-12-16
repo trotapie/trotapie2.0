@@ -1,4 +1,6 @@
-import {Component, computed, inject, signal, OnInit} from '@angular/core';
+import {Component, computed, inject, resource, signal, OnInit} from '@angular/core';
+import {DestinationZonesService, type Zone} from '../../../data/queries/destination-zones.service';
+import {ZoneDialog} from '../../../shared/components/zone-dialog/zone-dialog';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {FormsModule} from '@angular/forms';
 import {ResourceService} from '../../admin/catalog/services/resource.service';
@@ -27,7 +29,7 @@ import {replaceAmenityGroup,type AmenityGroup,type HotelAmenityGroupAssignment} 
 
 @Component({
   selector:'tp-hotel-editor',
-  imports:[RouterLink,FormsModule,PageHeader,Button,Field,State,TpSelectSearchComponent,TpMultiselectComponent,HotelDestinationSelect,LocationEditor,ImagePreview,Dialog,LanguageMenu],
+  imports:[ZoneDialog,RouterLink,FormsModule,PageHeader,Button,Field,State,TpSelectSearchComponent,TpMultiselectComponent,HotelDestinationSelect,LocationEditor,ImagePreview,Dialog,LanguageMenu],
   templateUrl:'./hotel-editor.html',
   styleUrls:['./hotel-editor.scss','./hotel-photo-folders.scss','./hotel-details.scss']
 })
@@ -47,6 +49,33 @@ export class HotelEditor implements OnInit {
   readonly importError=signal('');
   readonly error=signal('');
   readonly model=signal<Row|null>(null);
+  private zoneService=inject(DestinationZonesService);
+  readonly zoneDialog=signal(false);
+  readonly canCreateZone=computed(()=>this.resources.data.auth.hasPermission('destinos.edit'));
+  readonly destinationId=computed(()=>Number(this.model()?.['catalogo_destino_id'])||undefined);
+  readonly zones=resource({
+    params:()=>this.destinationId(),
+    loader:({params})=>this.zoneService.options(params)
+  });
+  readonly zoneOptions=computed<TpSelectSearchOption[]>(()=>{
+    const assigned=hotelIds(this.model()?.['zoneIds']);
+    return this.zones.hasValue()?this.zones.value()
+      .filter(zone=>zone.activa||assigned.includes(zone.id))
+      .map(zone=>({value:zone.id,label:zone.nombre+(zone.activa?'':' (inactiva)')})):[];
+  });
+  changeDestination(id:number|null){
+    if(this.destinationId()===(id??undefined))return;
+    this.model.update(model=>({...model!,catalogo_destino_id:id,zoneIds:[]}));
+  }
+  changeZones(ids:number[]){
+    this.model.update(model=>({...model!,zoneIds:ids}));
+  }
+  zoneCreated(zone:Zone){
+    this.zoneDialog.set(false);
+    this.changeZones([...hotelIds(this.model()?.['zoneIds']),zone.id]);
+    this.zones.reload();
+    this.toast.success('Zona creada. Guarda el hotel para asignarla.');
+  }
   readonly fields=signal<FieldDefinition[]>([]);
   readonly optionsError=signal('');
   readonly optionsLoading=signal(false);

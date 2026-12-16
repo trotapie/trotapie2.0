@@ -1,4 +1,5 @@
 import {PublicNavigation} from '../../../shared/components/public-navigation/public-navigation';
+import {hotelZoneLabel} from '../../../data/utils/hotel-zones';
 import {ImagenesCarruselComponent} from '../../../shared/components/imagenes-carrusel/imagenes-carrusel.component';
 import {RangeSlider} from '../../../shared/components/range-slider/range-slider';
 import {Dialog} from '../../../shared/components/dialog/dialog';
@@ -272,7 +273,7 @@ export class PublicPage implements OnInit, OnDestroy {
   protected readonly hotelEyebrow = computed(() => {
     const hotel = this.detailRecord();
     const destination = hotel?.catalogoDestino?.nombre?.trim() || hotel?.destino?.nombre?.trim();
-    const zone = hotel?.zona?.trim();
+    const zone = hotelZoneLabel(hotel?.zonas);
     return [destination, zone].filter(Boolean).join(' · ');
   });
   protected hotelDetailBadges = computed(() => this.hotelBadges(this.detailRecord() ?? {}));

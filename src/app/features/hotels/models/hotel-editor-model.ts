@@ -38,7 +38,10 @@ export function setHotelContentValue(model:HotelData,languageId:number,key:'nomb
 export function hotelEditorDraft(detail:HotelData):HotelData {
   const spanish=detail['traducciones']?.find((item:HotelData)=>Number(item['idioma_id'])===1);
   const activityIds=hotelIds(detail['actividad_ids']??detail['actividades']?.map((item:HotelData)=>item['id']));
+  const zoneIds=hotelIds(detail['zonas']?.map((link:HotelData)=>link['zona_id']));
   return {...detail,
+    zoneIds,
+    originalZoneIds:zoneIds,
     solo_adultos:detail['conceptos_publicos']?.some((item:HotelData)=>item['concepto_clave']==='solo_adultos') ?? false,
     proxima_apertura:detail['conceptos_publicos']?.some((item:HotelData)=>item['concepto_clave']==='proxima_apertura') ?? false,
     horarios:{...(Object.hasOwn(detail,'horarios_configurados')?detail['horarios_configurados']:detail['horarios'])},
@@ -82,8 +85,14 @@ export function hotelDetailPayload(model:HotelData){
     plan_todo_incluido:Object.hasOwn(model,'planDescripcion')?plan(model['planDescripcion']):spanish?.['plan_todo_incluido']||null});
   const schedules=Object.fromEntries(HOTEL_TIME_FIELDS.map(field=>[field.key,model['horarios']?.[field.key]]).filter(([,value])=>!!value));
   const activityIds=hotelIds(model['activityIds']);
+  const zones=new Set(hotelIds(model['zoneIds']));
+  const originalZones=new Set(hotelIds(model['originalZoneIds']));
+  const cambios_zonas=[
+    ...[...zones].filter(id=>!originalZones.has(id)).map(id=>({id,asociar:true})),
+    ...[...originalZones].filter(id=>!zones.has(id)).map(id=>({id,asociar:false}))
+  ];
   return {nombre_hotel:text(model['nombre_hotel']),descripcion:text(model['descripcion'])||null,
-    zona:text(model['zona'])||null,solo_adultos:model['solo_adultos']===true,proxima_apertura:model['proxima_apertura']===true,
+    cambios_zonas,solo_adultos:model['solo_adultos']===true,proxima_apertura:model['proxima_apertura']===true,
     orden:number(model['orden']),estrellas:number(model['estrellas']),fondo:text(model['fondo'])||null,ubicacion:text(model['ubicacion'])||null,
     destino_id:number(model['destino_id']),catalogo_destino_id:number(model['catalogo_destino_id']),descuento_id:number(model['descuento_id']),
     regimen_id:number(model['regimen_id']),regimen_ids:hotelIds(model['regimeIds']??[model['regimen_id']]),actividad_ids:activityIds,room_type_ids:hotelIds(model['roomTypeIds']),

@@ -8,22 +8,30 @@ import {TpToastService} from '../../../shared/services/tp-toast.service';
 import {AttractionsWorkspace} from '../components/attractions-workspace/attractions-workspace';
 import {LanguageMenu} from '../../../shared/components/language-menu/language-menu';
 import {LocationEditor} from '../../../shared/components/location-editor/location-editor';
+import {DestinationZones} from '../components/destination-zones';
 import {driveImageThumbnailUrl} from '../../../data/utils/drive-image-url';
 import {TpSelectSearchComponent} from '../../../shared/components/tp-select-search/tp-select-search.component';
 import {availableQuickFactTypes, appendQuickFact} from '../utils/quick-facts';
 import {Component,inject,signal,OnInit} from '@angular/core';import {RouterLink,ActivatedRoute} from '@angular/router';import {FormsModule} from '@angular/forms';import {DestinationEditorService} from '../services/destination-editor.service';import type {IPreviewDestinoAdmin,IActividadPreviewAdmin} from '../../../data/queries/supabase.service';import {PageHeader} from '../../../shared/components/page-header/page-header';import {Button} from '../../../shared/components/button/button';import {Field} from '../../../shared/components/field/field';import {State} from '../../../shared/components/state/state';import {Dialog} from '../../../shared/components/dialog/dialog';import {ImageComposer} from '../../../shared/components/image-composer/image-composer';import {Icon} from '../../../shared/components/icon/icon';
-@Component({selector:'tp-destination-editor',imports:[AttractionsWorkspace,LanguageMenu,LocationEditor,TpSelectSearchComponent,RouterLink,FormsModule,PageHeader,Button,Field,State,Dialog,ImageComposer,Icon],templateUrl:'./destination-editor.html',styleUrl:'./destination-editor.scss'})
+@Component({selector:'tp-destination-editor',imports:[DestinationZones,AttractionsWorkspace,LanguageMenu,LocationEditor,TpSelectSearchComponent,RouterLink,FormsModule,PageHeader,Button,Field,State,Dialog,ImageComposer,Icon],templateUrl:'./destination-editor.html',styleUrl:'./destination-editor.scss'})
 export class DestinationEditor implements OnInit {toast=inject(TpToastService);service=inject(DestinationEditorService);route=inject(ActivatedRoute);id=Number(this.route.snapshot.paramMap.get('id'));loading=signal(true);error=signal('');saving=signal(false);model=signal<IPreviewDestinoAdmin|null>(null);tab=signal('text');language=signal(1);activity=signal<IActividadPreviewAdmin|null>(null);image=signal<Record<string,any>|null>(null);imageDialog=signal(false);newImage='';driveFolder='';translatingImage=signal(false);private originalImage:Record<string,any>|null=null;private translatedKeys=new WeakMap<object,string>();private editorTranslationKey:string|undefined;private dragIndex:number|null=null;
   private changes=new ChangeTracker<IPreviewDestinoAdmin>();
   private router=inject(Router);
+  readonly tabs=[
+    {id:'text',label:'Textos',icon:'edit'},
+    {id:'location',label:'Ubicación',icon:'pin'},
+    {id:'zones',label:'Zonas',icon:'map'},
+    {id:'facts',label:'Datos rápidos',icon:'grid'},
+    {id:'activities',label:'Atracciones y fotografías',icon:'star'}
+  ];
   constructor(){
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params=>{
       const section=params.get('section');
-      this.tab.set(section&&['text','location','facts','activities'].includes(section)?section:'text');
+      this.tab.set(section&&this.tabs.some(tab=>tab.id===section)?section:'text');
     });
   }
   selectTab(section:string){
-    if(!['text','location','facts','activities'].includes(section))return;
+    if(!this.tabs.some(tab=>tab.id===section))return;
     void this.router.navigate([],{
       relativeTo:this.route,
       queryParams:{section},

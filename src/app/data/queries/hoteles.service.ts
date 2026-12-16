@@ -7,6 +7,7 @@ import { LanguageService as TranslocoService } from '../../core/services/languag
 import { normalizarHorarios, normalizarPlan, resolverHorarios } from '../models/hotel-estancia.interface';
 import { hotelRegimeDetails } from '../utils/hotel-regime-details';
 import { HOTEL_PUBLIC_CONCEPTS_EMBED } from '../utils/hotel-catalog-filters';
+import { HOTEL_ZONES_EMBED } from '../utils/hotel-zones';
 
 const ES_ID = 1;
 
@@ -365,7 +366,7 @@ export class HotelesService {
 
     const columns = `
     id,
-    zona,
+    ${HOTEL_ZONES_EMBED},
     ${HOTEL_PUBLIC_CONCEPTS_EMBED},
     ubicacion,
     horarios,

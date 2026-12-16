@@ -267,21 +267,26 @@ export class DestinosService {
   }
 
   async activarCatalogoDestinoAdmin(id: number) {
-    const { error } = await this.client
-      .from('catalogo_destinos')
-      .update({ activo: true })
-      .eq('id', id);
-
-    if (error) throw error;
+    return this.cambiarEstadoDestino(id, true);
   }
 
   async desactivarCatalogoDestinoAdmin(id: number) {
-    const { error } = await this.client
-      .from('catalogo_destinos')
-      .update({ activo: false })
-      .eq('id', id);
+    return this.cambiarEstadoDestino(id, false);
+  }
 
-    if (error) throw error;
+  private async cambiarEstadoDestino(id: number, activo: boolean) {
+    const {data, error} = await this.client.rpc('cambiar_estado_destino_admin', {
+      p_destino_id: id, p_activo: activo
+    });
+    // Older environments only allow direct updates by administrators.
+    if (error?.code === 'PGRST202') {
+      const result = await this.client.from('catalogo_destinos').update({activo})
+        .eq('id', id).select('activo').maybeSingle();
+      if (!result.error && result.data?.activo === activo) return;
+      throw new Error('No se pudo cambiar el estado. Revisa los permisos de edición de destinos.');
+    }
+    if (error) throw new Error(error.message);
+    if (data !== activo) throw new Error('No se pudo confirmar el cambio de estado del destino.');
   }
 
   async crearCatalogoDestinoAdmin(payload: {

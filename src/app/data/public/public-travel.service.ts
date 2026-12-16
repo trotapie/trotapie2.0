@@ -6,9 +6,10 @@ import { randomSample } from '../../core/utils/random-sample';
 import {InternationalCountry} from '../models/international-geography';
 import {filterHotelRegimes,HOTEL_PUBLIC_CONCEPTS_EMBED,HOTEL_REGIME_FILTER_EMBED,hotelStatusColumnAvailable} from '../utils/hotel-catalog-filters';
 import {hotelRegimeDetails} from '../utils/hotel-regime-details';
+import {hotelZoneLabel,HOTEL_ZONES_EMBED,HOTEL_ZONE_FILTER_EMBED} from '../utils/hotel-zones';
 const PUBLIC_REGIME_COLUMNS = 'id,descripcion,icono_svg,traducciones:regimen_traducciones(idioma_id,descripcion)';
 const HOTEL_COLUMNS =
-  'id,estrellas,fondo,orden,ubicacion,zona,' + HOTEL_PUBLIC_CONCEPTS_EMBED + ',' +
+  `id,estrellas,fondo,orden,ubicacion,${HOTEL_ZONES_EMBED},${HOTEL_PUBLIC_CONCEPTS_EMBED},` +
   'traducciones:hotel_traducciones(idioma_id,nombre_hotel,descripcion),' +
   `regimen_principal:regimen_id(${PUBLIC_REGIME_COLUMNS}),` +
   `regimenes:regimen_hotel(regimen:regimen_id(${PUBLIC_REGIME_COLUMNS})),` +
@@ -220,7 +221,8 @@ export class PublicTravelService {
       const languageId=await this.hotelLanguageId();
       const columns=filters.search.trim()?HOTEL_COLUMNS.replace('traducciones:hotel_traducciones(', 'traducciones:hotel_traducciones!inner('):HOTEL_COLUMNS;
       const filtersEmbed = (filters.regimeIds.length ? HOTEL_REGIME_FILTER_EMBED : '') +
-        (filters.adultsOnly ? ',adultos:hotel_conceptos_publicos!inner()' : '');
+        (filters.adultsOnly ? ',adultos:hotel_conceptos_publicos!inner()' : '') +
+        (filters.zones.length ? `,${HOTEL_ZONE_FILTER_EMBED}` : '');
       let query=this.backend.client.from('hoteles').select(columns+filtersEmbed,{count:'exact'}).eq('catalogo_destino_id',id);
       if(await this.hotelStatusAvailable())query=query.eq('activo',true);
       if(filters.search.trim())query=query.ilike('traducciones.nombre_hotel','%'+filters.search.replace(/[%_,]/g,'').trim()+'%').eq('traducciones.idioma_id',languageId);
@@ -228,7 +230,8 @@ export class PublicTravelService {
       if(filters.starsMax!==null)query=query.lte('estrellas',filters.starsMax);
       if (filters.zones.length) {
         const zones = filters.zones.map(zone => `"${zone.replace(/["\\]/g, '\\$&')}"`);
-        query = query.filter('zona', 'in', `(${zones.join(',')})`);
+        query = query.eq('filtrar_zonas.zona.activa', true)
+          .filter('filtrar_zonas.zona.nombre', 'in', `(${zones.join(',')})`);
       }
       if (filters.adultsOnly) query = query.eq('adultos.concepto_clave', 'solo_adultos');
       query=filterHotelRegimes(query,filters.regimeIds);
@@ -329,7 +332,7 @@ export class PublicTravelService {
         },
         'hoteles',
       );
-      return {...record, subtitle: row['zona'] ?? ''};
+      return {...record, subtitle: hotelZoneLabel(row['zonas'])};
     });
   }
 }

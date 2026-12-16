@@ -33,7 +33,22 @@
           } @else if(field.key==='descripcion'){
             <tp-field [label]="field.label" forId="hotel-description" class="form-full"><textarea id="hotel-description" class="long-text" [ngModel]="contentValue('descripcion')" (ngModelChange)="setContentValue('descripcion',$event)"></textarea></tp-field>
           } @else if(field.ref==='hotel-destinations'){
-            <tp-hotel-destination-select [label]="field.label" [value]="hotel[field.key]" [required]="!!field.required" (changed)="hotel[field.key]=$event"/>
+            <tp-hotel-destination-select [label]="field.label" [value]="hotel[field.key]" [required]="!!field.required" (changed)="changeDestination($event)"/>
+            <div>
+              <tp-multiselect label="Zonas del hotel" searchPlaceholder="Buscar zona"
+                [placeholder]="!destinationId()?'Selecciona primero un destino':zones.isLoading()?'Cargando zonas…':zoneOptions().length?'Sin zonas':'Sin zonas disponibles'"
+                [options]="zoneOptions()" [disabled]="!destinationId() || zones.isLoading() || !zoneOptions().length"
+                [ngModel]="hotel['zoneIds']" (ngModelChange)="changeZones($event)"/>
+              @if(zones.error()){
+                <small role="alert">No se pudieron cargar las zonas.</small>
+                <button tpButton type="button" variant="quiet" (click)="zones.reload()">Reintentar</button>
+              } @else if(destinationId() && canCreateZone()){
+                <button tpButton type="button" variant="quiet" icon="plus" [disabled]="zones.isLoading()" (click)="zoneDialog.set(true)">Agregar zona</button>
+              }
+              @if(zoneDialog() && destinationId()){
+                <tp-zone-dialog [destination]="destinationId()!" [quick]="true" (cancelled)="zoneDialog.set(false)" (saved)="zoneCreated($event)"/>
+              }
+            </div>
           } @else if(field.type==='select'){
             <app-tp-select-search [label]="field.label" [options]="$any(field.options||[])" [required]="!!field.required" [(ngModel)]="hotel[field.key]"/>
           } @else {
@@ -43,10 +58,6 @@
             </tp-field>
           }
         }
-        <tp-field label="Zona del hotel" forId="hotel-zone">
-          <input id="hotel-zone" [(ngModel)]="hotel['zona']"/>
-          <small>Se muestra en la tarjeta, la ficha y el filtro del destino. Usa el mismo nombre para agrupar hoteles de una misma zona.</small>
-        </tp-field>
         <div class="form-full">
           <label><input type="checkbox" [(ngModel)]="hotel['solo_adultos']"/> Solo adultos</label>
           <label><input type="checkbox" [(ngModel)]="hotel['proxima_apertura']"/> Próxima apertura</label>
