@@ -82,12 +82,13 @@
             <p><ng-container *ngTemplateOutlet="copy;context:{group:'cliente',key:'descripcion'}"/></p>
           </div><tp-icon name="people"/></div>
           <div class="form-grid">
-            <div class="quote-advisor-field"><ng-container *ngTemplateOutlet="sampleField;context:{group:'cliente',key:'asesor',placeholder:'seleccionarAsesor',required:true}"/></div>
-            <div class="quote-client-name">
-              <ng-container *ngTemplateOutlet="sampleField;context:{group:'cliente',key:'prefijo',placeholder:'sinPrefijo'}"/>
-              <ng-container *ngTemplateOutlet="sampleField;context:{group:'cliente',key:'nombre',required:true}"/>
-            </div>
-            <ng-container *ngTemplateOutlet="sampleField;context:{group:'cliente',key:'telefono',required:true}"/>
+             <div class="quote-client-name">
+               <ng-container *ngTemplateOutlet="sampleField;context:{group:'cliente',key:'nombre',required:true}"/>
+             </div>
+             <div class="sample-contact">
+               <ng-container *ngTemplateOutlet="sampleField;context:{group:'cliente',key:'whatsapp',required:true}"/>
+               <small><ng-container *ngTemplateOutlet="copy;context:{group:'cliente',key:'ayudaWhatsApp'}"/></small>
+             </div>
             <ng-container *ngTemplateOutlet="sampleField;context:{group:'cliente',key:'correo'}"/>
             <div class="quote-stay-row"><div class="quote-stay-field sample-field">
               <div><ng-container *ngTemplateOutlet="copy;context:{group:'cliente',key:'fechas'}"/><span class="required"> *</span></div>
@@ -101,7 +102,6 @@
           <section class="room-section traveler-picker" aria-labelledby="room-copy-title">
             <header class="picker-header">
               <h2 id="room-copy-title"><tp-icon name="hotel" aria-hidden="true"/><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'encabezado'}"/></h2>
-              <p>Hotel de ejemplo · Destino de ejemplo</p>
             </header>
             <div class="picker-block">
               <h3><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'seccion'}"/></h3>
@@ -172,7 +172,12 @@
                 </div>
               </div>
             </div>
-          </section>
+           </section>
+           <div class="quote-optional-advisor">
+             <ng-container *ngTemplateOutlet="sampleField;context:{group:'cliente',key:'asesorOpcional',placeholder:'sinAsesor'}"/>
+             <small>Visible en el cotizador público. En Administración se asigna el asesor de la cuenta.</small>
+           </div>
+           <p class="quote-continue-help"><ng-container *ngTemplateOutlet="copy;context:{group:'acciones',key:'ayudaContinuar'}"/></p>
         }
         @case(1){
           <div class="panel-heading"><div>
@@ -210,25 +215,41 @@
       }
       <div class="dialog-actions">
         @if(screen()>0){
-          <button tpButton type="button" icon="left" (click)="screen.set(screen()-1)">{{text('acciones','anterior')}}</button>
+           <button tpButton type="button" icon="left" (click)="screen.set(screen()-1)">{{text('acciones',screen()===1?'atras':'anterior')}}</button>
         }
         @if(screen()<2){
           <button tpButton type="button" icon="right" variant="primary" (click)="screen.set(screen()+1)">{{text('acciones','continuar')}}</button>
         } @else {
           <ng-container *ngTemplateOutlet="copy;context:{group:'acciones',key:'guardar',icon:'check',variant:'primary'}"/>
         }
-      </div>
+       </div>
+       @if(screen()===2){
+         <p class="quote-privacy-notice">
+           <ng-container *ngTemplateOutlet="copy;context:{group:'revision',key:'aceptaPrivacidad'}"/>&ngsp;<u><ng-container *ngTemplateOutlet="copy;context:{group:'revision',key:'avisoPrivacidad'}"/></u>
+         </p>
+       }
     </section>
 
      @let group = summaryGroup();
      @let palette = colors();
      <aside class="panel quote-summary" [style.--summary-background]="palette.background"
        [style.--summary-text]="palette.text" [style.--summary-eyebrow]="palette.eyebrow" [style.--summary-title]="palette.title">
-       <span class="eyebrow"><ng-container *ngTemplateOutlet="copy;context:{group,key:'antetitulo'}"/></span>
+        <span class="eyebrow"><ng-container *ngTemplateOutlet="copy;context:{group,key:'antetitulo'}"/></span>
        <h2><ng-container *ngTemplateOutlet="copy;context:{group,key:'titulo'}"/></h2>
-        <div><tp-icon name="calendar"/><span>0 <ng-container *ngTemplateOutlet="copy;context:{group,key:'noches'}"/></span></div>
-        <div><tp-icon name="people"/><span>2 <ng-container *ngTemplateOutlet="copy;context:{group,key:'personas'}"/></span></div>
-        <div><tp-icon name="hotel"/><span>0 <ng-container *ngTemplateOutlet="copy;context:{group,key:'hoteles'}"/></span></div>
+         @if(screen()>0){
+           <section class="request-hotel"><strong>Hotel de ejemplo</strong></section>
+         }
+         <div><tp-icon name="calendar"/><span>
+           @if(screen()===0){
+             <ng-container *ngTemplateOutlet="copy;context:{group,key:'fechasPendientes'}"/>
+           }@else{
+             1 <ng-container *ngTemplateOutlet="copy;context:{group,key:'noche'}"/>
+           }
+         </span></div>
+         <div><tp-icon name="people"/><span>2 <ng-container *ngTemplateOutlet="copy;context:{group,key:'adultos'}"/> · 1 <ng-container *ngTemplateOutlet="copy;context:{group,key:'habitacion'}"/></span></div>
+         @if(screen()>0){
+           <div><tp-icon name="hotel"/><span><ng-container *ngTemplateOutlet="copy;context:{group,key:'plan'}"/>: Todo incluido</span></div>
+         }
         <p><ng-container *ngTemplateOutlet="copy;context:{group,key:'nota'}"/></p>
         <p class="quote-summary-help">
           <ng-container *ngTemplateOutlet="copy;context:{group,key:'preguntaContacto'}"/>&ngsp;<span class="sample-summary-link"><ng-container *ngTemplateOutlet="copy;context:{group,key:'enlaceWhatsApp'}"/></span>
@@ -237,39 +258,42 @@
           <summary>Personalizar tarjeta del paso {{screen()+1}}</summary>
           <p>Haz clic en un texto para editarlo. Si lo dejas vacío, se usa el texto general.</p>
           <fieldset class="summary-palette" [disabled]="busy()">
-            <legend>Colores</legend>
-            @for(field of colorFields;track field.key){
-              @let value = summaryFields()?.[field.key] ?? '';
-              <div class="summary-color">
-                <label [for]="'summary-hex-'+field.key">{{field.label}}</label>
-                <input type="color" [attr.aria-label]="'Elegir color: '+field.label"
-                  [value]="validColor(value) ? value.trim() : defaultColors()[field.key]"
-                  (input)="setColor(field.key,$event.target.value)">
-                <input type="text" #hex [id]="'summary-hex-'+field.key" maxlength="7" spellcheck="false"
-                  autocomplete="off" [placeholder]="defaultColors()[field.key]" [value]="value"
-                  [attr.aria-label]="'Código HEX: '+field.label" [attr.aria-invalid]="value.trim() && !validColor(value) ? true : null"
-                  (input)="setColor(field.key,hex.value)">
-              </div>
-            }
-            <button tpButton type="button" variant="secondary" (click)="resetColors()">Restaurar colores</button>
+            <legend>Color de fondo</legend>
+            @let value = summaryFields()?.['fondo'] ?? '';
+            <div class="summary-color">
+              <input type="color" aria-label="Elegir color: Fondo"
+                [value]="validColor(value) ? value.trim() : defaultColors().fondo"
+                (input)="setBackground($event.target.value)">
+              <input type="text" #hex id="summary-hex-fondo" maxlength="7" spellcheck="false"
+                autocomplete="off" [placeholder]="defaultColors().fondo" [value]="value"
+                aria-label="Código HEX: Fondo" [attr.aria-invalid]="value.trim() && !validColor(value) ? true : null"
+                (input)="setBackground(hex.value)">
+            </div>
+            <button tpButton type="button" variant="secondary" (click)="setBackground('')">Restaurar fondo</button>
           </fieldset>
           <p>La vista previa ajusta el color del texto si no tiene suficiente contraste.</p>
           <div class="summary-counts">
-            @for(item of [{count:1,key:'noche'},{count:1,key:'persona'},{count:1,key:'hotel'},{count:1,key:'habitacion'},{count:2,key:'habitaciones'}];track item.key){
-              <span>{{item.count}} <ng-container *ngTemplateOutlet="copy;context:{group,key:item.key}"/></span>
-            }
+             @for(item of [{count:1,key:'noche'},{count:2,key:'noches'},{count:1,key:'adulto'},{count:1,key:'menor'},{count:2,key:'menores'},{count:2,key:'habitaciones'},{count:1,key:'persona'},{count:2,key:'personas'},{count:1,key:'hotel'},{count:2,key:'hoteles'}];track item.key){
+               @if(item.key!=='noche' || screen()===0){
+               <span>{{item.count}} <ng-container *ngTemplateOutlet="copy;context:{group,key:item.key}"/></span>
+               }
+             }
+             <ng-container *ngTemplateOutlet="copy;context:{group,key:'hotelSeleccionado'}"/>
+             @if(screen()===0){<ng-container *ngTemplateOutlet="copy;context:{group,key:'plan'}"/>}
+             @else{<ng-container *ngTemplateOutlet="copy;context:{group,key:'fechasPendientes'}"/>}
           </div>
         </details>
      </aside>
   </div>
 
-  @if(screen()<2){
-    <details class="extra-copy">
+     <details class="extra-copy">
       <summary>Textos de estados y variantes de este paso</summary>
       <div>
         @switch(screen()){
           @case(0){
-            <ng-container *ngTemplateOutlet="copy;context:{group:'cliente',key:'buscarAsesor'}"/>
+             @for(key of ['buscarAsesor','sinAsesores','errorAsesores','whatsappInvalido','asesor','seleccionarAsesor','prefijo','sinPrefijo','telefono'];track key){
+               <ng-container *ngTemplateOutlet="copy;context:{group:'cliente',key}"/>
+             }
             @for(key of ['descripcion','ayudaPersonalizar','pendientes','minimoAdultos','seleccionarCamas','sinOpciones','sinHabitaciones','sinTipos','sinCamas','seleccionarEdad'];track key){
               <ng-container *ngTemplateOutlet="roomText;context:{$implicit:key}"/>
             }
@@ -280,12 +304,19 @@
              <span>2 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'anios'}"/></span>
              <ng-container *ngTemplateOutlet="copy;context:{group:'acciones',key:'continuar'}"/>
           }
-          @case(1){
+           @case(1){
+             <ng-container *ngTemplateOutlet="copy;context:{group:'acciones',key:'atras'}"/>
             <ng-container *ngTemplateOutlet="copy;context:{group:'destino',key:'buscar'}"/>
             <ng-container *ngTemplateOutlet="copy;context:{group:'destino',key:'sinDestino'}"/>
             <ng-container *ngTemplateOutlet="copy;context:{group:'destino',key:'ayuda'}"/>
-          }
+           }
+           @case(2){
+             <ng-container *ngTemplateOutlet="copy;context:{group:'acciones',key:'anterior'}"/>
+             <ng-container *ngTemplateOutlet="copy;context:{group:'acciones',key:'registrando'}"/>
+              @for(key of ['recibida','seguimiento','whatsapp','destinos','detalle','listado'];track key){
+                <ng-container *ngTemplateOutlet="copy;context:{group:'confirmacion',key}"/>
+              }
+            }
         }
       </div>
     </details>
-  }

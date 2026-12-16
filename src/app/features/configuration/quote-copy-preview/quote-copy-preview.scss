@@ -24,6 +24,7 @@
 .traveler-picker .counter{flex:none}
 .copy-slot>.btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .sample-field{display:grid;gap:6px;font-size:12px;min-width:0;color:var(--muted)}
+.sample-contact small,.quote-optional-advisor small{display:block;margin-top:6px;font-size:11px;color:var(--muted)}
 .sample-control{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--muted-surface);color:var(--ink);font-size:14px}
 .sample-select,.sample-dates{background:var(--surface)}
 .sample-unavailable{background:var(--muted-surface);color:var(--muted)}
@@ -39,7 +40,7 @@
 .summary-settings p{color:inherit;line-height:1.5;margin:10px 0}
 .summary-palette{padding:0;border:0;margin:14px 0;min-width:0}
 .summary-palette legend{font-weight:600;padding:0;margin-bottom:6px}
-.summary-color{display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(76px,auto);gap:6px;align-items:center;margin-bottom:8px}
+.summary-color{display:grid;grid-template-columns:38px minmax(0,1fr);gap:6px;align-items:center;margin-bottom:8px}
 .summary-color input{min-width:0;width:100%;height:34px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .summary-color input[type='color']{padding:2px;cursor:pointer}
 .summary-color input[type='text']{font-family:monospace}

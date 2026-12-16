@@ -13,6 +13,10 @@ export const QUOTE_COPY = {
     prefijo: 'Prefijo', sinPrefijo: 'Sin prefijo', nombre: 'Nombre completo',
     telefono: 'Teléfono', correo: 'Correo electrónico', fechas: 'Fechas del viaje',
     entrada: 'Fecha de entrada', salida: 'Fecha de salida', seleccionarFecha: 'Seleccionar',
+    whatsapp: 'WhatsApp', ayudaWhatsApp: '10 dígitos, sin lada internacional.',
+    whatsappInvalido: 'Ingresa un número de WhatsApp de 10 dígitos.',
+    asesorOpcional: '¿Ya te atiende un asesor?', sinAsesor: 'Sin asesor (opcional)',
+    sinAsesores: 'No hay asesores disponibles', errorAsesores: 'No pudimos cargar los asesores',
   },
   habitaciones: {
     encabezado: 'Habitaciones y viajeros',
@@ -51,27 +55,45 @@ export const QUOTE_COPY = {
     cliente: 'Cliente', contacto: 'Contacto', estancia: 'Estancia', distribucion: 'Distribución',
     precio: 'Precio por confirmar', notas: 'Peticiones especiales',
     ayuda: 'Comparte necesidades de accesibilidad o detalles que debamos considerar.',
+    aceptaPrivacidad: 'Aceptas el', avisoPrivacidad: 'Aviso de privacidad',
   },
   resumen: {
     antetitulo: 'Tu propuesta', titulo: 'Un viaje a su medida.', comparativa: 'Más opciones. Mejores decisiones.',
     nota: 'Las cotizaciones son propuestas. Los precios se confirman con tu asesor.',
     preguntaContacto: '¿Prefieres hablarlo?', enlaceWhatsApp: 'Escríbenos por WhatsApp',
     noche: 'noche', noches: 'noches', persona: 'persona', personas: 'personas',
-    habitacion: 'habitación', habitaciones: 'habitaciones', hotel: 'hotel seleccionado', hoteles: 'hoteles seleccionados',
+     habitacion: 'habitación', habitaciones: 'habitaciones', hotel: 'hotel seleccionado', hoteles: 'hoteles seleccionados',
+    fechasPendientes: 'Elige tus fechas', plan: 'Plan', hotelSeleccionado: 'Hotel seleccionado',
   },
-  acciones: {regresar: 'Regresar', anterior: 'Anterior', continuar: 'Continuar', guardar: 'Crear propuesta'},
+  acciones: {
+    regresar: 'Regresar', anterior: 'Anterior', atras: 'Atrás', continuar: 'Continuar',
+    ayudaContinuar: 'Completa los campos con *', guardar: 'Crear propuesta', registrando: 'Registrando…',
+  },
   confirmacion: {
     titulo: '¡Solicitud registrada correctamente!',
     mensaje: 'Un asesor se pondrá en contacto contigo para dar seguimiento a tu cotización.',
     detalle: 'Ver cotización', listado: 'Ver listado de cotizaciones',
+    recibida: 'Recibimos tu solicitud.', seguimiento: 'Te escribimos por WhatsApp en horario de atención.',
+    whatsapp: 'Escribir por WhatsApp', destinos: 'Ver más destinos',
   },
 };
 
 export type CopyBlock = Record<string, Record<string, string>>;
+export const QUOTE_INDIVIDUAL_DEFAULTS = {
+  encabezado: {
+    titulo: 'Tu viaje empieza aquí',
+    descripcion: 'Cuéntanos cómo quieres viajar. Te ayudaremos a encontrar tu estancia.',
+  },
+  acciones: {guardar: 'Enviar solicitud'},
+} satisfies CopyBlock;
+export const QUOTE_SUMMARY_TRAVELERS: Record<string, string> = {
+  adulto: 'adulto', adultos: 'adultos', menor: 'menor', menores: 'menores',
+};
 export const QUOTE_SUMMARY_GROUPS = ['resumenCliente', 'resumenDestino', 'resumenRevision'] as const;
 export const QUOTE_SUMMARY_COLORS = ['fondo', 'colorAntetitulo', 'colorTitulo'] as const;
 const summaryFields = Object.fromEntries(
-  [...Object.keys(QUOTE_COPY.resumen).filter(key => key !== 'comparativa'), ...QUOTE_SUMMARY_COLORS]
+  [...Object.keys(QUOTE_COPY.resumen).filter(key => key !== 'comparativa'),
+    ...Object.keys(QUOTE_SUMMARY_TRAVELERS), ...QUOTE_SUMMARY_COLORS]
     .map(key => [key, '']),
 );
 export const QUOTE_COPY_STORAGE: CopyBlock = {

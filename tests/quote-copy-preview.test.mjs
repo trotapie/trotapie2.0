@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parseTemplate} from '@angular/compiler';
 import ts from 'typescript';
-import {QUOTE_COPY,COPY_LIMIT,isSummaryGroup,summaryGroup,validCopyField,validSummaryColor} from '../supabase/functions/_shared/quote-copy.ts';
+import {QUOTE_COPY,QUOTE_INDIVIDUAL_DEFAULTS,QUOTE_SUMMARY_TRAVELERS,COPY_LIMIT,isSummaryGroup,summaryGroup,validCopyField,validSummaryColor} from '../supabase/functions/_shared/quote-copy.ts';
 
 const path='../src/app/features/configuration/quote-copy-preview/quote-copy-preview';
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');
@@ -14,9 +14,9 @@ const code=ts.transpile(source.slice(source.indexOf('export class')).replace('ex
 
 test('inline editing updates the settings draft, normalizes on blur and restores on Escape',()=>{
   const changes=[];
-  const Preview=new Function('input','output','signal','model','computed','QUOTE_COPY','COPY_LIMIT','validCopyField','validSummaryColor',
+   const Preview=new Function('input','output','signal','model','computed','QUOTE_COPY','QUOTE_INDIVIDUAL_DEFAULTS','QUOTE_SUMMARY_TRAVELERS','COPY_LIMIT','validCopyField','validSummaryColor',
     'isSummaryGroup','summaryGroup','inject','Injector','ThemeService','afterNextRender',`${code};return QuoteCopyPreview;`)(
-    input,()=>({emit:value=>changes.push(value)}),signal,signal,fn=>fn,QUOTE_COPY,COPY_LIMIT,validCopyField,validSummaryColor,
+     input,()=>({emit:value=>changes.push(value)}),signal,signal,fn=>fn,QUOTE_COPY,QUOTE_INDIVIDUAL_DEFAULTS,QUOTE_SUMMARY_TRAVELERS,COPY_LIMIT,validCopyField,validSummaryColor,
     isSummaryGroup,summaryGroup,()=>({}),{},{},({write})=>write(),
   );
   const preview=new Preview();
@@ -51,10 +51,10 @@ test('inline editing updates the settings draft, normalizes on blur and restores
   preview.update(slot,'Encuentra tu estancia');
   preview.finish(slot);
   assert.deepEqual(changes.at(-1),{group:'resumenDestino',key:'titulo',value:'Encuentra tu estancia'});
-  preview.setColor('fondo','#204030');
+  preview.setBackground('#204030');
   assert.deepEqual(changes.at(-1),{group:'resumenDestino',key:'fondo',value:'#204030'});
-  preview.resetColors();
-  assert.ok(changes.slice(-3).every(change=>change.group===group&&change.value===''));
+  preview.setBackground('');
+  assert.deepEqual(changes.at(-1),{group,key:'fondo',value:''});
   preview.busy.set(true);
   preview.edit(slot,'encabezado','titulo');
   assert.equal(preview.editing(),null);
@@ -76,21 +76,20 @@ test('settings presents an icon and screen picker; the preview has no real quote
   assert.match(template,/<button class="copy-target copy-trigger step-label"[^>]*\(click\)="edit\(stepSlot,'pasos',key\)"/);
   assert.match(template,/<button class="step-number"[^>]*\(click\)="screen\.set\(i\)"/);
   assert.doesNotMatch(template,/<tp-icon name="edit"/);
-  assert.doesNotMatch(template,/group:'acciones',key:'anterior'/);
+   assert.match(template,/group:'acciones',key:'atras'/);
   assert.match(template,/group:'acciones',key:'continuar'/);
   assert.match(template,/\(click\)="screen\.set\(screen\(\)-1\)"/);
   assert.match(template,/\(click\)="screen\.set\(screen\(\)\+1\)"/);
-  assert.match(template,/@if\(screen\(\)<2\)\{\s*<details class="extra-copy">/);
+   assert.match(template,/<details class="extra-copy">/);
   assert.equal((template.match(/<textarea\b/g)??[]).length,1);
 });
 
 test('summary count labels are editable while the sample numbers stay fixed',()=>{
   const template=read(path+'.html');
   const summary=template.match(/<aside class="panel quote-summary"[\s\S]*?<\/aside>/)[0];
-  for(const [count,key] of [[0,'noches'],[2,'personas'],[0,'hoteles']]){
-    assert.ok(summary.includes(`<span>${count} <ng-container *ngTemplateOutlet="copy;context:{group,key:'${key}'}"/>`));
-  }
-  assert.match(summary,/\{count:1,key:'noche'\},\{count:1,key:'persona'\},\{count:1,key:'hotel'\}/);
+   assert.match(summary,/<span>2 .*key:'adultos'.* · 1 .*key:'habitacion'/);
+   assert.match(summary,/\{count:1,key:'noche'\},\{count:2,key:'noches'\},\{count:1,key:'adulto'\}/);
+   assert.match(summary,/<span class="eyebrow"><ng-container \*ngTemplateOutlet="copy;context:\{group,key:'antetitulo'\}"\/><\/span>/);
   assert.match(summary,/context:\{group,key:item.key\}/);
 });
 

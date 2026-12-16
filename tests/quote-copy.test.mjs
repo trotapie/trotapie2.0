@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
-import {cleanCopy,changedCopy,mergeCopyTranslations,copyOverride,summaryGroup,COPY_GROUPS,QUOTE_COPY} from '../supabase/functions/_shared/quote-copy.ts';
+import {cleanCopy,changedCopy,mergeCopyTranslations,copyOverride,summaryGroup,COPY_GROUPS,QUOTE_COPY,QUOTE_INDIVIDUAL_DEFAULTS} from '../supabase/functions/_shared/quote-copy.ts';
 import {QueryCache} from '../src/app/core/utils/query-cache.ts';
 
 test('quote copy uses stable, distinct keys and rejects variables and unknown fields',()=>{
@@ -123,7 +123,7 @@ test('the reader deduplicates concurrent requests and refetches the active langu
   assert.deepEqual(calls.slice(8),[['from','textos_configurables'],['select','textos'],['seccion','cotizacion']]);
 });
 
-test('public requests and admin quotes load the same published copy and retain their own defaults',async()=>{
+test('public and administrative individual quotes load the same published copy and defaults',async()=>{
   const source=readFileSync(new URL('../src/app/features/quotations/quote-editor/quote-editor.ts',import.meta.url),'utf8');
   const template=readFileSync(new URL('../src/app/features/quotations/quote-editor/quote-editor.html',import.meta.url),'utf8');
   const methods=source.slice(source.indexOf('  text(es:'),source.indexOf('private changes='));
@@ -134,8 +134,8 @@ test('public requests and admin quotes load the same published copy and retain t
   const code=ts.transpile(`class Editor {${getters}${constructor}${methods}${headerTitle}}`,{target:ts.ScriptTarget.ES2022});
   const calls=[];
   const copy=cleanCopy({
-    encabezado:{titulo:'Plan your stay'},
-    cliente:{telefono:'Contact number'},
+     encabezado:{titulo:'Plan your stay'},
+     cliente:{whatsapp:'Contact number'},
     resumen:{titulo:'Your proposal',nota:'Ask your advisor for final prices.',preguntaContacto:'Have a question?',enlaceWhatsApp:'Chat with an advisor'},
     resumenDestino:{titulo:'Pick your hotel',fondo:'#234567',noches:'overnights'},
   });
@@ -148,7 +148,7 @@ test('public requests and admin quotes load the same published copy and retain t
     };
     const Editor=new Function('effect','computed','copyOverride','summaryGroup',`${code};return Editor;`)(effect,fn=>fn,copyOverride,summaryGroup);
     const editor=new Editor({
-      publicRequest,preview:false,requestHotel:()=>undefined,success:()=>false,step:()=>step,
+       publicRequest,individual:true,individualCopy:QUOTE_INDIVIDUAL_DEFAULTS,preview:false,requestHotel:()=>undefined,success:()=>false,step:()=>step,
       data:{language:{language:()=>language,formatText:(label,params)=>`${language}:${label.replace('{hotel}',()=>params?.hotel)}`}},
       copyService:{loadLanguage:code=>new Promise((resolve,reject)=>{
         calls.push(code);pending.set(code,{resolve,reject});
@@ -165,7 +165,7 @@ test('public requests and admin quotes load the same published copy and retain t
       assert.equal(editor.headerTitle(),'en:Cotiza tu estancia en Hotel Playa');
       editor.requestHotel=()=>undefined;
     }
-    assert.equal(editor.text('Teléfono'),'Contact number');
+    assert.equal(editor.copy().cliente.whatsapp,'Contact number');
     assert.equal(editor.text('Correo electrónico'),'en:Correo electrónico');
     assert.equal(editor.text('Las cotizaciones son propuestas. Los precios se confirman con tu asesor.'),'Ask your advisor for final prices.');
     assert.equal(editor.text('¿Prefieres hablarlo?'),'Have a question?');
@@ -190,14 +190,14 @@ test('public requests and admin quotes load the same published copy and retain t
     await Promise.resolve();
     await Promise.resolve();
     assert.equal(editor.copyPending(),false);
-    assert.equal(editor.headerTitle(),publicRequest?'de:Tu viaje empieza aquí':'de:Nueva cotización');
+    assert.equal(editor.headerTitle(),'de:Tu viaje empieza aquí');
   }
   assert.deepEqual(calls,['en','fr','de','en','fr','de']);
   assert.match(template,/@if\(copyPending\(\)\)[\s\S]*?<tp-state mode="loading"/);
   assert.match(template,/<div class="quote-editor-shell"[^>]*\[hidden\]="copyPending\(\)"/);
   assert.match(template,/\[title\]="headerTitle\(\)"/);
-  assert.match(template,/\[description\]="publicRequest && success\(\) \? '' : publicRequest \? sharedText\(/);
-  assert.match(template,/publicRequest \? sharedText\('Crear propuesta','Enviar solicitud'\)/);
+   assert.match(template,/\[description\]="individual && success\(\) \? '' : individual \? sharedText\(/);
+   assert.match(template,/individual \? sharedText\('Crear propuesta',individualCopy\.acciones\.guardar\)/);
 });
 
 test('the public-copy migration grants read access only to published copy columns',()=>{

@@ -9,12 +9,12 @@ export class QuoteWorkflowService {
  settings=inject(QuoteSettingsService);
   async create(draft:QuoteDraft,publicRequest=false){
    if(!publicRequest&&!this.data.auth.hasPermission('cotizaciones.create'))throw new Error('Tu rol no permite crear cotizaciones.');
-   if(publicRequest&&(draft.multiple||draft.hotels.length!==1))throw new Error('Selecciona un solo hotel para tu solicitud.');
-   if(publicRequest&&(draft.phone!==draft.phone.trim()||!new RegExp(`^${QUOTE_WHATSAPP_PATTERN}$`).test(draft.phone)))throw new Error('Ingresa un número de WhatsApp de 10 dígitos.');
+    if((publicRequest&&draft.multiple)||(!draft.multiple&&draft.hotels.length!==1))throw new Error('Selecciona un solo hotel para tu solicitud.');
+    if(!draft.multiple&&!new RegExp(`^${QUOTE_WHATSAPP_PATTERN}$`).test(draft.phone))throw new Error('Ingresa un número de WhatsApp de 10 dígitos.');
   if(!draft.name.trim()||!draft.phone.trim()||!nights(draft.start,draft.end)||!validRooms(draft.rooms)||!draft.hotels.length)throw new Error('Revisa los datos del cliente, las fechas, las habitaciones y el hotel.');
    const limits=await this.settings.load();
    if(!validRooms(draft.rooms,limits))throw new Error(`Se permiten hasta ${limits.maxRooms} habitaciones y ${limits.maxPeoplePerRoom} personas por habitación, entre adultos y menores.`);
-    const requireRoomType=!publicRequest || draft.multiple || draft.recommendedDistribution!==true;
+     const requireRoomType=draft.multiple || draft.recommendedDistribution!==true;
     const types=requireRoomType || draft.rooms.some(room=>room.roomTypeId!=null)
       ? await this.data.catalogs.obtenerTiposHabitacionCamas(draft.language) : [];
     const rooms=draft.rooms.map(room=>{
@@ -28,7 +28,8 @@ export class QuoteWorkflowService {
    if(hotel.regimeId!==null && !configured.some(regime=>regime.id===hotel.regimeId))throw new Error(`El régimen seleccionado no está configurado para ${hotel.name}. Revisa la selección antes de enviar.`);
  }));
    const {employeeId}=draft;
-   if(employeeId===null && (!publicRequest || draft.multiple))throw new Error('Selecciona un asesor para esta solicitud.');
+    if(employeeId===null && !publicRequest)throw new Error('Selecciona un asesor para esta solicitud.');
+    if(!publicRequest&&!draft.multiple&&employeeId!==this.data.auth.identity()?.employeeId)throw new Error('Tu cuenta no tiene un asesor activo habilitado para cotizar.');
    if(employeeId!==null){
      const advisors=await this.data.employees.asesoresCotizacion();
      if(advisors.error)throw advisors.error;
@@ -43,7 +44,8 @@ export class QuoteWorkflowService {
      this.data.invalidate();
      return {id};
    }
-   const client=await this.data.legacy.upsertCliente({nombre:draft.name.trim(),nombre_completo:draft.name.trim(),tratamiento_id:draft.treatmentId??null,email:draft.email.trim()||null,telefono:draft.phone.trim(),recibir_ofertas:false});
+    const treatment=draft.multiple || draft.treatmentId!=null ? {tratamiento_id:draft.treatmentId??null} : {};
+    const client=await this.data.legacy.upsertCliente({nombre:draft.name.trim(),nombre_completo:draft.name.trim(),...treatment,email:draft.email.trim()||null,telefono:draft.phone.trim(),recibir_ofertas:false});
    const common={...stay,cliente_id:client.id,noches:nights(draft.start,draft.end)};
  let result:any;
   if(draft.multiple && employeeId!==null)result=await this.data.legacy.guardarCotizacionMultiple({...common,empleado_id:employeeId,nombre_persona:draft.name.trim(),correo:draft.email.trim()||null,telefono:draft.phone.trim(),destino_id:draft.destinationId,total_personas:draft.rooms.reduce((n,r)=>n+r.adults+r.children,0),total_habitaciones:draft.rooms.length,estatus_clave:'pendiente',hoteles:draft.hotels.map((h,i)=>({hotel_id:h.id,hotel_nombre:h.name,regimen_id:h.regimeId,destino_id:null,catalogo_destino_id:draft.destinationId,destino_nombre:draft.destinationName,orden:i+1,es_principal:i===0,precio:h.price}))});

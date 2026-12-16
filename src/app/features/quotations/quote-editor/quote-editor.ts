@@ -1,7 +1,7 @@
 import {QuoteSettingsService} from '../services/quote-settings.service';
 import {effect} from '@angular/core';
 import {QuoteCopyService} from '../services/quote-copy.service';
-import {copyOverride, summaryGroup, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
+import {copyOverride, QUOTE_COPY, QUOTE_INDIVIDUAL_DEFAULTS, summaryGroup, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
 import {ThemeService} from '../../../core/services/theme.service';
 import {quoteSummaryColors} from '../models/quote-summary-colors';
 import {quoteAdminSegment} from '../models/quote-route';
@@ -50,7 +50,7 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
    protected summaryText(key:string,fallback:string){
      return this.summaryFields()?.[key] || this.text(fallback);
    }
- private changes=new ChangeTracker();
+  private changes=new ChangeTracker();
  private draft(){return {name:this.name,treatmentId:this.treatmentId,email:this.email,phone:this.phone,start:this.start,end:this.end,notes:this.notes,destinationId:this.destinationId,employeeId:this.employeeId,party:this.party(),hotels:this.selectedHotels().map(h=>h.id),regimes:this.hotelRegimes,prices:this.hotelPrices};}
  private pendingChanges=protectUnsavedChanges(()=>!this.success()&&this.changes.hasChanges(this.draft()),()=>this.busy());
  canDeactivate(){return this.pendingChanges.confirm();}
@@ -61,7 +61,11 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
   publicCatalogRequest=this.route.snapshot.data['chooseHotel']===true;
   canChooseDestination=!this.publicRequest || this.publicCatalogRequest;
   preview=!!this.route.snapshot.data['preview'];
-   multiple=!this.publicRequest && this.route.snapshot.queryParamMap.get('tipo')==='comparativa';
+    multiple=!this.publicRequest && this.route.snapshot.queryParamMap.get('tipo')==='comparativa';
+    protected get individual(){return !this.multiple;}
+    protected get usesAccountAdvisor(){return this.individual && !this.publicRequest && !this.preview;}
+    protected readonly individualCopy=QUOTE_INDIVIDUAL_DEFAULTS;
+    protected readonly stepLabels=Object.values(QUOTE_COPY.pasos);
    protected readonly whatsappPattern=QUOTE_WHATSAPP_PATTERN;
    protected readonly advisorLoadFailed=signal(false);
    hotelId=Number(this.route.snapshot.paramMap.get('hotelId'));
@@ -70,12 +74,12 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
     protected readonly requestHotel=computed(()=>this.hotelRequest ? this.hotels()[0] : undefined);
     protected readonly privacyNoticeUrl=inject(ClientService).privacyNoticeUrl;
     protected readonly headerTitle=computed(()=>{
-      if(this.publicRequest && this.success())return this.text('¡Listo, {nombre}!',{nombre:this.name.trim()});
+      if(this.individual && this.success())return this.text('¡Listo, {nombre}!',{nombre:this.name.trim()});
       const hotelName=this.requestHotel()?.title?.trim();
      if(hotelName)return this.text('Cotiza tu estancia en {hotel}',{hotel:hotelName});
-     return this.publicRequest
-       ? this.sharedText('Nueva cotización','Tu viaje empieza aquí')
-       : this.text(this.multiple?'Nueva comparativa':'Nueva cotización');
+      return this.individual
+        ? this.sharedText('Nueva cotización',this.individualCopy.encabezado.titulo)
+        : this.text('Nueva comparativa');
    });
     protected readonly helpWhatsApp=computed(()=>agencyWhatsAppUrl(
       this.text('Hola, necesito ayuda con una cotización.'),
@@ -90,9 +94,13 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
     protected reviewStay(){
       return formatQuoteStay(this.start,this.end,this.data.language.language());
     }
-   protected selectedPlan(hotelId:string):string|undefined {
-     return this.regimeOptions()[hotelId]?.find(option=>option.value===this.hotelRegimes[hotelId])?.label;
-   }
+    protected selectedPlan(hotelId:string):string|undefined {
+      return this.regimeOptions()[hotelId]?.find(option=>option.value===this.hotelRegimes[hotelId])?.label;
+    }
+    protected summaryPlan(plan:string){
+      const label=this.summaryFields()?.['plan'] || this.copy()['resumen']?.['plan'];
+      return label ? `${label}: ${plan}` : this.text('Plan: {plan}',{plan});
+    }
    hasMoreHotels(){return this.canChooseDestination && (this.hotelPage+1)*PAGE_SIZE<this.hotelTotal;}
   destinationOptions=computed<TpSelectSearchOption[]>(()=>this.destinations().map(destination=>({value:Number(destination.id),label:destination.title})));
   private readonly copyService=inject(QuoteCopyService);
@@ -104,7 +112,7 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
    });
    private readonly summaryFields=computed(()=>this.copy()[summaryGroup(this.step())]);
    private readonly theme=inject(ThemeService);
-   protected readonly summaryColors=computed(()=>quoteSummaryColors(this.summaryFields(),this.theme.dark()));
+    protected readonly summaryColors=computed(()=>quoteSummaryColors(this.summaryFields(),this.theme.dark()));
   constructor(){
     if(this.preview)return;
     effect(onCleanup=>{
@@ -120,7 +128,7 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
   employeeOptions=computed<TpSelectSearchOption[]>(()=>this.employees().map(employee=>({value:employee.id,label:employee.nombre})));
   treatmentId:number|null=null;
   roomTypes=signal<RoomType[]>([]);
-   protected readonly requireRoomType=computed(()=>!this.publicRequest || !!this.party().custom);
+    protected readonly requireRoomType=computed(()=>this.multiple || !!this.party().custom);
    roomConfigurationValidity=computed(()=>this.rooms().every(room=>validRoomConfiguration(room,this.roomTypes(),this.requireRoomType())));
   treatments=signal<Array<{id:number;nombre:string;abreviacion:string}>>([]);
   treatmentOptions=computed<TpSelectSearchOption[]>(()=>[
@@ -133,21 +141,25 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
     this.contactHours.set(whatsAppHours);
    this.party.update(party=>({...party,adults:Math.min(party.adults,limits.maxPeoplePerRoom)}));
    this.limitsReady.set(true);
-   await this.loadDestinations();this.employeeId=null;
-    if(!this.publicRequest)this.treatments.set(await this.data.legacy.obtenerTratamientosActivos());
-    try{
-      const advisors=await this.data.employees.asesoresCotizacion();
-      if(advisors.error)throw advisors.error;
-      this.employees.set(advisors.data||[]);
-    }catch(error){
-      if(!this.publicRequest)throw error;
-      this.advisorLoadFailed.set(true);
-    }
-    if(!this.publicRequest){
-      if(!this.employees().length)throw new Error('No hay asesores disponibles para esta solicitud.');
-      const ownId=this.data.auth.identity()?.employeeId;
-      if(this.employees().some(employee=>employee.id===ownId))this.employeeId=ownId||null;
-    }
+    await this.loadDestinations();this.employeeId=null;
+     if(this.multiple)this.treatments.set(await this.data.legacy.obtenerTratamientosActivos());
+     if(!this.preview || this.multiple){
+       try{
+         const advisors=await this.data.employees.asesoresCotizacion();
+         if(advisors.error)throw advisors.error;
+         this.employees.set(advisors.data||[]);
+       }catch(error){
+         if(this.usesAccountAdvisor)throw new Error('No pudimos verificar el asesor de tu cuenta. Recarga la página para reintentar.');
+         if(this.multiple)throw error;
+         this.advisorLoadFailed.set(true);
+       }
+       if(!this.publicRequest){
+         const ownId=this.data.auth.identity()?.employeeId;
+         if(this.employees().some(employee=>employee.id===ownId))this.employeeId=ownId||null;
+         else if(this.usesAccountAdvisor)this.error.set('Tu cuenta no tiene un asesor activo habilitado para cotizar.');
+         else if(!this.employees().length)throw new Error('No hay asesores disponibles para esta solicitud.');
+       }
+     }
   if(this.publicRequest&&this.hotelId){
    const hotel=await this.data.hotels.infoHotel(this.hotelId,'es');
    if(!hotel)throw new Error('No encontramos el hotel.');
@@ -166,7 +178,7 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
   }catch(e){this.error.set(e instanceof Error?e.message:'No pudimos cargar las opciones.');}finally{this.changes.capture(this.draft());this.loading.set(false);}}
   async loadDestinations(){
    const national=this.loadDestinationPages('NACIONAL');
-   if(!this.publicCatalogRequest){
+    if(!this.individual || !this.canChooseDestination){
     this.destinations.set(await national);
     return;
    }
@@ -229,14 +241,14 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
    next(){
      this.error.set('');
      if(this.step()===0){
-       if(!this.publicRequest&&!this.employees().some(employee=>employee.id===this.employeeId)){
-         this.error.set('Selecciona un asesor para tu solicitud.');return;
+        if((this.multiple || this.usesAccountAdvisor)&&!this.employees().some(employee=>employee.id===this.employeeId)){
+          this.error.set(this.multiple ? 'Selecciona un asesor para tu solicitud.' : 'Tu cuenta no tiene un asesor activo habilitado para cotizar.');return;
        }
        if(!this.roomConfigurationValidity()){
          this.error.set('Selecciona un tipo de habitación válido y revisa las camas elegidas, si las indicaste.');return;
        }
        if(!this.name.trim()||!this.phone.trim()||!this.nightCount()||!this.configuredRoomsValid()){
-         this.error.set(this.publicRequest?'Completa los campos con *':'Completa el nombre, teléfono, fechas y las edades de los menores.');return;
+          this.error.set(this.individual?'Completa los campos con *':'Completa el nombre, teléfono, fechas y las edades de los menores.');return;
        }
      }
      if(this.step()===1&&!this.regimesReady()){this.error.set('Revisa el régimen de alojamiento de cada hotel.');return;}
@@ -250,8 +262,8 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
     try{
       const destinationName=this.destinations().find(r=>Number(r.id)===this.destinationId)?.title||this.selectedHotels()[0]?.subtitle||'';
         const result=await this.workflow.create({name:this.name,treatmentId:this.treatmentId,email:this.email,phone:this.phone,start:this.start,end:this.end,destinationId:this.destinationId||0,destinationName,rooms:this.rooms(),recommendedDistribution:!this.party().custom,notes:this.notes,multiple:this.multiple,employeeId:this.employeeId,language:this.data.language.language(),hotels:this.selectedHotels().map(h=>({id:Number(h.id),name:h.title,regimeId:this.hotelRegimes[h.id]??null,price:this.hotelPrices[h.id]??null}))},this.publicRequest);
-        if(this.publicRequest)this.confirmationFolio.set(`TP-${String(result.id).padStart(4,'0')}`);
-        else this.savedQuoteSegment.set(this.multiple?result.public_id:quoteAdminSegment(result.id,result.public_id));
+         if(!this.multiple)this.confirmationFolio.set(`TP-${String(result.id).padStart(4,'0')}`);
+         if(!this.publicRequest)this.savedQuoteSegment.set(this.multiple?result.public_id:quoteAdminSegment(result.id,result.public_id));
        this.changes.capture(this.draft());
        this.success.set(true);
      }catch(e){

@@ -16,7 +16,7 @@ function setup({advisors=[{id:2,nombre:'Asesor'}],error=null,employeeId=2}={}){
   const writes=[];
   const clients=[];
   const workflow=Object.assign(new Workflow(),{settings:{load:async()=>({maxRooms:8,maxPeoplePerRoom:8})},data:{
-    auth:{hasPermission:()=>true,identity:()=>({employeeId:99})},
+    auth:{hasPermission:()=>true,identity:()=>({employeeId:2})},
     employees:{asesoresCotizacion:async()=>({data:advisors,error})},
     hotels:{obtenerRegimenesCotizacionHotel:async()=>[]},
     catalogs:{obtenerTiposHabitacionCamas:async()=>roomTypes},
@@ -52,9 +52,15 @@ for(const publicRequest of [false,true]){
   }
 }
 
-test('does not silently assign the logged-in employee when no advisor was selected',async()=>{
+test('rejects an administrative submission that omits the assigned advisor',async()=>{
   const {workflow,draft,writes}=setup({employeeId:null});
   await assert.rejects(workflow.create(draft),/Selecciona un asesor/);
+  assert.equal(writes.length,0);
+});
+
+test('an administrative individual cannot use a different advisor from the account',async()=>{
+  const {workflow,draft,writes}=setup({advisors:[{id:2},{id:3}],employeeId:3});
+  await assert.rejects(workflow.create(draft),/asesor activo habilitado/);
   assert.equal(writes.length,0);
 });
 
@@ -75,16 +81,16 @@ test('public requests cannot create comparisons',async()=>{
   assert.equal(writes.length,0);
 });
 
-test('saves the recommended public distribution without a room or bed preference',async()=>{
+for(const publicRequest of [true,false])test(`saves the recommended distribution without a room or bed preference (${publicRequest})`,async()=>{
   const {workflow,draft,writes}=setup();
   workflow.data.catalogs.obtenerTiposHabitacionCamas=async()=>assert.fail('No room preference to look up');
   const room={adults:2,children:0,childAges:[]};
   const recommended={...draft,recommendedDistribution:true,rooms:[room]};
-  await workflow.create(recommended,true);
-   assert.deepEqual(writes[0].habitaciones.distribucion,[{adultos:2,menores:0}]);
-   assert.doesNotMatch(writes[0].habitaciones.es,/Tipo:|Camas:/);
-  await assert.rejects(workflow.create({...recommended,rooms:[{...room,bedTypeId:1}]},true),/tipo de habitación/);
-   assert.equal(writes.length,1);
+   await workflow.create(recommended,publicRequest);
+   assert.deepEqual(writes.at(-1).habitaciones.distribucion,[{adultos:2,menores:0}]);
+   assert.doesNotMatch(writes.at(-1).habitaciones.es,/Tipo:|Camas:/);
+   await assert.rejects(workflow.create({...recommended,rooms:[{...room,bedTypeId:1}]},publicRequest),/tipo de habitación/);
+   assert.equal(writes.length,publicRequest?1:2);
 });
 
 test('rejects incorrectly formatted public WhatsApp numbers before writing any data',async()=>{
@@ -113,13 +119,13 @@ for(const publicRequest of [false,true]){
       publicRequest,hotelId:0,employeeId:99,employees:signal([]),treatments:signal([]),roomTypes:signal([]),error:signal(''),loading:signal(true),
        settings:{load:async()=>({maxRooms:7,maxPeoplePerRoom:8,whatsAppHours:''})},roomLimits:signal({}),limitsReady:signal(false),contactHours:signal(''),party:{update(){}},
       async loadDestinations(){},changes:{capture(){}},draft:()=>({}),
-      data:{auth:{identity:()=>({employeeId:99})},legacy:{obtenerTratamientosActivos:async()=>[]},
+       data:{auth:{identity:()=>({employeeId:2})},legacy:{obtenerTratamientosActivos:async()=>[]},
         catalogs:{obtenerTiposHabitacionCamas:async()=>roomTypes},language:{language:()=> 'es'},
         employees:{asesoresCotizacion:async()=>({data:[{id:2,nombre:'Asesor'}],error:null})}},
     });
     await editor.ngOnInit();
     assert.deepEqual(editor.employees(),[{id:2,nombre:'Asesor'}]);
-    assert.equal(editor.employeeId,null);
+     assert.equal(editor.employeeId,publicRequest?null:2);
     assert.equal(editor.error(),'');
     assert.equal(editor.loading(),false);
     assert.deepEqual(editor.roomLimits(),{maxRooms:7,maxPeoplePerRoom:8});

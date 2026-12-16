@@ -54,7 +54,7 @@ for(const publicRequest of [true,false]){
     await pending;
     assert.equal(editor.success(),true);
     assert.equal(editor.savedQuoteSegment(),publicRequest?'':'47-public-id');
-    assert.equal(editor.confirmationFolio(),publicRequest?'TP-0047':'');
+     assert.equal(editor.confirmationFolio(),'TP-0047');
     assert.equal(editor.busy(),false);
     assert.deepEqual(opened,[]);
     assert.deepEqual(navigations,[]);
@@ -81,7 +81,7 @@ for(const publicRequest of [true,false]){
 
 test('the public confirmation offers WhatsApp when the contact is configured',()=>{
   const confirmation=template.slice(template.indexOf('@else if(success())'),template.indexOf('<form'));
-  assert.match(confirmation,/@if\(publicRequest\)[\s\S]*?Recibimos tu solicitud\.[\s\S]*?Folio \{folio\}[\s\S]*?@if\(confirmationWhatsApp\(\);as whatsapp\)[\s\S]*?\[href\]="whatsapp"[\s\S]*?Escribir por WhatsApp/);
+   assert.match(confirmation,/@if\(individual\)[\s\S]*?Recibimos tu solicitud\.[\s\S]*?Folio \{folio\}[\s\S]*?@if\(confirmationWhatsApp\(\);as whatsapp\)[\s\S]*?\[href\]="whatsapp"[\s\S]*?Escribir por WhatsApp/);
   assert.match(confirmation,/@else\{[\s\S]*?¡Solicitud registrada correctamente![\s\S]*?Un asesor se pondrá en contacto contigo/);
 });
 

@@ -3,7 +3,7 @@ import {NgTemplateOutlet} from '@angular/common';
 import {Button} from '../../../shared/components/button/button';
 import {Icon} from '../../../shared/components/icon/icon';
 import {ThemeService} from '../../../core/services/theme.service';
-import {COPY_LIMIT, isSummaryGroup, QUOTE_COPY, summaryGroup, validCopyField, validSummaryColor, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
+import {COPY_LIMIT, isSummaryGroup, QUOTE_COPY, QUOTE_INDIVIDUAL_DEFAULTS, QUOTE_SUMMARY_TRAVELERS, summaryGroup, validCopyField, validSummaryColor, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
 import {defaultSummaryColors, quoteSummaryColors} from '../../quotations/models/quote-summary-colors';
 
 @Component({
@@ -26,11 +26,6 @@ export class QuoteCopyPreview {
   readonly limit = COPY_LIMIT;
   readonly valid = validCopyField;
   readonly validColor = validSummaryColor;
-  readonly colorFields = [
-    {key:'fondo', label:'Fondo'},
-    {key:'colorAntetitulo', label:'Antetítulo'},
-    {key:'colorTitulo', label:'Título'},
-  ] as const;
   readonly summaryGroup = computed(()=>summaryGroup(this.screen()));
   readonly summaryFields = computed(()=>this.texts()[this.summaryGroup()]);
   private readonly theme = inject(ThemeService);
@@ -38,22 +33,20 @@ export class QuoteCopyPreview {
   readonly colors = computed(()=>quoteSummaryColors(this.summaryFields(),this.theme.dark()));
   private readonly injector = inject(Injector);
   private readonly defaults: CopyBlock = QUOTE_COPY;
+  private readonly individualDefaults: CopyBlock = QUOTE_INDIVIDUAL_DEFAULTS;
 
   text(group:string,key:string):string{
-    if(isSummaryGroup(group))return this.texts()[group]?.[key]?.trim() || this.text('resumen',key);
-    return this.texts()[group]?.[key] ?? this.defaults[group][key];
+    if(isSummaryGroup(group))return this.texts()[group]?.[key]?.trim() || this.placeholder(group,key);
+    return this.texts()[group]?.[key] ?? this.individualDefaults[group]?.[key] ?? this.defaults[group][key];
   }
 
   placeholder(group:string,key:string){
-    return isSummaryGroup(group) ? this.text('resumen',key) : '';
+    if(!isSummaryGroup(group))return '';
+    return this.texts()['resumen']?.[key] || this.defaults['resumen'][key] || QUOTE_SUMMARY_TRAVELERS[key];
   }
 
-  setColor(key:string,value:string){
-    if(!this.busy())this.textChanged.emit({group:this.summaryGroup(),key,value});
-  }
-
-  resetColors(){
-    for(const {key} of this.colorFields)this.setColor(key,'');
+  setBackground(value:string){
+    if(!this.busy())this.textChanged.emit({group:this.summaryGroup(),key:'fondo',value});
   }
 
   edit(slot:HTMLElement,group:string,key:string){
