@@ -260,7 +260,7 @@
   @let regimeDialog=hotelRegimeDialog();
   <tp-dialog [open]="regimeDialog!==null"
     [title]="regimeDialog?.mode==='edit'?'Cambiar regímenes a '+regimeDialog.record.title:'Seleccionar régimen'"
-    placement="adaptive" [explicitClose]="true" [busy]="hotelRegimesSaving()" (closed)="hotelRegimeDialog.set(null)">
+     placement="adaptive" [busy]="hotelRegimesSaving()" (closed)="hotelRegimeDialog.set(null)">
     @if(regimeDialog; as dialog){
       @if(dialog.mode==='assign'){
         <p>Agrega regímenes a {{dialog.hotelIds.length}} {{dialog.hotelIds.length===1?'hotel seleccionado':'hoteles seleccionados'}}. Se conservan los regímenes actuales y el principal.</p>
@@ -296,7 +296,6 @@
 <tp-dialog
   [open]="editorOpen()"
   [title]="kind==='destinos' && selected() ? 'Datos básicos del destino' : (selected() ? 'Editar ' : 'Crear ') + definition().singular"
-  [explicitClose]="kind === 'catalogos' && catalog() === 'regimen_hotel'"
   [busy]="saving()"
   (closed)="closeEditor()"
 >

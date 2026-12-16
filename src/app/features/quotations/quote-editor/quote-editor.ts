@@ -1,7 +1,9 @@
 import {QuoteSettingsService} from '../services/quote-settings.service';
 import {effect} from '@angular/core';
 import {QuoteCopyService} from '../services/quote-copy.service';
-import {copyOverride, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
+import {copyOverride, summaryGroup, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
+import {ThemeService} from '../../../core/services/theme.service';
+import {quoteSummaryColors} from '../models/quote-summary-colors';
 import {quoteAdminSegment} from '../models/quote-route';
 import {agencyWhatsAppUrl} from '../models/quote-whatsapp';
 import {formatQuoteStay} from '../models/quote-stay-dates';
@@ -40,10 +42,14 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
   sharedText(es:string,fallback:string){
     return copyOverride(this.copy(),es) ?? this.data.language.formatText(fallback);
   }
-  countText(count:number,singular:string,plural:string,label:string){
-    const override=this.copy()['resumen']?.[count===1?singular:plural];
-    return override ? `${new Intl.NumberFormat(this.data.language.language()).format(count)} ${override}` : this.text(label,{count});
-  }
+   countText(count:number,singular:string,plural:string,label:string,inSummary=false){
+     const key=count===1?singular:plural;
+     const override=(inSummary && this.summaryFields()?.[key]) || this.copy()['resumen']?.[key];
+     return override ? `${new Intl.NumberFormat(this.data.language.language()).format(count)} ${override}` : this.text(label,{count});
+   }
+   protected summaryText(key:string,fallback:string){
+     return this.summaryFields()?.[key] || this.text(fallback);
+   }
  private changes=new ChangeTracker();
  private draft(){return {name:this.name,treatmentId:this.treatmentId,email:this.email,phone:this.phone,start:this.start,end:this.end,notes:this.notes,destinationId:this.destinationId,employeeId:this.employeeId,party:this.party(),hotels:this.selectedHotels().map(h=>h.id),regimes:this.hotelRegimes,prices:this.hotelPrices};}
  private pendingChanges=protectUnsavedChanges(()=>!this.success()&&this.changes.hasChanges(this.draft()),()=>this.busy());
@@ -92,10 +98,13 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
   private readonly copyService=inject(QuoteCopyService);
   private readonly loadedCopy=signal<{language:string;textos:CopyBlock}|null>(null);
   readonly copyPending=computed(()=>!this.preview&&this.loadedCopy()?.language!==this.data.language.language());
-  readonly copy=computed<CopyBlock>(()=>{
+   readonly copy=computed<CopyBlock>(()=>{
     const current=this.loadedCopy();
     return current?.language===this.data.language.language()?current.textos:{};
-  });
+   });
+   private readonly summaryFields=computed(()=>this.copy()[summaryGroup(this.step())]);
+   private readonly theme=inject(ThemeService);
+   protected readonly summaryColors=computed(()=>quoteSummaryColors(this.summaryFields(),this.theme.dark()));
   constructor(){
     if(this.preview)return;
     effect(onCleanup=>{

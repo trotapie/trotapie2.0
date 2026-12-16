@@ -1,12 +1,12 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.56.0';
-import {changedCopy, cleanCopy, COPY_LANGUAGES, mergeCopyTranslations, QUOTE_COPY, readStoredCopy, type CopyBlock} from '../_shared/quote-copy.ts';
+import {changedCopy, cleanCopy, COPY_LANGUAGES, isSummaryColor, mergeCopyTranslations, QUOTE_COPY_STORAGE, readStoredCopy, type CopyBlock} from '../_shared/quote-copy.ts';
 import {HOME_COPY, homeAllowsEmptyCopy} from '../_shared/home-copy.ts';
 import {DESTINATION_COPY} from '../_shared/destination-copy.ts';
 import {HOTEL_COPY_STORAGE, hotelAllowsEmptyCopy} from '../_shared/hotel-copy.ts';
 import {PROMOTIONS_COPY} from '../_shared/promotions-copy.ts';
 import {CIRCUITS_COPY} from '../_shared/circuits-copy.ts';
 
-const sections = {cotizacion: QUOTE_COPY, inicio: HOME_COPY, destino: DESTINATION_COPY, hotel: HOTEL_COPY_STORAGE, promociones: PROMOTIONS_COPY, circuitos: CIRCUITS_COPY};
+const sections = {cotizacion: QUOTE_COPY_STORAGE, inicio: HOME_COPY, destino: DESTINATION_COPY, hotel: HOTEL_COPY_STORAGE, promociones: PROMOTIONS_COPY, circuitos: CIRCUITS_COPY};
 const optionalCopy = {inicio: homeAllowsEmptyCopy, hotel: hotelAllowsEmptyCopy};
 
 const cors = {
@@ -115,7 +115,7 @@ Deno.serve(async (request) => {
     // Repair missing translations as well, without re-translating complete unchanged keys.
     for (const [group, fields] of Object.entries(next))
       for (const [key, text] of Object.entries(fields))
-        if (text && COPY_LANGUAGES.some(lang => !previous.get(lang)?.[group]?.[key]))
+         if (text && !isSummaryColor(group, key) && COPY_LANGUAGES.some(lang => !previous.get(lang)?.[group]?.[key]))
           (changed[group] ??= {})[key] = text;
 
     let result: Record<string, unknown> = {};

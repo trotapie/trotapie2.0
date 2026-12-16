@@ -561,6 +561,13 @@ tr:hover td {
 .state-skeleton {
   height: 190px;
 }
+// A native modal can outlive its open input while the closing animation runs.
+html:has(dialog:modal),
+body:has(dialog:modal),
+body:has(dialog:modal) :is(.workspace-content, .public-scroll-region > .public-main):not(dialog:modal *) {
+  overflow: hidden;
+}
+
 .dialog {
   width: min(680px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);
@@ -571,6 +578,7 @@ tr:hover td {
   padding: 28px;
   box-shadow: var(--shadow);
   overflow: auto;
+  overscroll-behavior: contain;
 }
 .dialog::backdrop {
   background: #192b2159;

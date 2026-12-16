@@ -8,9 +8,9 @@
   [class.dialog-wide]="size() === 'wide'"
   [class.dialog-adaptive]="placement() === 'adaptive'"
   [attr.aria-label]="title() | uiText"
-  (cancel)="cancel($event)"
+  closedby="none"
+  (cancel)="$event.preventDefault()"
   (keydown)="keepFocus($event)"
-  (click)="backdrop($event)"
 >
   <header>
     <div>

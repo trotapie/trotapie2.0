@@ -185,7 +185,7 @@
 
 <tp-dialog [open]="ageDialog() !== null" [title]="text(ageDialog()?.action ?? 'Asignar edades de menores')"
   [eyebrow]="ageDialog() ? numbered('titulo', 'Habitación {number}', ageDialog()!.room + 1) : ''"
-  placement="adaptive" [explicitClose]="true" (closed)="ageDialog.set(null)">
+   placement="adaptive" (closed)="ageDialog.set(null)">
   @if (ageDialog(); as dialog) {
     <div class="child-fields">
       @for (child of dialog.children; track child.index) {

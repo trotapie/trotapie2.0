@@ -77,7 +77,9 @@
               <tp-public [hotelEditor]="editPublicText"/>
            }
          }
-         @if(!textValid()){<p class="error-banner" role="alert">Completa los textos sin usar llaves ni variables.</p>}
+          @if(!textValid()){
+            <p class="error-banner" role="alert">Revisa los textos sin usar llaves ni variables.@if(textScreen()==='cotizacion'){ Usa el formato #RRGGBB para los colores.}</p>
+          }
       } @else {
         <div class="panel-heading"><div><h2>Horarios generales de hoteles</h2><p>Define los horarios predeterminados para las fichas públicas de los hoteles.</p></div></div>
         <div class="settings-note"><strong>Los horarios propios de cada hotel tienen prioridad.</strong><p>Si un hotel no tiene un horario específico, usará el valor general de ese campo. Deja un campo vacío si no deseas establecer un horario predeterminado.</p></div>

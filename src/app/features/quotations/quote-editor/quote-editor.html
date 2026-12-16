@@ -148,7 +148,12 @@
         <a [href]="privacyNoticeUrl" target="_blank" rel="noopener noreferrer">{{text('Aviso de privacidad')}}</a>
        </p>
       }
-  </section><aside class="panel quote-summary"><span class="eyebrow">{{text('Tu propuesta')}}</span><h2>{{text(multiple?'Más opciones. Mejores decisiones.':'Un viaje a su medida.')}}</h2>
+   </section>
+   @let palette = summaryColors();
+   <aside class="panel quote-summary" [style.--summary-background]="palette.background"
+     [style.--summary-text]="palette.text" [style.--summary-eyebrow]="palette.eyebrow" [style.--summary-title]="palette.title">
+   <span class="eyebrow">{{summaryText('antetitulo','Tu propuesta')}}</span>
+   <h2>{{summaryText('titulo',multiple?'Más opciones. Mejores decisiones.':'Un viaje a su medida.')}}</h2>
   @if(publicRequest && selectedHotels().length){
     <section class="request-hotel" [attr.aria-label]="text('Hotel seleccionado')" aria-live="polite">
       @for(hotel of selectedHotels();track hotel.id){<strong>{{hotel.title}}</strong>}
@@ -158,9 +163,9 @@
    @let adults = party().adults;
    @let children = party().childAges.length;
    @let roomCount = rooms().length;
-   <div><tp-icon name="calendar"/><span>{{publicRequest && !nights ? text('Elige tus fechas') : countText(nights,'noche','noches',nights===1?'{count} noche':'{count} noches')}}</span></div>
+    <div><tp-icon name="calendar"/><span>{{publicRequest && !nights ? text('Elige tus fechas') : countText(nights,'noche','noches',nights===1?'{count} noche':'{count} noches',true)}}</span></div>
    @if(publicRequest){
-     <div><tp-icon name="people"/><span>{{text(adults===1?'{count} adulto':'{count} adultos',{count:adults})}}@if(children){ · {{text(children===1?'{count} menor':'{count} menores',{count:children})}}} · {{countText(roomCount,'habitacion','habitaciones',roomCount===1?'{count} habitación':'{count} habitaciones')}}</span></div>
+      <div><tp-icon name="people"/><span>{{text(adults===1?'{count} adulto':'{count} adultos',{count:adults})}}@if(children){ · {{text(children===1?'{count} menor':'{count} menores',{count:children})}}} · {{countText(roomCount,'habitacion','habitaciones',roomCount===1?'{count} habitación':'{count} habitaciones',true)}}</span></div>
      @if(selectedHotels()[0];as hotel){
        @if(selectedPlan(hotel.id);as plan){
          <div><tp-icon name="hotel"/><span>{{text('Plan: {plan}',{plan})}}</span></div>
@@ -169,13 +174,13 @@
    }@else{
      @let guests = adults + children;
      @let hotelsSelected = selectedHotels().length;
-     <div><tp-icon name="people"/><span>{{countText(guests,'persona','personas',guests===1?'{count} persona':'{count} personas')}}</span></div>
-     <div><tp-icon name="hotel"/><span>{{countText(hotelsSelected,'hotel','hoteles',hotelsSelected===1?'{count} hotel seleccionado':'{count} hoteles seleccionados')}}</span></div>
+      <div><tp-icon name="people"/><span>{{countText(guests,'persona','personas',guests===1?'{count} persona':'{count} personas',true)}}</span></div>
+      <div><tp-icon name="hotel"/><span>{{countText(hotelsSelected,'hotel','hoteles',hotelsSelected===1?'{count} hotel seleccionado':'{count} hoteles seleccionados',true)}}</span></div>
    }
-   <p>{{text('Las cotizaciones son propuestas. Los precios se confirman con tu asesor.')}}</p>
+    <p>{{summaryText('nota','Las cotizaciones son propuestas. Los precios se confirman con tu asesor.')}}</p>
    @if(publicRequest){
-     <p class="quote-summary-help">{{text('¿Prefieres hablarlo?')}}
-       <a [href]="helpWhatsApp()" target="_blank" rel="noopener noreferrer">{{text('Escríbenos por WhatsApp')}}</a>
+      <p class="quote-summary-help">{{summaryText('preguntaContacto','¿Prefieres hablarlo?')}}
+        <a [href]="helpWhatsApp()" target="_blank" rel="noopener noreferrer">{{summaryText('enlaceWhatsApp','Escríbenos por WhatsApp')}}</a>
      </p>
    }
    </aside>

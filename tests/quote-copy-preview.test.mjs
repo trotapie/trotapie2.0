@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parseTemplate} from '@angular/compiler';
 import ts from 'typescript';
-import {QUOTE_COPY,COPY_LIMIT,validCopyText} from '../supabase/functions/_shared/quote-copy.ts';
+import {QUOTE_COPY,COPY_LIMIT,isSummaryGroup,summaryGroup,validCopyField,validSummaryColor} from '../supabase/functions/_shared/quote-copy.ts';
 
 const path='../src/app/features/configuration/quote-copy-preview/quote-copy-preview';
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');
@@ -14,9 +14,10 @@ const code=ts.transpile(source.slice(source.indexOf('export class')).replace('ex
 
 test('inline editing updates the settings draft, normalizes on blur and restores on Escape',()=>{
   const changes=[];
-  const Preview=new Function('input','output','signal','model','QUOTE_COPY','COPY_LIMIT','validCopyText','inject','Injector','afterNextRender',`${code};return QuoteCopyPreview;`)(
-    input,()=>({emit:value=>changes.push(value)}),signal,signal,QUOTE_COPY,COPY_LIMIT,validCopyText,
-    ()=>({}),{},({write})=>write(),
+  const Preview=new Function('input','output','signal','model','computed','QUOTE_COPY','COPY_LIMIT','validCopyField','validSummaryColor',
+    'isSummaryGroup','summaryGroup','inject','Injector','ThemeService','afterNextRender',`${code};return QuoteCopyPreview;`)(
+    input,()=>({emit:value=>changes.push(value)}),signal,signal,fn=>fn,QUOTE_COPY,COPY_LIMIT,validCopyField,validSummaryColor,
+    isSummaryGroup,summaryGroup,()=>({}),{},{},({write})=>write(),
   );
   const preview=new Preview();
   const focus=[];
@@ -42,6 +43,18 @@ test('inline editing updates the settings draft, normalizes on blur and restores
   preview.finish(slot);
   assert.deepEqual(changes.at(-1),{group:'cliente',key:'telefono',value:'Teléfono de oficina'});
   assert.equal(preview.editing(),null);
+  preview.screen.set(1);
+  const group=preview.summaryGroup();
+  assert.equal(preview.text(group,'titulo'),QUOTE_COPY.resumen.titulo);
+  preview.edit(slot,group,'titulo');
+  assert.equal(preview.editing().value,'');
+  preview.update(slot,'Encuentra tu estancia');
+  preview.finish(slot);
+  assert.deepEqual(changes.at(-1),{group:'resumenDestino',key:'titulo',value:'Encuentra tu estancia'});
+  preview.setColor('fondo','#204030');
+  assert.deepEqual(changes.at(-1),{group:'resumenDestino',key:'fondo',value:'#204030'});
+  preview.resetColors();
+  assert.ok(changes.slice(-3).every(change=>change.group===group&&change.value===''));
   preview.busy.set(true);
   preview.edit(slot,'encabezado','titulo');
   assert.equal(preview.editing(),null);
@@ -57,7 +70,8 @@ test('settings presents an icon and screen picker; the preview has no real quote
   assert.match(template,/quote-stepper[\s\S]*?quote-workflow[\s\S]*?quote-summary/);
   assert.doesNotMatch(settings,/Vista editable|Próximamente/);
   assert.doesNotMatch(template,/variant="back"|>Individual<|>Comparativa<|>Confirmación</);
-  assert.doesNotMatch(template,/<tp-dialog\b|<input\b|<app-tp-select-search|<app-date-range-filter|<tp-room-picker|routerLink|type="submit"/);
+   assert.doesNotMatch(template,/<tp-dialog\b|<app-tp-select-search|<app-date-range-filter|<tp-room-picker|routerLink|type="submit"/);
+   assert.equal((template.match(/<input\b/g)??[]).length,2);
   assert.match(template,/<textarea[^>]+class="copy-input"[^>]+\(input\)="update\(slot,copyInput.value\)"/);
   assert.match(template,/<button class="copy-target copy-trigger step-label"[^>]*\(click\)="edit\(stepSlot,'pasos',key\)"/);
   assert.match(template,/<button class="step-number"[^>]*\(click\)="screen\.set\(i\)"/);
@@ -72,18 +86,18 @@ test('settings presents an icon and screen picker; the preview has no real quote
 
 test('summary count labels are editable while the sample numbers stay fixed',()=>{
   const template=read(path+'.html');
-  const summary=template.match(/<aside class="panel quote-summary">[\s\S]*?<\/aside>/)[0];
+  const summary=template.match(/<aside class="panel quote-summary"[\s\S]*?<\/aside>/)[0];
   for(const [count,key] of [[0,'noches'],[2,'personas'],[0,'hoteles']]){
-    assert.ok(summary.includes(`<span>${count} <ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'${key}'}"/>`));
+    assert.ok(summary.includes(`<span>${count} <ng-container *ngTemplateOutlet="copy;context:{group,key:'${key}'}"/>`));
   }
-  const variants=template.match(/<details class="extra-copy">[\s\S]*?<\/details>/)[0];
-  assert.match(variants,/@for\(key of \['noche','persona','hotel'\];track key\)\{\s*<span>1 <ng-container \*ngTemplateOutlet="copy;context:\{group:'resumen',key\}"/);
+  assert.match(summary,/\{count:1,key:'noche'\},\{count:1,key:'persona'\},\{count:1,key:'hotel'\}/);
+  assert.match(summary,/context:\{group,key:item.key\}/);
 });
 
 test('summary note and WhatsApp labels use the inline editor',()=>{
   const template=read(path+'.html');
-  const summary=template.match(/<aside class="panel quote-summary">[\s\S]*?<\/aside>/)[0];
+  const summary=template.match(/<aside class="panel quote-summary"[\s\S]*?<\/aside>/)[0];
   for(const key of ['nota','preguntaContacto','enlaceWhatsApp']){
-    assert.ok(summary.includes(`*ngTemplateOutlet="copy;context:{group:'resumen',key:'${key}'}"`));
+    assert.ok(summary.includes(`*ngTemplateOutlet="copy;context:{group,key:'${key}'}"`));
   }
 });

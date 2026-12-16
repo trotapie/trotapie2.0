@@ -13,7 +13,7 @@ import {HotelSettingsService} from '../services/hotel-settings.service';
 import {HotelHorarios} from '../../../data/models/hotel-estancia.interface';
 import {HOTEL_TIME_FIELDS} from '../../hotels/models/hotel-editor-model';
 import {QuoteCopyService, type CopySection, type QuoteCopySnapshot} from '../../quotations/services/quote-copy.service';
-import {COPY_GROUPS, copyGroups, validCopyText, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
+import {QUOTE_COPY_STORAGE, copyGroups, validCopyField, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
 import {HOME_COPY, homeAllowsEmptyCopy} from '../../../../../supabase/functions/_shared/home-copy';
 import {DESTINATION_COPY} from '../../../../../supabase/functions/_shared/destination-copy';
 import {HOTEL_COPY, hotelAllowsEmptyCopy, hotelInheritsDestinationCopy} from '../../../../../supabase/functions/_shared/hotel-copy';
@@ -25,7 +25,7 @@ import {PublicPromotions} from '../../promotions/public/public-promotions';
 import {InlineCopy} from '../inline-copy/inline-copy';
 
 const TEXT_GROUPS = {
-  cotizacion: COPY_GROUPS, inicio: copyGroups(HOME_COPY), destino: copyGroups(DESTINATION_COPY),
+  cotizacion: copyGroups(QUOTE_COPY_STORAGE), inicio: copyGroups(HOME_COPY), destino: copyGroups(DESTINATION_COPY),
   hotel: copyGroups(HOTEL_COPY), circuitos: copyGroups(CIRCUITS_COPY), promociones: copyGroups(PROMOTIONS_COPY),
 };
 const TEXT_SECTIONS = ['cotizacion', 'inicio', 'destino', 'hotel', 'circuitos', 'promociones'] as const;
@@ -64,7 +64,7 @@ export class GeneralSettings implements OnInit {
   readonly textDirty=computed(()=>this.isTextDirty(this.textScreen()));
   readonly anyTextDirty=computed(()=>TEXT_SECTIONS.some(section=>this.isTextDirty(section)));
   readonly textValid=computed(()=>TEXT_GROUPS[this.textScreen()].every(group=>group.fields.every(field=>
-    validCopyText(this.textValue(group.key,field.key,field.text),this.allowsEmptyText(group.key,field.key)))));
+    validCopyField(group.key,field.key,this.textValue(group.key,field.key,field.text),this.allowsEmptyText(group.key,field.key)))));
   allowsEmptyText(group:string,key:string){
     const section=this.textScreen();
     return section==='hotel' ? hotelAllowsEmptyCopy(group,key) : section==='inicio' && homeAllowsEmptyCopy(group,key);

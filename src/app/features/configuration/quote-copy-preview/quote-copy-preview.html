@@ -2,9 +2,9 @@
   <span class="copy-editor" [class.btn]="icon" [class.btn-primary]="variant==='primary'">
     @if(icon){<tp-icon [name]="icon" aria-hidden="true"/>}
     <textarea #copyInput class="copy-input" rows="1" [attr.maxlength]="limit" [value]="field.value"
-      [disabled]="busy()" [attr.aria-label]="'Editar: '+(field.previous || field.key)"
-      [attr.aria-invalid]="!valid(field.value) || null"
-      [attr.aria-errormessage]="!valid(field.value) ? 'quote-copy-error' : null"
+      [disabled]="busy()" [attr.aria-label]="'Editar: '+(field.previous || placeholder(field.group,field.key) || field.key)"
+      [placeholder]="placeholder(field.group,field.key)"
+      [attr.aria-invalid]="!valid(field.group,field.key,field.value) || null"
       (input)="update(slot,copyInput.value)" (blur)="finish(slot)" (keydown)="onEditorKey($event,slot)"></textarea>
   </span>
 </ng-template>
@@ -220,17 +220,47 @@
       </div>
     </section>
 
-    <aside class="panel quote-summary">
-      <span class="eyebrow"><ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'antetitulo'}"/></span>
-      <h2><ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'titulo'}"/></h2>
-       <div><tp-icon name="calendar"/><span>0 <ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'noches'}"/></span></div>
-       <div><tp-icon name="people"/><span>2 <ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'personas'}"/></span></div>
-       <div><tp-icon name="hotel"/><span>0 <ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'hoteles'}"/></span></div>
-       <p><ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'nota'}"/></p>
-       <p class="quote-summary-help">
-         <ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'preguntaContacto'}"/>&ngsp;<span class="sample-summary-link"><ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key:'enlaceWhatsApp'}"/></span>
-       </p>
-    </aside>
+     @let group = summaryGroup();
+     @let palette = colors();
+     <aside class="panel quote-summary" [style.--summary-background]="palette.background"
+       [style.--summary-text]="palette.text" [style.--summary-eyebrow]="palette.eyebrow" [style.--summary-title]="palette.title">
+       <span class="eyebrow"><ng-container *ngTemplateOutlet="copy;context:{group,key:'antetitulo'}"/></span>
+       <h2><ng-container *ngTemplateOutlet="copy;context:{group,key:'titulo'}"/></h2>
+        <div><tp-icon name="calendar"/><span>0 <ng-container *ngTemplateOutlet="copy;context:{group,key:'noches'}"/></span></div>
+        <div><tp-icon name="people"/><span>2 <ng-container *ngTemplateOutlet="copy;context:{group,key:'personas'}"/></span></div>
+        <div><tp-icon name="hotel"/><span>0 <ng-container *ngTemplateOutlet="copy;context:{group,key:'hoteles'}"/></span></div>
+        <p><ng-container *ngTemplateOutlet="copy;context:{group,key:'nota'}"/></p>
+        <p class="quote-summary-help">
+          <ng-container *ngTemplateOutlet="copy;context:{group,key:'preguntaContacto'}"/>&ngsp;<span class="sample-summary-link"><ng-container *ngTemplateOutlet="copy;context:{group,key:'enlaceWhatsApp'}"/></span>
+        </p>
+        <details class="summary-settings">
+          <summary>Personalizar tarjeta del paso {{screen()+1}}</summary>
+          <p>Haz clic en un texto para editarlo. Si lo dejas vacío, se usa el texto general.</p>
+          <fieldset class="summary-palette" [disabled]="busy()">
+            <legend>Colores</legend>
+            @for(field of colorFields;track field.key){
+              @let value = summaryFields()?.[field.key] ?? '';
+              <div class="summary-color">
+                <label [for]="'summary-hex-'+field.key">{{field.label}}</label>
+                <input type="color" [attr.aria-label]="'Elegir color: '+field.label"
+                  [value]="validColor(value) ? value.trim() : defaultColors()[field.key]"
+                  (input)="setColor(field.key,$event.target.value)">
+                <input type="text" #hex [id]="'summary-hex-'+field.key" maxlength="7" spellcheck="false"
+                  autocomplete="off" [placeholder]="defaultColors()[field.key]" [value]="value"
+                  [attr.aria-label]="'Código HEX: '+field.label" [attr.aria-invalid]="value.trim() && !validColor(value) ? true : null"
+                  (input)="setColor(field.key,hex.value)">
+              </div>
+            }
+            <button tpButton type="button" variant="secondary" (click)="resetColors()">Restaurar colores</button>
+          </fieldset>
+          <p>La vista previa ajusta el color del texto si no tiene suficiente contraste.</p>
+          <div class="summary-counts">
+            @for(item of [{count:1,key:'noche'},{count:1,key:'persona'},{count:1,key:'hotel'},{count:1,key:'habitacion'},{count:2,key:'habitaciones'}];track item.key){
+              <span>{{item.count}} <ng-container *ngTemplateOutlet="copy;context:{group,key:item.key}"/></span>
+            }
+          </div>
+        </details>
+     </aside>
   </div>
 
   @if(screen()<2){
@@ -248,9 +278,6 @@
             <span>1 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'menor'}"/></span>
              <span>1 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'anio'}"/></span>
              <span>2 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'anios'}"/></span>
-             @for(key of ['noche','persona','hotel'];track key){
-               <span>1 <ng-container *ngTemplateOutlet="copy;context:{group:'resumen',key}"/></span>
-             }
              <ng-container *ngTemplateOutlet="copy;context:{group:'acciones',key:'continuar'}"/>
           }
           @case(1){

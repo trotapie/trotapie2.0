@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
-import {cleanCopy,changedCopy,mergeCopyTranslations,copyOverride,COPY_GROUPS,QUOTE_COPY} from '../supabase/functions/_shared/quote-copy.ts';
+import {cleanCopy,changedCopy,mergeCopyTranslations,copyOverride,summaryGroup,COPY_GROUPS,QUOTE_COPY} from '../supabase/functions/_shared/quote-copy.ts';
 import {QueryCache} from '../src/app/core/utils/query-cache.ts';
 
 test('quote copy uses stable, distinct keys and rejects variables and unknown fields',()=>{
@@ -48,6 +48,26 @@ test('publishing merges only changed translations and drops restored defaults',(
   assert.throws(()=>mergeCopyTranslations(next,changed,english,{}));
   assert.deepEqual(mergeCopyTranslations(next,changed,english,{cliente:{telefono:'Mobile phone'}}),{
     encabezado:{titulo:'New quotation'},cliente:{telefono:'Mobile phone'},
+  });
+});
+
+test('summary titles translate by step while colors publish unchanged in every language',()=>{
+  const next=cleanCopy({
+    resumenCliente:{titulo:' Tu próxima aventura ',fondo:'#152339'},
+    resumenDestino:{titulo:'Elige tu hotel',colorTitulo:'#012345'},
+    resumenRevision:{antetitulo:'',fondo:' '},
+  });
+  assert.deepEqual(next,{
+    resumenCliente:{titulo:'Tu próxima aventura',fondo:'#152339'},
+    resumenDestino:{titulo:'Elige tu hotel',colorTitulo:'#012345'},
+  });
+  assert.throws(()=>cleanCopy({resumenCliente:{fondo:'url(https://example.com)'}}));
+  const changed=changedCopy({},next);
+  assert.deepEqual(changed,{resumenCliente:{titulo:'Tu próxima aventura'},resumenDestino:{titulo:'Elige tu hotel'}});
+  const translated={resumenCliente:{titulo:'Your next adventure'},resumenDestino:{titulo:'Pick your hotel'}};
+  assert.deepEqual(mergeCopyTranslations(next,changed,{},translated),{
+    resumenCliente:{titulo:'Your next adventure',fondo:'#152339'},
+    resumenDestino:{titulo:'Pick your hotel',colorTitulo:'#012345'},
   });
 });
 
@@ -106,8 +126,8 @@ test('the reader deduplicates concurrent requests and refetches the active langu
 test('public requests and admin quotes load the same published copy and retain their own defaults',async()=>{
   const source=readFileSync(new URL('../src/app/features/quotations/quote-editor/quote-editor.ts',import.meta.url),'utf8');
   const template=readFileSync(new URL('../src/app/features/quotations/quote-editor/quote-editor.html',import.meta.url),'utf8');
-  const methods=source.slice(source.indexOf('  text(es:'),source.indexOf('  countText('));
-  const getters=source.slice(source.indexOf('readonly copyPending='),source.indexOf('constructor(){'));
+  const methods=source.slice(source.indexOf('  text(es:'),source.indexOf('private changes='));
+  const getters=source.slice(source.indexOf('readonly copyPending='),source.indexOf('private readonly theme='));
   const constructor=source.slice(source.indexOf('constructor(){'),source.indexOf('employeeOptions=computed'))
     .replace('constructor(){','constructor(state){Object.assign(this,state);');
   const headerTitle=source.slice(source.indexOf('protected readonly headerTitle='),source.indexOf('protected readonly helpWhatsApp='));
@@ -116,18 +136,19 @@ test('public requests and admin quotes load the same published copy and retain t
   const copy=cleanCopy({
     encabezado:{titulo:'Plan your stay'},
     cliente:{telefono:'Contact number'},
-    resumen:{nota:'Ask your advisor for final prices.',preguntaContacto:'Have a question?',enlaceWhatsApp:'Chat with an advisor'},
+    resumen:{titulo:'Your proposal',nota:'Ask your advisor for final prices.',preguntaContacto:'Have a question?',enlaceWhatsApp:'Chat with an advisor'},
+    resumenDestino:{titulo:'Pick your hotel',fondo:'#234567',noches:'overnights'},
   });
   for(const publicRequest of [true,false]){
-    let language='en',snapshot=null,runEffect,cleanup;
+    let language='en',snapshot=null,step=0,runEffect,cleanup;
     const pending=new Map();
     const effect=fn=>{
       runEffect=()=>{cleanup?.();fn(callback=>{cleanup=callback;});};
       runEffect();
     };
-    const Editor=new Function('effect','computed','copyOverride',`${code};return Editor;`)(effect,fn=>fn,copyOverride);
+    const Editor=new Function('effect','computed','copyOverride','summaryGroup',`${code};return Editor;`)(effect,fn=>fn,copyOverride,summaryGroup);
     const editor=new Editor({
-      publicRequest,preview:false,requestHotel:()=>undefined,success:()=>false,
+      publicRequest,preview:false,requestHotel:()=>undefined,success:()=>false,step:()=>step,
       data:{language:{language:()=>language,formatText:(label,params)=>`${language}:${label.replace('{hotel}',()=>params?.hotel)}`}},
       copyService:{loadLanguage:code=>new Promise((resolve,reject)=>{
         calls.push(code);pending.set(code,{resolve,reject});
@@ -149,6 +170,13 @@ test('public requests and admin quotes load the same published copy and retain t
     assert.equal(editor.text('Las cotizaciones son propuestas. Los precios se confirman con tu asesor.'),'Ask your advisor for final prices.');
     assert.equal(editor.text('¿Prefieres hablarlo?'),'Have a question?');
     assert.equal(editor.text('Escríbenos por WhatsApp'),'Chat with an advisor');
+    assert.equal(editor.summaryText('titulo','Un viaje a su medida.'),'Your proposal');
+    step=1;
+    assert.equal(editor.summaryText('titulo','Un viaje a su medida.'),'Pick your hotel');
+    assert.equal(editor.countText(2,'noche','noches','{count} noches',true),'2 overnights');
+    assert.equal(editor.countText(2,'noche','noches','{count} noches'),'en:{count} noches');
+    step=2;
+    assert.equal(editor.summaryText('titulo','Un viaje a su medida.'),'Your proposal');
 
     language='fr';
     runEffect();

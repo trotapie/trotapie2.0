@@ -5,7 +5,7 @@ import ts from 'typescript';
 import {HOTEL_TIME_FIELDS} from '../src/app/features/hotels/models/hotel-editor-model.ts';
 import {normalizarHorarios,resolverHorarios} from '../src/app/data/models/hotel-estancia.interface.ts';
 import {parseTemplate} from '@angular/compiler';
-import {COPY_GROUPS,copyGroups,validCopyText} from '../supabase/functions/_shared/quote-copy.ts';
+import {QUOTE_COPY_STORAGE,copyGroups,validCopyField} from '../supabase/functions/_shared/quote-copy.ts';
 import {HOME_COPY,homeAllowsEmptyCopy} from '../supabase/functions/_shared/home-copy.ts';
 import {DESTINATION_COPY} from '../supabase/functions/_shared/destination-copy.ts';
 import {HOTEL_COPY,hotelAllowsEmptyCopy,hotelInheritsDestinationCopy} from '../supabase/functions/_shared/hotel-copy.ts';
@@ -30,8 +30,8 @@ function editor({allowed=true,loadError=false,saveError=false,hotelLoadError=fal
   }};
   const dependencies=[settings,{hasPermission:()=>allowed},{success:()=>{},error:message=>errorToasts.push(message)},hotels,texts];
   const code=classCode('src/app/features/configuration/general-settings/general-settings.ts','GeneralSettings');
-  const groups={cotizacion:COPY_GROUPS,inicio:copyGroups(HOME_COPY),destino:copyGroups(DESTINATION_COPY),hotel:copyGroups(HOTEL_COPY)};
-  const Editor=new Function('inject','signal','computed','protectUnsavedChanges','QuoteSettingsService','AuthService','TpToastService','HotelSettingsService','HOTEL_TIME_FIELDS','QuoteCopyService','TEXT_GROUPS','TEXT_SECTIONS','emptyDraft','validCopyText','homeAllowsEmptyCopy','hotelAllowsEmptyCopy','hotelInheritsDestinationCopy','sessionStorage','SELECTION_KEY',`${code};return GeneralSettings;`)(()=>dependencies.shift(),signal,fn=>fn,(dirty,busy)=>({sync(){},confirm:()=>!busy()&&!dirty()}),null,null,null,null,HOTEL_TIME_FIELDS,null,groups,Object.keys(groups),()=>({saved:null,textos:{},error:''}),validCopyText,homeAllowsEmptyCopy,hotelAllowsEmptyCopy,hotelInheritsDestinationCopy,storage,'test-settings-selection');
+   const groups={cotizacion:copyGroups(QUOTE_COPY_STORAGE),inicio:copyGroups(HOME_COPY),destino:copyGroups(DESTINATION_COPY),hotel:copyGroups(HOTEL_COPY)};
+   const Editor=new Function('inject','signal','computed','protectUnsavedChanges','QuoteSettingsService','AuthService','TpToastService','HotelSettingsService','HOTEL_TIME_FIELDS','QuoteCopyService','TEXT_GROUPS','TEXT_SECTIONS','emptyDraft','validCopyField','homeAllowsEmptyCopy','hotelAllowsEmptyCopy','hotelInheritsDestinationCopy','sessionStorage','SELECTION_KEY',`${code};return GeneralSettings;`)(()=>dependencies.shift(),signal,fn=>fn,(dirty,busy)=>({sync(){},confirm:()=>!busy()&&!dirty()}),null,null,null,null,HOTEL_TIME_FIELDS,null,groups,Object.keys(groups),()=>({saved:null,textos:{},error:''}),validCopyField,homeAllowsEmptyCopy,hotelAllowsEmptyCopy,hotelInheritsDestinationCopy,storage,'test-settings-selection');
   return {page:new Editor(),writes,hotelWrites,textWrites,textSections,errorToasts};
 }
 

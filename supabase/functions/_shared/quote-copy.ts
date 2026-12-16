@@ -68,6 +68,23 @@ export const QUOTE_COPY = {
 };
 
 export type CopyBlock = Record<string, Record<string, string>>;
+export const QUOTE_SUMMARY_GROUPS = ['resumenCliente', 'resumenDestino', 'resumenRevision'] as const;
+export const QUOTE_SUMMARY_COLORS = ['fondo', 'colorAntetitulo', 'colorTitulo'] as const;
+const summaryFields = Object.fromEntries(
+  [...Object.keys(QUOTE_COPY.resumen).filter(key => key !== 'comparativa'), ...QUOTE_SUMMARY_COLORS]
+    .map(key => [key, '']),
+);
+export const QUOTE_COPY_STORAGE: CopyBlock = {
+  ...QUOTE_COPY,
+  ...Object.fromEntries(QUOTE_SUMMARY_GROUPS.map(group => [group, summaryFields])),
+};
+export const summaryGroup = (step: number) => QUOTE_SUMMARY_GROUPS[step] ?? QUOTE_SUMMARY_GROUPS[0];
+export const isSummaryGroup = (group: string) => QUOTE_SUMMARY_GROUPS.some(key => key === group);
+export const isSummaryColor = (group: string, key: string) =>
+  isSummaryGroup(group) && QUOTE_SUMMARY_COLORS.some(color => color === key);
+export const validSummaryColor = (value: unknown): value is string =>
+  typeof value === 'string' && /^#[\da-f]{6}$/i.test(value.trim());
+
 export const COPY_LANGUAGES = ['en', 'fr', 'de', 'pt'] as const;
 export const COPY_LIMIT = 300;
 export const copyGroups = (defaults: CopyBlock) => Object.entries(defaults).map(([key, values]) => ({
@@ -86,18 +103,23 @@ const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 export const validCopyText = (value: unknown, allowEmpty = false): value is string =>
   typeof value === 'string' && (allowEmpty || !!value.trim()) && value.length <= COPY_LIMIT && !/[{}]/.test(value);
+export const validCopyField = (group: string, key: string, value: unknown, allowEmpty = false): value is string =>
+  isSummaryColor(group, key)
+    ? typeof value === 'string' && (!value.trim() || validSummaryColor(value))
+    : validCopyText(value, allowEmpty || isSummaryGroup(group));
 
 // Omitted keys use the app's defaults; explicitly empty optional text overrides them.
 export function cleanCopy(
-  value: unknown, defaults: CopyBlock = QUOTE_COPY, allowsEmpty?: (group: string, key: string) => boolean,
+  value: unknown, defaults: CopyBlock = QUOTE_COPY_STORAGE, allowsEmpty?: (group: string, key: string) => boolean,
 ): CopyBlock {
   if (!object(value)) throw new Error('El bloque de textos no es válido.');
   const result: CopyBlock = {};
   for (const [group, fields] of Object.entries(value)) {
     if (!Object.hasOwn(defaults, group) || !object(fields)) throw new Error('Hay un grupo de textos desconocido.');
     for (const [key, text] of Object.entries(fields)) {
-      if (!Object.hasOwn(defaults[group], key) || !validCopyText(text, allowsEmpty?.(group, key)))
+      if (!Object.hasOwn(defaults[group], key) || !validCopyField(group, key, text, allowsEmpty?.(group, key)))
         throw new Error('Hay un texto vacío, demasiado largo o con variables.');
+      if (isSummaryGroup(group) && !text.trim()) continue;
       (result[group] ??= {})[key] = text.trim();
     }
   }
@@ -108,7 +130,7 @@ export function changedCopy(previous: CopyBlock, next: CopyBlock): CopyBlock {
   const changed: CopyBlock = {};
   for (const [group, fields] of Object.entries(next))
     for (const [key, text] of Object.entries(fields))
-      if (text && previous[group]?.[key] !== text) (changed[group] ??= {})[key] = text;
+      if (text && !isSummaryColor(group, key) && previous[group]?.[key] !== text) (changed[group] ??= {})[key] = text;
   return changed;
 }
 
@@ -121,7 +143,7 @@ export function readStoredCopy(value: unknown, next: CopyBlock): CopyBlock {
     if (!object(stored)) continue;
     for (const [key, source] of Object.entries(fields)) {
       const text = Object.hasOwn(stored, key) ? stored[key] : undefined;
-      if (validCopyText(text, source === '')) (result[group] ??= {})[key] = text.trim();
+      if (validCopyField(group, key, text, source === '')) (result[group] ??= {})[key] = text.trim();
     }
   }
   return result;
@@ -134,8 +156,9 @@ export function mergeCopyTranslations(
   for (const [group, fields] of Object.entries(next))
     for (const key of Object.keys(fields)) {
       const source = fields[key];
-      const text = source === '' ? '' : changed[group]?.[key] !== undefined ? translated[group]?.[key] : previous[group]?.[key];
-      if (!validCopyText(text, source === '')) throw new Error('Google no devolvió todas las traducciones válidas.');
+      const text = source === '' || isSummaryColor(group, key) ? source
+        : changed[group]?.[key] !== undefined ? translated[group]?.[key] : previous[group]?.[key];
+      if (!validCopyField(group, key, text, source === '')) throw new Error('Google no devolvió todas las traducciones válidas.');
       (result[group] ??= {})[key] = text;
     }
   return result;

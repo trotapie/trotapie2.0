@@ -1,8 +1,10 @@
-import {afterNextRender, Component, inject, Injector, input, model, output, signal} from '@angular/core';
+import {afterNextRender, Component, computed, inject, Injector, input, model, output, signal} from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
 import {Button} from '../../../shared/components/button/button';
 import {Icon} from '../../../shared/components/icon/icon';
-import {COPY_LIMIT, QUOTE_COPY, validCopyText, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
+import {ThemeService} from '../../../core/services/theme.service';
+import {COPY_LIMIT, isSummaryGroup, QUOTE_COPY, summaryGroup, validCopyField, validSummaryColor, type CopyBlock} from '../../../../../supabase/functions/_shared/quote-copy';
+import {defaultSummaryColors, quoteSummaryColors} from '../../quotations/models/quote-summary-colors';
 
 @Component({
   selector:'tp-quote-copy-preview',
@@ -22,17 +24,41 @@ export class QuoteCopyPreview {
   readonly roomsExpanded = signal(false);
   readonly editing = signal<{slot:HTMLElement;group:string;key:string;previous:string;value:string}|null>(null);
   readonly limit = COPY_LIMIT;
-  readonly valid = validCopyText;
+  readonly valid = validCopyField;
+  readonly validColor = validSummaryColor;
+  readonly colorFields = [
+    {key:'fondo', label:'Fondo'},
+    {key:'colorAntetitulo', label:'Antetítulo'},
+    {key:'colorTitulo', label:'Título'},
+  ] as const;
+  readonly summaryGroup = computed(()=>summaryGroup(this.screen()));
+  readonly summaryFields = computed(()=>this.texts()[this.summaryGroup()]);
+  private readonly theme = inject(ThemeService);
+  readonly defaultColors = computed(()=>defaultSummaryColors(this.theme.dark()));
+  readonly colors = computed(()=>quoteSummaryColors(this.summaryFields(),this.theme.dark()));
   private readonly injector = inject(Injector);
   private readonly defaults: CopyBlock = QUOTE_COPY;
 
-  text(group:string,key:string){
+  text(group:string,key:string):string{
+    if(isSummaryGroup(group))return this.texts()[group]?.[key]?.trim() || this.text('resumen',key);
     return this.texts()[group]?.[key] ?? this.defaults[group][key];
+  }
+
+  placeholder(group:string,key:string){
+    return isSummaryGroup(group) ? this.text('resumen',key) : '';
+  }
+
+  setColor(key:string,value:string){
+    if(!this.busy())this.textChanged.emit({group:this.summaryGroup(),key,value});
+  }
+
+  resetColors(){
+    for(const {key} of this.colorFields)this.setColor(key,'');
   }
 
   edit(slot:HTMLElement,group:string,key:string){
     if(this.busy())return;
-    const value=this.text(group,key);
+    const value=isSummaryGroup(group) ? this.texts()[group]?.[key] ?? '' : this.text(group,key);
     this.editing.set({slot,group,key,previous:value,value});
     afterNextRender({write:()=>slot.querySelector('textarea')?.focus()},{injector:this.injector});
   }
@@ -48,7 +74,7 @@ export class QuoteCopyPreview {
     const field=this.editing();
     if(!field||field.slot!==slot)return;
     this.editing.set(null);
-    const value=cancel?field.previous:this.valid(field.value)?field.value.trim():field.value;
+    const value=cancel?field.previous:this.valid(field.group,field.key,field.value)?field.value.trim():field.value;
     if(!this.busy()&&value!==field.value)this.textChanged.emit({group:field.group,key:field.key,value});
     if(restoreFocus)afterNextRender({write:()=>slot.querySelector<HTMLButtonElement>('.copy-trigger')?.focus()},{injector:this.injector});
   }
@@ -56,7 +82,8 @@ export class QuoteCopyPreview {
   onEditorKey(event:KeyboardEvent,slot:HTMLElement){
     if(event.isComposing||!(event.key==='Escape'||event.key==='Enter'&&!event.shiftKey))return;
     event.preventDefault();
-    if(event.key==='Escape'||this.valid(this.editing()?.value)){
+    const field=this.editing();
+    if(event.key==='Escape'||(field&&this.valid(field.group,field.key,field.value))){
       this.finish(slot,true,event.key==='Escape');
     }
   }
