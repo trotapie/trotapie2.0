@@ -12,6 +12,7 @@ export interface TravelParty {
   childAges: Room['childAges'];
   custom: CustomDistribution | null;
   roomPreferences?: (RoomPreference | null)[];
+  recommendedPreferences?: (RoomPreference | null)[];
 }
 
 export function canAccommodate(adults: number, children: number, limits: QuoteRoomLimits): boolean {

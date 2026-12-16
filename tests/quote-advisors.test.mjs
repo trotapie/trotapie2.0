@@ -81,16 +81,15 @@ test('public requests cannot create comparisons',async()=>{
   assert.equal(writes.length,0);
 });
 
-for(const publicRequest of [true,false])test(`saves the recommended distribution without a room or bed preference (${publicRequest})`,async()=>{
+for(const publicRequest of [true,false])test(`requires a type for every recommended room but permits no bed preference (${publicRequest})`,async()=>{
   const {workflow,draft,writes}=setup();
-  workflow.data.catalogs.obtenerTiposHabitacionCamas=async()=>assert.fail('No room preference to look up');
   const room={adults:2,children:0,childAges:[]};
-  const recommended={...draft,recommendedDistribution:true,rooms:[room]};
-   await workflow.create(recommended,publicRequest);
-   assert.deepEqual(writes.at(-1).habitaciones.distribucion,[{adultos:2,menores:0}]);
-   assert.doesNotMatch(writes.at(-1).habitaciones.es,/Tipo:|Camas:/);
-   await assert.rejects(workflow.create({...recommended,rooms:[{...room,bedTypeId:1}]},publicRequest),/tipo de habitación/);
-   assert.equal(writes.length,publicRequest?1:2);
+  const recommended={...draft,recommendedDistribution:true};
+  await assert.rejects(workflow.create({...recommended,rooms:[...draft.rooms,room]},publicRequest),/tipo de habitación/);
+  assert.equal(writes.length,0);
+  await workflow.create({...recommended,rooms:[{...room,roomTypeId:1}]},publicRequest);
+  assert.match(writes.at(-1).habitaciones.es,/Tipo:/);
+  assert.doesNotMatch(writes.at(-1).habitaciones.es,/Camas:/);
 });
 
 test('rejects incorrectly formatted public WhatsApp numbers before writing any data',async()=>{

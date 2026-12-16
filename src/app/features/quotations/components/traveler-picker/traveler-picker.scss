@@ -153,6 +153,12 @@
 }
 .custom-room-row { margin-bottom: 12px; }
 .room-configuration { margin-top: 12px; }
+.details-heading { margin: 0 0 12px; font-size: 16px; }
+.child-fields + .details-heading {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
 .room-children {
   display: flex;
   flex-wrap: wrap;

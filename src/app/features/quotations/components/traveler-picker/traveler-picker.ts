@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, model, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
 import { copyOverride, QUOTE_COPY, type CopyBlock } from '../../../../../../supabase/functions/_shared/quote-copy';
 import { LanguageService } from '../../../../core/services/language.service';
 import { Button } from '../../../../shared/components/button/button';
@@ -7,7 +8,7 @@ import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { TpSelectSearchComponent } from '../../../../shared/components/tp-select-search/tp-select-search.component';
 import { DEFAULT_ROOM_LIMITS, type Room } from '../../models/room';
-import { availableRoomTypes, reconcileRoom, selectRoomType, validRoomConfiguration, type RoomType } from '../../models/room-configuration';
+import { availableRoomTypes, selectRoomType, validRoomConfiguration, type RoomType } from '../../models/room-configuration';
 import {
   allocatedRooms, canAccommodate, customizeRooms, hasAllocatedParty, recommendRooms,
   type RoomPreference, type TravelParty,
@@ -15,7 +16,7 @@ import {
 
 @Component({
   selector: 'tp-traveler-picker',
-  imports: [FormsModule, Button, Dialog, Icon, TpSelectSearchComponent],
+  imports: [FormsModule, NgTemplateOutlet, Button, Dialog, Icon, TpSelectSearchComponent],
   templateUrl: './traveler-picker.html',
   styleUrl: './traveler-picker.scss',
 })
@@ -26,22 +27,28 @@ export class TravelerPicker implements OnInit {
   readonly hotelName = input('');
   readonly destinationName = input('');
   readonly roomTypes = input<RoomType[]>([]);
-  readonly requireRoomType = input(true);
   readonly copy = input<CopyBlock>({});
   readonly expanded = signal(false);
-  readonly ageDialog = signal<{
+  readonly detailsDialog = signal<{
     room: number;
-    action: string;
+    draft: Room | null;
     children: { index: number; age: number | null }[];
   } | null>(null);
-  readonly canSaveAges = computed(() =>
-    this.ageDialog()?.children.every(({ age }) => age !== null && Number.isInteger(age) && age >= 0 && age <= 17) ?? false);
+  readonly canSaveDetails = computed(() => {
+    const dialog = this.detailsDialog();
+    return !!dialog && dialog.children.every(({ age }) => age !== null && Number.isInteger(age) && age >= 0 && age <= 17)
+      && (!dialog.draft || validRoomConfiguration(dialog.draft, this.roomTypes()));
+  });
   readonly ageOptions = computed(() => Array.from({ length: 18 }, (_, age) => ({
     value: age,
     label: this.ageText(age),
   })));
   readonly rooms = computed(() => allocatedRooms(this.party(), this.limits()));
-  readonly recommendedRooms = computed(() => recommendRooms(this.party(), this.limits()));
+  readonly recommendedRooms = computed(() => {
+    const party = this.party();
+    const preferences = party.custom ? party.recommendedPreferences : party.roomPreferences;
+    return recommendRooms(party, this.limits()).map((room, index) => ({ ...room, ...preferences?.[index] }));
+  });
   readonly editableDistribution = computed(() => this.party().custom ?? customizeRooms(this.rooms()));
   readonly recommendedAssignments = computed(() => customizeRooms(this.recommendedRooms()).roomsByChild);
   readonly unassignedAdults = computed(() => this.party().adults
@@ -51,7 +58,7 @@ export class TravelerPicker implements OnInit {
   readonly allocationValid = computed(() => hasAllocatedParty(this.party(), this.rooms())
     && this.rooms().every(room => room.adults > 0));
   readonly roomTypesValid = computed(() => this.rooms().every(room =>
-    validRoomConfiguration(room, this.roomTypes(), this.requireRoomType())));
+    validRoomConfiguration(room, this.roomTypes())));
 
   ngOnInit(): void {
     this.expanded.set(this.party().custom !== null);
@@ -106,13 +113,13 @@ export class TravelerPicker implements OnInit {
     if (!this.canChangeParty(group, change)) return;
     const party = this.party();
     const childAges = change === 1 ? [...party.childAges, null] : party.childAges.slice(0, -1);
-    const custom = change === 1 ? party.custom : null;
+    const custom = group === 'children' || change === 1 ? party.custom : null;
     this.updateDistribution({
       ...party,
       adults: group === 'adults' ? party.adults + change : party.adults,
       childAges: group === 'children' ? childAges : party.childAges,
       custom: custom && group === 'children'
-        ? { ...custom, roomsByChild: [...custom.roomsByChild, null] }
+        ? { ...custom, roomsByChild: change === 1 ? [...custom.roomsByChild, null] : custom.roomsByChild.slice(0, -1) }
         : custom,
     });
   }
@@ -125,18 +132,18 @@ export class TravelerPicker implements OnInit {
     return ages.every(age => age !== null) ? 'Editar edades' : 'Asignar edades de menores';
   }
 
-  openAgeDialog(room: number, children: number[]): void {
+  openDetails(room: number, children: number[], draft: Room | null = null): void {
     const { childAges } = this.party();
     const entries = children.map(index => ({ index, age: childAges[index] }));
-    this.ageDialog.set({
+    this.detailsDialog.set({
       room,
-      action: this.ageAction(entries.map(child => child.age)),
+      draft,
       children: entries,
     });
   }
 
   setDraftAge(index: number, age: string | number | null): void {
-    this.ageDialog.update(dialog => dialog && ({
+    this.detailsDialog.update(dialog => dialog && ({
       ...dialog,
       children: dialog.children.map(child => child.index === index
         ? { ...child, age: age === null ? null : Number(age) }
@@ -144,13 +151,21 @@ export class TravelerPicker implements OnInit {
     }));
   }
 
-  saveAges(): void {
-    const dialog = this.ageDialog();
-    if (!dialog || !this.canSaveAges()) return;
-    const childAges = [...this.party().childAges];
+  saveDetails(): void {
+    const dialog = this.detailsDialog();
+    if (!dialog || !this.canSaveDetails()) return;
+    const party = this.party();
+    const childAges = [...party.childAges];
     for (const { index, age } of dialog.children) childAges[index] = age;
-    this.party.update(party => ({ ...party, childAges }));
-    this.ageDialog.set(null);
+    const updated = { ...party, childAges };
+    const draft = dialog.draft;
+    if (draft) {
+      const key = party.custom ? 'recommendedPreferences' : 'roomPreferences';
+      updated[key] = this.recommendedRooms().map((room, index) =>
+        this.preference(index === dialog.room ? draft : room));
+    }
+    this.party.set(updated);
+    this.detailsDialog.set(null);
   }
 
   toggleCustom(): void {
@@ -161,7 +176,11 @@ export class TravelerPicker implements OnInit {
 
     this.expanded.set(true);
     const party = this.party();
-    if (party.custom || party.roomPreferences?.some(Boolean)) return;
+    if (party.custom) return;
+    if (party.roomPreferences?.some(Boolean)) {
+      this.updateDistribution({ ...party, custom: customizeRooms(this.rooms()) });
+      return;
+    }
 
     this.updateDistribution({
       ...party,
@@ -238,8 +257,16 @@ export class TravelerPicker implements OnInit {
     });
   }
 
+  needsRoomChange(room: Room): boolean {
+    return room.roomTypeId != null && !availableRoomTypes(room, this.roomTypes()).some(type => type.id === room.roomTypeId);
+  }
+
   typeOptions(room: Room) {
-    return availableRoomTypes(room, this.roomTypes()).map(type => ({ value: type.id, label: type.nombre_habitacion }));
+    const options = availableRoomTypes(room, this.roomTypes()).map(type => ({ value: type.id, label: type.nombre_habitacion }));
+    if (room.roomTypeId != null && !options.some(option => option.value === room.roomTypeId)) {
+      return [{ value: room.roomTypeId, label: room.roomTypeName ?? '', disabled: true }, ...options];
+    }
+    return options;
   }
 
   bedOptions(room: Room) {
@@ -247,31 +274,42 @@ export class TravelerPicker implements OnInit {
       .map(bed => ({ value: bed.id, label: bed.nombre }));
   }
 
-  selectType(index: number, value: string | number | null): void {
-    const room = this.rooms()[index];
+  selectType(index: number | null, value: string | number | null): void {
+    const room = index === null ? this.detailsDialog()?.draft : this.rooms()[index];
     const id = value === null ? null : Number(value);
     if (!room || id === room.roomTypeId) return;
     this.saveRoomPreference(index, selectRoomType(room, id, this.roomTypes()));
   }
 
-  selectBed(index: number, value: string | number | null): void {
-    const room = this.rooms()[index];
+  selectBed(index: number | null, value: string | number | null): void {
+    const room = index === null ? this.detailsDialog()?.draft : this.rooms()[index];
     if (!room) return;
     const bed = this.bedOptions(room).find(option => option.value === Number(value));
     this.saveRoomPreference(index, { ...room, bedTypeId: bed?.value ?? null, bedTypeName: bed?.label ?? '' });
   }
 
-  private saveRoomPreference(index: number, selected: Room): void {
+  private saveRoomPreference(index: number | null, selected: Room): void {
+    if (index === null) {
+      this.detailsDialog.update(dialog => dialog && ({ ...dialog, draft: selected }));
+      return;
+    }
     const roomPreferences = this.rooms().map((room, roomIndex) => this.preference(roomIndex === index ? selected : room));
     this.party.update(party => ({ ...party, roomPreferences }));
   }
 
   private updateDistribution(party: TravelParty): void {
+    const previous = this.party();
+    if (!previous.custom && party.custom) {
+      party = { ...party, recommendedPreferences: previous.roomPreferences };
+    } else if (previous.custom && !party.custom) {
+      party = { ...party, roomPreferences: previous.recommendedPreferences, recommendedPreferences: undefined };
+    }
+    // Keep the selection visible when occupancy changes; validation blocks incompatible rooms.
+    if (party.custom && party.recommendedPreferences) {
+      party.recommendedPreferences = party.recommendedPreferences.slice(0, recommendRooms(party, this.limits()).length);
+    }
     if (party.roomPreferences) {
-      const roomPreferences = allocatedRooms(party, this.limits()).map(room =>
-        this.preference(reconcileRoom(room, this.roomTypes())));
-      this.party.set({ ...party, roomPreferences });
-      return;
+      party.roomPreferences = party.roomPreferences.slice(0, allocatedRooms(party, this.limits()).length);
     }
     this.party.set(party);
   }

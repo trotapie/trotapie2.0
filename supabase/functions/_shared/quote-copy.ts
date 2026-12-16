@@ -27,6 +27,7 @@ export const QUOTE_COPY = {
     anio: 'año', anios: 'años',
     seleccionarEdad: 'Seleccionar edad',
     recomendada: 'Distribución recomendada',
+    editarDetalles: 'Editar detalles',
     notaRecomendada: 'Distribución ilustrativa. La categoría de habitación y su disponibilidad se confirmarán con el hotel.',
     personalizar: 'Personalizar distribución',
     requiereTipos: 'Selecciona el tipo de cada habitación para continuar.',

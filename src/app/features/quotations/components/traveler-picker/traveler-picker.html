@@ -40,24 +40,33 @@
           <div>
             <strong>{{ roomTitle }}</strong>
             <small>{{ adultCount(room.adults) }} · {{ childCount(room.children) }}</small>
+            @if (room.roomTypeName) {
+              <small>{{ room.roomTypeName }}@if (room.bedTypeName) { · {{ room.bedTypeName }} }</small>
+            }
+            @if (needsRoomChange(room)) {
+              <small class="room-check-pending">{{ text('La habitación seleccionada no tiene capacidad para todos los viajeros.') }}</small>
+            }
           </div>
           <div class="room-summary-actions">
-            @let agesPending = room.childAges.includes(null);
-            @if (children.length) {
-              @let action = text(ageAction(room.childAges));
-              <button tpButton type="button" class="ages-button" aria-haspopup="dialog"
-                [attr.aria-label]="action + ' · ' + roomTitle"
-                (click)="openAgeDialog(index, children)">{{ action }}</button>
-            }
+            @let pending = room.childAges.includes(null) || room.roomTypeId == null || needsRoomChange(room);
+            <button tpButton type="button" class="ages-button" aria-haspopup="dialog"
+              [attr.aria-label]="text(labels.editarDetalles) + ' · ' + roomTitle"
+              (click)="openDetails(index, children, room)">{{ text(labels.editarDetalles) }}</button>
             @if (room.adults > 0 && room.adults + room.children <= limits().maxPeoplePerRoom) {
-              <tp-icon class="room-check" [class.room-check-pending]="agesPending"
-                [name]="agesPending ? 'info' : 'check-circle'" aria-hidden="true" />
+              <tp-icon class="room-check" [class.room-check-pending]="pending"
+                [name]="pending ? 'info' : 'check-circle'" aria-hidden="true" />
             }
           </div>
         </li>
       }
     </ul>
     <div role="status">
+      @if (!party().custom && !roomTypesValid()) {
+        <p class="allocation-status">
+          <tp-icon name="info" aria-hidden="true" />
+          {{ text('Selecciona el tipo de cada habitación para continuar.') }}
+        </p>
+      }
       @if (party().childAges.includes(null)) {
         <p class="allocation-status">
           <tp-icon name="info" aria-hidden="true" />
@@ -74,7 +83,7 @@
       <span>
         <strong>{{ text('Personalizar distribución') }}</strong>
         <small>
-          @if (!roomTypesValid()) {
+          @if (party().custom && !roomTypesValid()) {
             {{ text('Selecciona el tipo de cada habitación para continuar.') }}
           } @else {
             {{ text('Elige cómo repartir a tus acompañantes entre habitaciones') }}
@@ -151,26 +160,10 @@
                     @let action = text(ageAction(room.childAges));
                     <button tpButton type="button" class="ages-button" aria-haspopup="dialog"
                       [attr.aria-label]="action + ' · ' + roomTitle"
-                      (click)="openAgeDialog(index, children)">{{ action }}</button>
+                      (click)="openDetails(index, children)">{{ action }}</button>
                  </div>
                }
-              @let types = typeOptions(room);
-              @let beds = bedOptions(room);
-              <div class="form-grid room-configuration">
-                <app-tp-select-search [label]="text('Tipo de habitación')" [options]="types"
-                  [ngModel]="room.roomTypeId ?? null" (ngModelChange)="selectType(index, $event)"
-                   [ngModelOptions]="{ standalone: true }" [required]="requireRoomType()"
-                  [placeholder]="text('Seleccionar habitación')" [emptyMessage]="text('No hay habitaciones con capacidad suficiente.')" />
-                <app-tp-select-search [label]="text('Camas (opcional)')" [options]="beds"
-                  [ngModel]="room.bedTypeId ?? null" (ngModelChange)="selectBed(index, $event)"
-                  [ngModelOptions]="{ standalone: true }" [disabled]="!room.roomTypeId || !beds.length"
-                  [placeholder]="text(!room.roomTypeId ? 'Selecciona una habitación primero' : beds.length ? 'Seleccionar camas' : 'Sin opciones disponibles')" />
-              </div>
-              @if (!types.length) {
-                <p class="distribution-note">{{ capacityNotice(room.adults + room.children) }}</p>
-              } @else if (room.roomTypeId && !beds.length) {
-                <p class="distribution-note">{{ text('Este tipo de habitación no tiene camas asociadas.') }}</p>
-              }
+              <ng-container *ngTemplateOutlet="preferences; context: { $implicit: room, index }" />
             </li>
           }
         </ul>
@@ -183,10 +176,37 @@
   </div>
 </section>
 
-<tp-dialog [open]="ageDialog() !== null" [title]="text(ageDialog()?.action ?? 'Asignar edades de menores')"
-  [eyebrow]="ageDialog() ? numbered('titulo', 'Habitación {number}', ageDialog()!.room + 1) : ''"
-   placement="adaptive" (closed)="ageDialog.set(null)">
-  @if (ageDialog(); as dialog) {
+<ng-template #preferences let-room let-index="index">
+  @let types = typeOptions(room);
+  @let beds = bedOptions(room);
+  <div class="form-grid room-configuration">
+    <app-tp-select-search [label]="text('Tipo de habitación')" [options]="types"
+      [ngModel]="room.roomTypeId ?? null" (ngModelChange)="selectType(index, $event)"
+      [ngModelOptions]="{ standalone: true }" [required]="true"
+      [placeholder]="text('Seleccionar habitación')" [emptyMessage]="text('No hay habitaciones con capacidad suficiente.')" />
+    <app-tp-select-search [label]="text('Camas (opcional)')" [options]="beds"
+      [ngModel]="room.bedTypeId ?? null" (ngModelChange)="selectBed(index, $event)"
+      [ngModelOptions]="{ standalone: true }" [disabled]="!room.roomTypeId || !beds.length"
+      [placeholder]="text(!room.roomTypeId ? 'Selecciona una habitación primero' : beds.length ? 'Seleccionar camas' : 'Sin opciones disponibles')" />
+  </div>
+  @if (needsRoomChange(room)) {
+    <p class="allocation-status" role="status">
+      {{ text('La habitación seleccionada no tiene capacidad para todos los viajeros.') }}
+      {{ text('Elige otra habitación o ajusta la distribución.') }}
+    </p>
+  } @else if (!types.length) {
+    <p class="distribution-note">{{ capacityNotice(room.adults + room.children) }}</p>
+  } @else if (room.roomTypeId && !beds.length) {
+    <p class="distribution-note">{{ text('Este tipo de habitación no tiene camas asociadas.') }}</p>
+  }
+</ng-template>
+
+@let dialog = detailsDialog();
+<tp-dialog [open]="dialog !== null" [title]="text(dialog?.draft ? 'Detalles de la habitación' : 'Edades de los menores')"
+  [eyebrow]="dialog ? numbered('titulo', 'Habitación {number}', dialog.room + 1) : ''"
+  placement="adaptive" (closed)="detailsDialog.set(null)">
+  @if (dialog && dialog.children.length) {
+    @if (dialog.draft) { <h3 class="details-heading">{{ text('Edades de los menores') }}</h3> }
     <div class="child-fields">
       @for (child of dialog.children; track child.index) {
         <app-tp-select-search [label]="numbered('edad', 'Edad del menor {number}', child.index + 1)"
@@ -196,9 +216,13 @@
       }
     </div>
   }
+  @if (dialog?.draft; as room) {
+    <h3 class="details-heading">{{ text('Habitación') }}</h3>
+    <ng-container *ngTemplateOutlet="preferences; context: { $implicit: room, index: null }; injector: 'outlet'" />
+  }
   <div class="dialog-actions">
-    <button tpButton type="button" icon="close" (click)="ageDialog.set(null)">{{ text('Cancelar') }}</button>
-    <button tpButton type="button" variant="primary" icon="check" [disabled]="!canSaveAges()"
-      (click)="saveAges()">{{ text('Guardar edades') }}</button>
+    <button tpButton type="button" icon="close" (click)="detailsDialog.set(null)">{{ text('Cancelar') }}</button>
+    <button tpButton type="button" variant="primary" icon="check" [disabled]="!canSaveDetails()"
+      (click)="saveDetails()">{{ text(dialog?.draft ? 'Guardar detalles' : 'Guardar edades') }}</button>
   </div>
 </tp-dialog>

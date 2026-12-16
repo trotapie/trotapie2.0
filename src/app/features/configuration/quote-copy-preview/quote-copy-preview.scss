@@ -1,4 +1,5 @@
-:host{min-width:0;container-type:inline-size}
+/* Public quote: 1200px shell with 40px padding on each side. */
+:host{min-width:0;width:min(100%,1120px);margin-inline:auto;container-type:inline-size}
 .extra-copy>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .copy-slot{max-width:100%;min-width:0}
 .copy-trigger[hidden]{display:none}

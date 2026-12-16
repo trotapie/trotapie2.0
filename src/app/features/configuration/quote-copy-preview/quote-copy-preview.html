@@ -1,5 +1,5 @@
 <ng-template #editor let-slot="slot" let-field="field" let-icon="icon" let-variant="variant">
-  <span class="copy-editor" [class.btn]="icon" [class.btn-primary]="variant==='primary'">
+  <span class="copy-editor" [class.btn]="icon || variant" [class.btn-primary]="variant==='primary'">
     @if(icon){<tp-icon [name]="icon" aria-hidden="true"/>}
     <textarea #copyInput class="copy-input" rows="1" [attr.maxlength]="limit" [value]="field.value"
       [disabled]="busy()" [attr.aria-label]="'Editar: '+(field.previous || placeholder(field.group,field.key) || field.key)"
@@ -12,9 +12,9 @@
   @let value = text(group,key);
   @let field = editing();
   <span class="copy-slot" #slot>
-    @if(icon){
-      <button tpButton type="button" class="copy-trigger" [attr.hidden]="field?.slot===slot ? '' : null"
-        [icon]="icon" [variant]="variant || 'secondary'" [disabled]="busy()" [attr.aria-label]="'Editar: '+(value || 'Texto requerido')"
+    @if(icon || variant){
+      <button tpButton type="button" class="copy-trigger" [class.ages-button]="key==='editarDetalles'" [attr.hidden]="field?.slot===slot ? '' : null"
+        [icon]="icon || ''" [variant]="variant || 'secondary'" [disabled]="busy()" [attr.aria-label]="'Editar: '+(value || 'Texto requerido')"
          (click)="edit(slot,group,key)"><span class="copy-button-label">{{value || 'Texto requerido'}}</span></button>
     } @else {
       <button type="button" class="copy-target copy-trigger" [attr.hidden]="field?.slot===slot ? '' : null"
@@ -132,7 +132,10 @@
                     <strong><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'titulo'}"/> 1</strong>
                     <small>2 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'adultosConteo'}"/> · 0 <ng-container *ngTemplateOutlet="roomText;context:{$implicit:'menoresConteo'}"/></small>
                   </div>
-                  <tp-icon class="room-check" name="check-circle" aria-hidden="true"/>
+                  <div class="room-summary-actions">
+                    <ng-container *ngTemplateOutlet="copy;context:{group:'habitaciones',key:'editarDetalles',variant:'secondary'}"/>
+                    <tp-icon class="room-check" name="check-circle" aria-hidden="true"/>
+                  </div>
                 </li>
               </ul>
               <p class="distribution-note"><ng-container *ngTemplateOutlet="roomText;context:{$implicit:'notaRecomendada'}"/></p>

@@ -1950,6 +1950,48 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "de": "Alter von Kind {number}",
     "pt": "Idade da criança {number}"
   },
+  "La habitación seleccionada no tiene capacidad para todos los viajeros.": {
+    "en": "The selected room cannot accommodate all guests.",
+    "fr": "La chambre choisie ne peut pas accueillir tous les voyageurs.",
+    "de": "Das gewählte Zimmer bietet nicht genug Platz für alle Gäste.",
+    "pt": "O quarto selecionado não comporta todos os hóspedes."
+  },
+  "Elige otra habitación o ajusta la distribución.": {
+    "en": "Choose another room or adjust the room allocation.",
+    "fr": "Choisissez une autre chambre ou ajustez la répartition.",
+    "de": "Wähle ein anderes Zimmer oder ändere die Aufteilung.",
+    "pt": "Escolha outro quarto ou ajuste a distribuição."
+  },
+  "Editar detalles": {
+    "en": "Edit details",
+    "fr": "Modifier les détails",
+    "de": "Details bearbeiten",
+    "pt": "Editar detalhes"
+  },
+  "Detalles de la habitación": {
+    "en": "Room details",
+    "fr": "Détails de la chambre",
+    "de": "Zimmerdetails",
+    "pt": "Detalhes do quarto"
+  },
+  "Edades de los menores": {
+    "en": "Children’s ages",
+    "fr": "Âge des enfants",
+    "de": "Alter der Kinder",
+    "pt": "Idade das crianças"
+  },
+  "Habitación": {
+    "en": "Room",
+    "fr": "Chambre",
+    "de": "Zimmer",
+    "pt": "Quarto"
+  },
+  "Guardar detalles": {
+    "en": "Save details",
+    "fr": "Enregistrer les détails",
+    "de": "Details speichern",
+    "pt": "Salvar detalhes"
+  },
   "Asignar edades de menores": {
     "en": "Set children’s ages",
     "fr": "Renseigner l’âge des enfants",

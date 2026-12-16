@@ -128,8 +128,7 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
   employeeOptions=computed<TpSelectSearchOption[]>(()=>this.employees().map(employee=>({value:employee.id,label:employee.nombre})));
   treatmentId:number|null=null;
   roomTypes=signal<RoomType[]>([]);
-    protected readonly requireRoomType=computed(()=>this.multiple || !!this.party().custom);
-   roomConfigurationValidity=computed(()=>this.rooms().every(room=>validRoomConfiguration(room,this.roomTypes(),this.requireRoomType())));
+   roomConfigurationValidity=computed(()=>this.rooms().every(room=>validRoomConfiguration(room,this.roomTypes())));
   treatments=signal<Array<{id:number;nombre:string;abreviacion:string}>>([]);
   treatmentOptions=computed<TpSelectSearchOption[]>(()=>[
     {value:'',label:this.text('Sin prefijo')},
@@ -261,7 +260,7 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
     this.error.set('');
     try{
       const destinationName=this.destinations().find(r=>Number(r.id)===this.destinationId)?.title||this.selectedHotels()[0]?.subtitle||'';
-        const result=await this.workflow.create({name:this.name,treatmentId:this.treatmentId,email:this.email,phone:this.phone,start:this.start,end:this.end,destinationId:this.destinationId||0,destinationName,rooms:this.rooms(),recommendedDistribution:!this.party().custom,notes:this.notes,multiple:this.multiple,employeeId:this.employeeId,language:this.data.language.language(),hotels:this.selectedHotels().map(h=>({id:Number(h.id),name:h.title,regimeId:this.hotelRegimes[h.id]??null,price:this.hotelPrices[h.id]??null}))},this.publicRequest);
+        const result=await this.workflow.create({name:this.name,treatmentId:this.treatmentId,email:this.email,phone:this.phone,start:this.start,end:this.end,destinationId:this.destinationId||0,destinationName,rooms:this.rooms(),notes:this.notes,multiple:this.multiple,employeeId:this.employeeId,language:this.data.language.language(),hotels:this.selectedHotels().map(h=>({id:Number(h.id),name:h.title,regimeId:this.hotelRegimes[h.id]??null,price:this.hotelPrices[h.id]??null}))},this.publicRequest);
          if(!this.multiple)this.confirmationFolio.set(`TP-${String(result.id).padStart(4,'0')}`);
          if(!this.publicRequest)this.savedQuoteSegment.set(this.multiple?result.public_id:quoteAdminSegment(result.id,result.public_id));
        this.changes.capture(this.draft());
