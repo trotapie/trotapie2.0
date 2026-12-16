@@ -15,7 +15,7 @@
  <section class="panel destination-editor-panel" [attr.inert]="saving() ? '' : null">
  @if(tab()==='zones'){
    @if(service.data.auth.hasPermission('destinos.edit')){
-     <tp-destination-zones [destination]="id" [name]="model()!.destino_nombre || 'este destino'"/>
+      <tp-destination-zones [destination]="id" [location]="model()?.ubicacion || ''" [name]="model()!.destino_nombre || 'este destino'"/>
    } @else { <tp-state title="No tienes permiso para administrar las zonas."/> }
  }
  @if(tab()==='text'&&translation()){<div class="form-grid"><tp-field label="Nombre del destino" forId="destination-title"><input id="destination-title" [(ngModel)]="translation()!.nombre"/></tp-field><tp-field label="Nombre corto / apodo" forId="destination-nickname"><input id="destination-nickname" [(ngModel)]="translation()!.apodo"/></tp-field><tp-field label="Descripción corta" forId="destination-short" class="form-full"><textarea id="destination-short" [(ngModel)]="translation()!.descripcion_corta"></textarea></tp-field><tp-field label="Título de la descripción" forId="destination-description-title" class="form-full"><input id="destination-description-title" [(ngModel)]="translation()!.titulo_descripcion"/></tp-field><tp-field label="Descripción del destino" forId="destination-description" class="form-full"><textarea id="destination-description" class="long-text" [(ngModel)]="translation()!.descripcion_larga"></textarea></tp-field></div>}

@@ -1,0 +1,65 @@
+<section #panel (fullscreenchange)="expanded.set(!!panel.ownerDocument.fullscreenElement)">
+  <div class="tools">
+    <h3>{{editor() ? 'Delimitación geográfica' : 'Mapa de zonas'}}</h3>
+    @if (!editor()) {
+      <tp-select-search #selector placeholder="Seleccionar zona" searchPlaceholder="Buscar zona"
+        [options]="options()" [showClear]="false" [ngModel]="selected()?.id ?? 'all'"
+        (selectionChange)="choose($event, selector)"/>
+    }
+    @if (editor()) {
+      @if (drawing()) {
+        <button tpButton type="button" variant="primary" [disabled]="!valid()" (click)="drawing.set(false)">Cerrar área</button>
+      } @else if (!points().length) {
+        <button tpButton type="button" icon="edit" (click)="drawing.set(true)">Dibujar zona</button>
+      }
+      <button tpButton type="button" [disabled]="!history.length" (click)="undo()">Deshacer</button>
+      <button tpButton type="button" [disabled]="!points().length" (click)="change([],false)">Limpiar</button>
+    }
+    <button tpButton type="button" (click)="center()">Centrar</button>
+    <button tpButton type="button" (click)="expand(panel)">{{expanded() ? 'Salir de pantalla completa' : 'Pantalla completa'}}</button>
+  </div>
+  @if (editor()) {
+    <p role="status">
+      @if (points().length >= 3 && !valid()) {
+        Revisa el contorno: evita cruces, puntos repetidos o un área sin superficie.
+      } @else if (drawing()) {
+        Marca al menos tres puntos y toca el primero para cerrar el área. Toca cualquier otro punto para quitarlo.
+      } @else if (points().length) {
+        Arrastra los puntos para ajustar el límite. Toca un vértice para quitarlo o un círculo pequeño para añadir otro.
+      } @else {
+        Puedes guardar sin delimitar y dibujar la zona después.
+      }
+    </p>
+  }
+  <div class="frame">
+    <div #canvas class="canvas" [class.drawing]="drawing()" aria-label="Mapa interactivo de zonas"></div>
+    @if (editor() || selected()?.contorno) {
+      <div class="measure" [style.--tone]="selected()?.color ?? color()">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M4 13 18 4 32 13 27 30 9 30Z"/>
+          <circle cx="4" cy="13" r="2.5"/><circle cx="18" cy="4" r="2.5"/>
+          <circle cx="32" cy="13" r="2.5"/><circle cx="27" cy="30" r="2.5"/><circle cx="9" cy="30" r="2.5"/>
+        </svg>
+        <div>Área aproximada<strong>{{area()}}</strong></div>
+      </div>
+    }
+  </div>
+  @if (error()) { <p role="alert">{{error()}}</p> }
+  @if (!editor()) {
+    <div class="legend" role="group" aria-label="Zonas visibles en el mapa">
+      @for (zone of zones(); track zone.id) {
+        @let visible = !hidden().has(zone.id);
+        <button tpButton type="button" class="zone-toggle" [style.--tone]="zone.color"
+          [attr.aria-pressed]="visible" [title]="(visible ? 'Ocultar ' : 'Mostrar ') + zone.nombre"
+          (click)="toggle(zone.id)">
+          <span class="swatch" aria-hidden="true"></span>
+          <span>{{zone.nombre}}</span>
+          <tp-icon name="eye" aria-hidden="true"/>
+        </button>
+      }
+      @if (selected(); as zone) {
+        <button tpButton type="button" icon="edit" (click)="editSelected(zone)">Editar {{zone.nombre}}</button>
+      }
+    </div>
+  }
+</section>

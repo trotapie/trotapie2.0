@@ -6,12 +6,15 @@ export interface Zone {
   nombre: string;
   activa: boolean;
 }
-export type ZoneSummary = Zone & {hoteles: number};
+export type Vertex = [number, number];
+export type ZoneShape = {color: string; contorno: Vertex[] | null};
+export type ZoneSummary = Zone & ZoneShape & {hoteles: number};
 export interface ZoneHotel {
   id: number;
   nombre: string;
   activo: boolean;
   zona_ids: number[];
+  ubicacion: string | null;
 }
 export type ZoneChange = {id: number; asociar: boolean};
 
@@ -20,7 +23,7 @@ export class DestinationZonesService {
   private backend = inject(ClientService);
 
   async list(destination: number): Promise<ZoneSummary[]> {
-    const {data, error} = await this.backend.client.rpc('zonas_destino_admin', {p_destino_id: destination});
+    const {data, error} = await this.backend.client.rpc('mapa_zonas_admin', {p_destino_id: destination});
     if (error) throw error;
     return data ?? [];
   }
@@ -38,8 +41,9 @@ export class DestinationZonesService {
     return data ?? [];
   }
 
-  async save(destination: number, id: number | undefined, nombre: string, activa: boolean, changes: ZoneChange[]): Promise<Zone> {
-    const {data, error} = await this.backend.client.rpc('guardar_zona_hoteles_admin', {
+  async save(destination: number, id: number | undefined, nombre: string, activa: boolean, changes: ZoneChange[], shape?: ZoneShape): Promise<Zone> {
+    const {data, error} = await this.backend.client.rpc(shape ? 'guardar_mapa_zona_admin' : 'guardar_zona_hoteles_admin', {
+      ...(shape && {p_color: shape.color, p_contorno: shape.contorno}),
       p_destino_id: destination, p_zona_id: id ?? null, p_nombre: nombre.trim().replace(/\s+/g, ' '),
       p_activa: activa, p_cambios: changes
     });

@@ -1,0 +1,38 @@
+section {display:flex;flex-direction:column;gap:12px;background:var(--surface)}
+section:fullscreen {padding:20px;overflow:auto;overscroll-behavior:contain}
+.frame {position:relative;height:clamp(350px,50vh,560px);isolation:isolate}
+.canvas {height:100%;border-radius:18px;isolation:isolate;z-index:0;background:var(--line)}
+section:fullscreen .frame {flex:1;min-height:220px}
+tp-select-search {width:min(250px,100%);min-width:0}
+.measure {position:absolute;top:14px;right:14px;pointer-events:none;display:flex;align-items:center;gap:10px;background:white;color:#202822;padding:10px 14px;border-radius:12px;box-shadow:0 2px 10px #20282226;font-size:12px}
+.measure svg {width:34px;fill:white;stroke:var(--tone);stroke-width:1.7}
+.measure path {fill:color-mix(in srgb,var(--tone) 16%,white)}
+.measure strong {display:block;font-size:16px;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--tone) 80%,black)}
+.canvas.drawing {cursor:crosshair}
+.tools,.legend {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+h3 {font-size:17px;margin:0 auto 0 0}
+.legend {margin-top:4px;gap:10px}
+.legend .zone-toggle {
+  max-width:100%;min-height:38px;padding:8px 14px;gap:9px;border-radius:999px;
+  font-size:13px;white-space:normal;overflow-wrap:anywhere;
+  &[aria-pressed=true] {
+    background:color-mix(in srgb,var(--tone) 8%,var(--surface));
+    border-color:color-mix(in srgb,var(--tone) 32%,var(--surface));
+  }
+  .swatch {
+    flex:0 0 11px;height:11px;border-radius:50%;background:var(--tone);
+    box-shadow:inset 0 0 0 1px #0002;
+  }
+  tp-icon {position:relative;width:16px;height:16px;flex:none;color:var(--muted)}
+  &[aria-pressed=false] {
+    color:var(--muted);background:var(--surface);
+    .swatch {background:transparent;box-shadow:inset 0 0 0 2px var(--tone)}
+    tp-icon::after {
+      content:'';position:absolute;inset:7px -1px auto;height:1.5px;
+      background:currentColor;transform:rotate(-45deg);
+    }
+  }
+  &:hover {border-color:var(--tone)}
+}
+p {font-size:13px;line-height:1.5;color:var(--muted);margin:0}
+p[role=alert] {color:var(--danger)}

@@ -1,6 +1,8 @@
 import {Component, computed, inject, input, OnInit, output, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
-import {DestinationZonesService, type Zone, type ZoneHotel} from '../../../data/queries/destination-zones.service';
+import {DestinationZonesService, type Zone, type ZoneHotel, type ZoneSummary, type Vertex} from '../../../data/queries/destination-zones.service';
+import {ZoneMap} from '../zone-map/zone-map';
+import {validContour} from '../zone-map/geometry';
 import {TpMultiselectComponent} from '../tp-multiselect/tp-multiselect.component';
 import {Button} from '../button/button';
 import {CustomSwitchComponent} from '../custom-switch/custom-switch.component';
@@ -9,15 +11,28 @@ import {Field} from '../field/field';
 
 @Component({
   selector: 'tp-zone-dialog',
-  imports: [FormsModule, Button, Dialog, Field, CustomSwitchComponent, TpMultiselectComponent],
+  imports: [FormsModule, Button, Dialog, Field, CustomSwitchComponent, TpMultiselectComponent, ZoneMap],
   template: `
-    <tp-dialog [open]="true" [busy]="busy()" [eyebrow]="destinationName()"
+    <tp-dialog [open]="true" [busy]="busy()" [eyebrow]="destinationName()" [size]="quick() ? 'regular' : 'wide'"
       [title]="zone() ? 'Editar zona' : 'Agregar zona'" (closed)="close()">
       <form (ngSubmit)="save()">
         <tp-field label="Nombre de la zona" forId="zone-name">
           <input id="zone-name" name="nombre" required [(ngModel)]="name" [disabled]="busy()"/>
         </tp-field>
         @if (!quick()) {
+          <div class="palette">
+            <label for="zone-color">Color de la zona</label>
+            @for (tone of colors; track tone) {
+              <button type="button" [style.background]="tone" [disabled]="busy()" [attr.aria-label]="'Color '+tone"
+                [attr.aria-pressed]="color() === tone" (click)="color.set(tone)"></button>
+            }
+            <span class="color-wheel" [class.custom]="!colors.includes(color())" [style.--chosen]="color()">
+              <input type="color" id="zone-color" aria-label="Personalizar color de la zona" title="Personalizar color"
+                name="color" [(ngModel)]="color" [disabled]="busy()"/>
+            </span>
+          </div>
+          <tp-zone-map [attr.inert]="busy() ? '' : null" [editor]="true" [location]="location()" [zones]="zones()"
+            [current]="zone()?.id" [color]="color()" [(points)]="points" [hotels]="mappedHotels()"/>
           @if (loading()) {
             <small role="status">Cargando hoteles del destino…</small>
           } @else if (failed()) {
@@ -46,7 +61,7 @@ import {Field} from '../field/field';
         @if (error()) { <div class="error-banner" role="alert">{{error()}}</div> }
         <div class="dialog-actions">
           <button tpButton type="button" [disabled]="busy()" (click)="close()">Cancelar</button>
-          <button tpButton type="submit" variant="primary" icon="check" [busy]="busy()" [disabled]="!name.trim() || loading() || failed()">Guardar zona</button>
+          <button tpButton type="submit" variant="primary" icon="check" [busy]="busy()" [disabled]="!name.trim() || loading() || failed() || invalid()">Guardar zona</button>
         </div>
       </form>
     </tp-dialog>
@@ -70,6 +85,12 @@ import {Field} from '../field/field';
   styles: `
     form,.hotels {display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
     .hotels{gap:8px} small{color:var(--muted)}
+    .palette{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:14px}
+    .palette button,.color-wheel{box-sizing:border-box;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;padding:0;cursor:pointer}
+    .palette button[aria-pressed=true],.color-wheel.custom,.color-wheel:focus-within{outline:2px solid var(--ink,currentColor);outline-offset:3px}
+    .color-wheel{position:relative;overflow:hidden;background:radial-gradient(white,transparent 68%),conic-gradient(from 90deg,red,magenta,blue,cyan,lime,yellow,red)}
+    .color-wheel.custom::before{content:'';position:absolute;inset:6px;border-radius:50%;background:var(--chosen);border:1px solid white}
+    .color-wheel input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}
     .hotel-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
     .hotel-picker button{width:48px;height:48px}
     ul{list-style:none;margin:0;padding:0}
@@ -83,7 +104,17 @@ export class ZoneDialog implements OnInit {
   private service = inject(DestinationZonesService);
   destination = input.required<number>();
   destinationName = input('Zonas del destino');
-  zone = input<Zone>();
+  zone = input<ZoneSummary>();
+  zones = input<ZoneSummary[]>([]);
+  location = input('');
+  colors = ['#00866b','#3366cc','#c56012','#864eb6','#be375c','#147f98'];
+  color = signal(this.colors[0]);
+  points = signal<Vertex[]>([]);
+  invalid = computed(() => this.points().length > 0 && !validContour(this.points()));
+  mappedHotels = computed(() => {
+    const ids = new Set(this.selected());
+    return this.hotels().filter(h => ids.has(h.id));
+  });
   quick = input(false);
   saved = output<Zone>();
   cancelled = output<void>();
@@ -118,6 +149,8 @@ export class ZoneDialog implements OnInit {
   }
 
   ngOnInit() {
+    this.points.set(this.zone()?.contorno ?? []);
+    this.color.set(this.zone()?.color ?? this.colors.find(c => !this.zones().some(z => z.color === c)) ?? this.colors[0]);
     this.name = this.zone()?.nombre ?? '';
     this.active.set(this.zone()?.activa ?? true);
     if (!this.quick()) void this.loadHotels();
@@ -149,7 +182,7 @@ export class ZoneDialog implements OnInit {
   }
 
   async save() {
-    if (this.busy() || this.loading() || this.failed() || !this.name.trim()) return;
+    if (this.busy() || this.loading() || this.failed() || this.invalid() || !this.name.trim()) return;
     const changes = this.changes();
     if (!this.active() && changes.some(change => change.asociar)) {
       this.error.set('Activa la zona para guardar los nuevos hoteles seleccionados.');
@@ -157,7 +190,8 @@ export class ZoneDialog implements OnInit {
     }
     this.busy.set(true);
     try {
-      this.saved.emit(await this.service.save(this.destination(), this.zone()?.id, this.name, this.active(), changes));
+      const shape = this.quick() ? undefined : {color: this.color(), contorno: this.points().length ? this.points() : null};
+      this.saved.emit(await this.service.save(this.destination(), this.zone()?.id, this.name, this.active(), changes, shape));
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'No se pudo guardar la zona.');
     } finally {
