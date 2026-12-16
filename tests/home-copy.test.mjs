@@ -15,7 +15,7 @@ const publicPath='src/app/features/public/explore/public';
 
 test('Inicio exposes exactly the fields from the ticket and shares the card label',()=>{
   const expected=[
-    'principal.antetitulo','principal.titulo','principal.descripcion','principal.boton','principal.nota',
+    'principal.antetitulo','principal.titulo','principal.descripcion','principal.boton','principal.cotizar','principal.nota',
     'carrusel.titulo','destinos.antetitulo','destinos.titulo','destinos.descripcion',
     'destinos.enlace','filtros.experiencia','filtros.mexico','filtros.mundo',
   ];

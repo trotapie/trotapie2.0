@@ -24,11 +24,15 @@
           @if(homeEditor() || homeText('principal','descripcion','Find your next getaway among beaches, cities and experiences worth living. We help you get there.').trim()){
             <p><ng-container *ngTemplateOutlet="homeCopy; context:{group:'principal',key:'descripcion',en:'Find your next getaway among beaches, cities and experiences worth living. We help you get there.'}"/></p>
           }
-          @if(homeEditor(); as editor){
-            <span class="preview-hero-action"><ng-container *ngTemplateOutlet="editor; context:homeField('principal','boton','globe','primary')"/></span>
-          } @else {
-            <a tpButton variant="primary" icon="globe" href="/#destinos" (click)="navigateDestinations($event)">{{homeText('principal','boton','Find your next trip')}}</a>
-          }
+          <div class="home-hero-actions">
+            @if(homeEditor(); as editor){
+              <ng-container *ngTemplateOutlet="editor; context:homeField('principal','boton','globe','primary')"/>
+              <ng-container *ngTemplateOutlet="editor; context:homeField('principal','cotizar','quote','secondary')"/>
+            } @else {
+              <a tpButton variant="primary" icon="globe" href="/#destinos" (click)="navigateDestinations($event)">{{homeText('principal','boton','Find your next trip')}}</a>
+              <a tpButton icon="quote" routerLink="/cotizar">{{homeText('principal','cotizar','Request a quote')}}</a>
+            }
+          </div>
           <div class="hero-small-note">
             <tp-icon name="heart" /><span><ng-container *ngTemplateOutlet="homeCopy; context:{group:'principal',key:'nota',en:'Destinations for every way of travelling.'}"/></span>
           </div>

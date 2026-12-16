@@ -4,6 +4,7 @@ export const HOME_COPY = {
     titulo: 'Hay lugares que se quedan contigo.',
     descripcion: 'Encuentra tu próxima escapada entre playas, ciudades y experiencias que merecen vivirse. Nosotros te ayudamos a llegar.',
     boton: 'Encuentra tu próximo viaje',
+    cotizar: 'Cotizar',
     nota: 'Destinos para cada forma de viajar.',
   },
   carrusel: {
