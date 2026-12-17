@@ -1,0 +1,68 @@
+<div class="search">
+  <tp-field label="Buscar hotel o dirección" forId="hotel-search">
+    <input id="hotel-search" type="search" placeholder="Nombre, dirección, coordenadas o enlace de Google Maps"
+      [ngModel]="query()" (ngModelChange)="query.set($event);reset()"
+      (paste)="paste($event)"
+      (keydown.enter)="$event.preventDefault();search()"/>
+  </tp-field>
+  <button tpButton type="button" icon="search" aria-haspopup="dialog" [disabled]="!query().trim()" (click)="search()">Buscar</button>
+</div>
+@if (message()) {<small role="alert">{{message()}}</small>}
+@if (searchTerm(); as term) {
+  <tp-dialog [open]="true" title="Resultados de búsqueda" eyebrow="Ubicación del hotel"
+    [fixedChrome]="true" (closed)="reset()">
+    <p class="term">Búsqueda: <strong>{{term}}</strong></p>
+    @if (results.isLoading()) {
+      <p role="status">Buscando ubicaciones…</p>
+    } @else if (results.error()) {
+      <p role="alert">No se pudo completar la búsqueda. Inténtalo de nuevo.</p>
+    } @else if (results.hasValue()) {
+      @if (results.value().length) {
+        <div class="results">
+          @for (place of results.value();track $index) {
+            <button type="button" (click)="select(place.point)">
+              <tp-icon name="pin" aria-hidden="true"/>
+              <span><strong>{{place.name}}</strong>
+                <small>{{place.address || place.point.join(', ')}}</small>
+              </span>
+              <tp-icon name="right" aria-hidden="true"/>
+            </button>
+          }
+        </div>
+        <small class="source">Photon · © OpenStreetMap</small>
+      } @else {
+        <p role="status">No se encontraron coincidencias. Prueba con el nombre de la calle y la ciudad.</p>
+      }
+    }
+    <div class="dialog-actions">
+      <button tpButton type="button" (click)="reset()">Cancelar</button>
+      @if (results.error()) {
+        <button tpButton type="button" variant="primary" icon="refresh" (click)="results.reload()">Reintentar</button>
+      }
+    </div>
+  </tp-dialog>
+}
+@if (query().trim() && !query().includes('://')) {
+  <button tpButton type="button" variant="quiet" (click)="store(query().trim())">Usar como dirección sin marcador</button>
+}
+@if (value()) {
+  <div class="current">
+    @if (external(); as url) {
+      <a [href]="url" target="_blank" rel="noopener noreferrer">Abrir ubicación en el mapa</a>
+    } @else {<span>{{value()}}</span>}
+    <button tpButton type="button" variant="quiet" icon="trash" (click)="store('')">Limpiar ubicación</button>
+  </div>
+}
+@if (value() && !point()) {
+  <p role="status">La ubicación no incluye un marcador preciso. Marca el hotel en el mapa para detectar sus zonas.</p>
+}
+@if (destinationInfo.isLoading()) {
+  <small role="status">Centrando el mapa en el destino…</small>
+} @else {
+  <tp-zone-map [picker]="true" [marker]="point()" [zones]="zones()" [hotels]="[]" [location]="location()"
+    (picked)="select($event,undefined,false)"/>
+}
+<div class="coordinates">
+  <small>Haz clic en el mapa o arrastra el marcador para ajustar la ubicación.</small>
+  @if (point(); as p) {<strong>Latitud {{p[0]}} · Longitud {{p[1]}}</strong>}
+</div>

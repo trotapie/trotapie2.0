@@ -1,7 +1,6 @@
 import {
   Component,
   ElementRef,
-  ViewEncapsulation,
   afterNextRender,
   computed,
   inject,
@@ -16,13 +15,13 @@ import { State } from '../../state/state';
 import { LanguageService } from '../../../../core/services/language.service';
 import { parseMapPoint, externalMapUrl } from '../../../utils/location';
 import { MapStyleService } from '../services/map-style.service';
+import { MapStage } from '../map-stage';
 
 @Component({
   selector: 'tp-location-map-viewer',
-  imports: [Button, State],
+  imports: [Button, State, MapStage],
   templateUrl: './location-map-viewer.html',
   styleUrl: './location-map-viewer.scss',
-  encapsulation: ViewEncapsulation.None,
 })
 export class LocationMapViewer implements OnDestroy {
   location = input('');
@@ -33,14 +32,12 @@ export class LocationMapViewer implements OnDestroy {
   externalUrl = computed(() => externalMapUrl(this.location(), this.point()));
   loading = signal(true);
   error = signal('');
-  level = signal(13);
   private canvas = viewChild<ElementRef<HTMLDivElement>>('canvas');
-  private markerTemplate = viewChild.required<ElementRef<HTMLDivElement>>('markerTemplate');
+  private stage = viewChild.required(MapStage);
   private styles = inject(MapStyleService);
   private destroyed = false;
   private map?: L.Map;
   private tiles?: L.TileLayer;
-  private resize?: ResizeObserver;
   private tileLoads = 0;
 
   constructor() {
@@ -59,23 +56,8 @@ export class LocationMapViewer implements OnDestroy {
     try {
       await this.styles.load();
       if (this.destroyed) return;
-      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      this.map = L.map(canvas, {
-        zoomControl: false,
-        attributionControl: false,
-        minZoom: 3,
-        maxZoom: 19,
-        scrollWheelZoom: false,
-        zoomAnimation: !reducedMotion,
-        fadeAnimation: !reducedMotion,
-      }).setView([point.lat, point.lng], this.zoom());
-      this.level.set(this.map.getZoom());
-      this.map.on('zoomend', () => this.level.set(this.map!.getZoom()));
-      this.tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        updateWhenIdle: true,
-        keepBuffer: 1,
-      });
+      this.map = this.stage().createMap(L, canvas).setView([point.lat, point.lng], this.zoom());
+      this.tiles = this.stage().tiles(L);
       this.tiles.on('tileload', () => {
         this.tileLoads++;
         this.loading.set(false);
@@ -92,19 +74,12 @@ export class LocationMapViewer implements OnDestroy {
           );
       });
       this.tiles.addTo(this.map);
-      const icon = L.divIcon({
-        className: 'tp-map-marker',
-        iconSize: [40, 48],
-        iconAnchor: [20, 46],
-        html: this.markerTemplate().nativeElement.firstElementChild!.cloneNode(true) as HTMLElement,
-      });
+      const icon = this.stage().hotelIcon(L);
       const label = document.createElement('span');
       label.textContent = this.name();
       L.marker([point.lat, point.lng], { icon, title: this.name(), alt: this.name() })
         .addTo(this.map)
         .bindTooltip(label, { direction: 'top', offset: [0, -42] });
-      this.resize = new ResizeObserver(() => this.map?.invalidateSize({ pan: false }));
-      this.resize.observe(canvas);
     } catch {
       this.map?.remove();
       this.map = undefined;
@@ -118,10 +93,6 @@ export class LocationMapViewer implements OnDestroy {
     }
   }
 
-  changeZoom(delta: number) {
-    if (delta > 0) this.map?.zoomIn();
-    else this.map?.zoomOut();
-  }
   center() {
     const point = this.point();
     if (point) this.map?.setView([point.lat, point.lng], this.zoom(), { animate: false });
@@ -139,7 +110,6 @@ export class LocationMapViewer implements OnDestroy {
   }
   ngOnDestroy() {
     this.destroyed = true;
-    this.resize?.disconnect();
     this.map?.remove();
   }
 }

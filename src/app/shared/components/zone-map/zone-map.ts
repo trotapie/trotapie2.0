@@ -7,10 +7,11 @@ import {FullscreenOverlayContainer, Overlay, OverlayContainer} from '@angular/cd
 import {TpSelectSearchComponent} from '../tp-select-search/tp-select-search.component';
 import type * as Leaflet from 'leaflet';
 import type {Vertex, ZoneHotel, ZoneSummary} from '../../../data/queries/destination-zones.service';
-import {parseMapPoint} from '../../utils/location';
+import {hotelPoint,parseMapPoint} from '../../utils/location';
 import {Button} from '../button/button';
 import {Icon} from '../icon/icon';
 import {MapStyleService} from '../location-map/services/map-style.service';
+import {MapStage} from '../location-map/map-stage';
 import {areaMeters, validContour} from './geometry';
 
 function label(text: string) {
@@ -25,7 +26,7 @@ function vertex(point: Leaflet.LatLng): Vertex {
 
 @Component({
   selector: 'tp-zone-map',
-  imports: [Button, Icon, FormsModule, TpSelectSearchComponent],
+  imports: [Button, Icon, FormsModule, TpSelectSearchComponent, MapStage],
   providers: [Overlay, {provide: OverlayContainer, useClass: FullscreenOverlayContainer}],
   templateUrl: './zone-map.html',
   styleUrl: './zone-map.scss'
@@ -35,6 +36,9 @@ export class ZoneMap {
   hotels = input.required<ZoneHotel[]>();
   location = input('');
   editor = input(false);
+  picker = input(false);
+  marker = input<Vertex|null>(null);
+  picked = output<Vertex>();
   current = input<number>();
   color = input('#00866b');
   points = model<Vertex[]>([]);
@@ -45,7 +49,7 @@ export class ZoneMap {
   selected = signal<ZoneSummary | null>(null);
   options = computed(() => [
     {value: 'all', label: 'Todas las zonas'},
-    ...this.zones().map(zone => ({
+    ...this.zones().filter(z=>!this.picker() || z.contorno).map(zone => ({
       value: zone.id, label: zone.nombre + (zone.contorno ? '' : ' · Sin delimitar')
     }))
   ]);
@@ -58,7 +62,7 @@ export class ZoneMap {
       ? meters.toLocaleString('es-MX', {maximumFractionDigits: 1}) + ' m²'
       : (meters / 1e6).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' km²';
   });
-  expanded = signal(false);
+  private stage = viewChild.required(MapStage);
   error = signal('');
   history: {points: Vertex[]; drawing: boolean}[] = [];
   private canvas = viewChild.required<ElementRef<HTMLDivElement>>('canvas');
@@ -72,7 +76,7 @@ export class ZoneMap {
     const ids = new Set(this.visible().map(z => z.id));
     return this.hotels().flatMap(h => {
       if (!this.editor() && !h.zona_ids.some(id => ids.has(id))) return [];
-      const point = parseMapPoint(h.ubicacion);
+      const point = h.latitud != null && h.longitud != null ? {lat:h.latitud,lng:h.longitud} : hotelPoint(h.ubicacion);
       return point ? [{point, name: h.nombre}] : [];
     });
   });
@@ -87,19 +91,27 @@ export class ZoneMap {
         if (!zone.contorno) continue;
         const area = L.polygon(zone.contorno, {
           color: zone.color, weight: this.selected()?.id === zone.id ? 4 : 2,
-          interactive: !this.editor(), opacity: this.editor() ? .5 : 1,
+          interactive: !this.editor() && !this.picker(), opacity: this.editor() ? .5 : 1,
           fillOpacity: this.editor() ? .08 : .22, dashArray: zone.activa ? undefined : '6 5'
         }).addTo(layers);
-        if (!this.editor()) {
+        if (this.picker()) {
+          area.bindTooltip(label(zone.nombre), {permanent:true,direction:'center'});
+        } else if (!this.editor()) {
           area.on('click', () => this.focusZone(zone));
           this.pin(L, layers, area, zone.color, zone);
         }
       }
       for (const {point, name} of this.markers()) {
-        L.circleMarker(point, {radius: 6, color: '#fff', weight: 2, fillColor: '#202822',
-          fillOpacity: 1, bubblingMouseEvents: false}).addTo(layers).bindTooltip(label(name));
+        L.marker(point, {icon: this.stage().hotelIcon(L), title: name})
+          .addTo(layers).bindTooltip(label(name), {direction:'top',offset:[0,-42]});
       }
       if (this.editor()) this.renderEditor(L, layers);
+      const point = this.marker();
+      if (this.picker() && point) {
+        const marker = L.marker(point,{draggable:true,autoPan:true,title:'Mover hotel',
+          icon:this.stage().hotelIcon(L)}).addTo(layers);
+        marker.on('dragend',()=>this.picked.emit(vertex(marker.getLatLng())));
+      }
     });
   }
 
@@ -108,19 +120,16 @@ export class ZoneMap {
       const [L] = await Promise.all([import('leaflet/dist/leaflet-src.esm.js'), this.styles.load()]);
       if (this.destroy.destroyed) return;
       const el = this.canvas().nativeElement;
-      const map = this.map = L.map(el, {scrollWheelZoom: true, doubleClickZoom: !this.editor(), minZoom: 2, maxZoom: 19});
-      const resize = new ResizeObserver(() => map.invalidateSize());
-      resize.observe(el);
-      this.destroy.onDestroy(() => { resize.disconnect(); map.remove(); });
+      const map = this.map = this.stage().createMap(L, el, !this.editor() && !this.picker());
+      this.destroy.onDestroy(() => map.remove());
       this.layers = L.layerGroup().addTo(map);
       const selected = this.selected();
       if (selected) this.focusZone(selected);
       else this.center();
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-      }).on('tileerror', () => this.error.set('No se pudo cargar parte del mapa. Revisa tu conexión.'))
+      this.stage().tiles(L).on('tileerror', () => this.error.set('No se pudo cargar parte del mapa. Revisa tu conexión.'))
         .on('tileload', () => this.error.set('')).addTo(map);
       map.on('click', e => {
+        if (this.picker()) this.picked.emit(vertex(e.latlng));
         if (this.drawing()) this.change([...this.points(), vertex(e.latlng)], true);
       });
       this.library.set(L);
@@ -129,12 +138,15 @@ export class ZoneMap {
     }
   }
 
+  locate(point:Vertex) { this.map?.setView(point,16); }
+
   center() {
     this.selected.set(null);
     const bounds = this.visible().flatMap(z => z.contorno ?? []);
     for (const {point} of this.markers()) bounds.push([point.lat, point.lng]);
     const location = parseMapPoint(this.location());
-    if (this.points().length) this.map?.fitBounds(this.points(), {padding: [32,32], maxZoom: 16});
+    if (this.marker()) this.locate(this.marker()!);
+    else if (this.points().length) this.map?.fitBounds(this.points(), {padding: [32,32], maxZoom: 16});
     else if (bounds.length) this.map?.fitBounds(bounds, {padding: [32,32], maxZoom: 14});
     else if (location) this.map?.setView(location, 13);
     else this.map?.setView([23.6,-102.5], 5);
@@ -178,17 +190,8 @@ export class ZoneMap {
     if (this.selected()?.id === id) this.selected.set(null);
   }
 
-  async expand(panel: HTMLElement) {
-    try {
-      if (this.expanded()) await document.exitFullscreen();
-      else await panel.requestFullscreen();
-    } catch {
-      this.error.set('Este navegador no permite ampliar el mapa.');
-    }
-  }
-
   async editSelected(zone: ZoneSummary) {
-    if (this.expanded()) await document.exitFullscreen();
+    if (this.stage().expanded()) await document.exitFullscreen();
     this.edit.emit(zone);
   }
 

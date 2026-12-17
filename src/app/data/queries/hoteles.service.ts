@@ -366,7 +366,6 @@ export class HotelesService {
 
     const columns = `
     id,
-    ${HOTEL_ZONES_EMBED},
     ${HOTEL_PUBLIC_CONCEPTS_EMBED},
     ubicacion,
     horarios,
@@ -444,8 +443,10 @@ export class HotelesService {
   `;
     const hotels = this.client.from('hoteles');
     const request = includeAmenityAssignment
-      ? hotels.select(`asignacion_grupo_amenidades, ${columns}`)
-      : hotels.select(columns);
+      ? hotels.select(`asignacion_grupo_amenidades,latitud,longitud,
+          zonas:hotel_zonas(zona_id,automatica,zona:catalogo_zonas(nombre,activa)),
+          exclusiones:hotel_zonas_excluidas(zona_id),${columns}`)
+      : hotels.select(`${HOTEL_ZONES_EMBED},${columns}`);
     const { data, error } = await request.eq('id', idHotel).maybeSingle();
 
 

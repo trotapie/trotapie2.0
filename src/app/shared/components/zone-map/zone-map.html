@@ -1,6 +1,6 @@
-<section #panel (fullscreenchange)="expanded.set(!!panel.ownerDocument.fullscreenElement)">
+<section #panel>
   <div class="tools">
-    <h3>{{editor() ? 'Delimitación geográfica' : 'Mapa de zonas'}}</h3>
+    <h3>{{picker() ? 'Ubicación del hotel' : editor() ? 'Delimitación geográfica' : 'Mapa de zonas'}}</h3>
     @if (!editor()) {
       <tp-select-search #selector placeholder="Seleccionar zona" searchPlaceholder="Buscar zona"
         [options]="options()" [showClear]="false" [ngModel]="selected()?.id ?? 'all'"
@@ -15,8 +15,6 @@
       <button tpButton type="button" [disabled]="!history.length" (click)="undo()">Deshacer</button>
       <button tpButton type="button" [disabled]="!points().length" (click)="change([],false)">Limpiar</button>
     }
-    <button tpButton type="button" (click)="center()">Centrar</button>
-    <button tpButton type="button" (click)="expand(panel)">{{expanded() ? 'Salir de pantalla completa' : 'Pantalla completa'}}</button>
   </div>
   @if (editor()) {
     <p role="status">
@@ -31,9 +29,9 @@
       }
     </p>
   }
-  <div class="frame">
-    <div #canvas class="canvas" [class.drawing]="drawing()" aria-label="Mapa interactivo de zonas"></div>
-    @if (editor() || selected()?.contorno) {
+  <tp-map-stage class="frame" [panel]="panel" [hasPoint]="!!marker()" (center)="center()">
+    <div #canvas class="canvas tp-map-canvas" role="region" [class.drawing]="drawing() || picker()" aria-label="Mapa interactivo de zonas"></div>
+    @if (editor() || (!picker() && selected()?.contorno)) {
       <div class="measure" [style.--tone]="selected()?.color ?? color()">
         <svg viewBox="0 0 36 36" aria-hidden="true">
           <path d="M4 13 18 4 32 13 27 30 9 30Z"/>
@@ -43,7 +41,7 @@
         <div>Área aproximada<strong>{{area()}}</strong></div>
       </div>
     }
-  </div>
+  </tp-map-stage>
   @if (error()) { <p role="alert">{{error()}}</p> }
   @if (!editor()) {
     <div class="legend" role="group" aria-label="Zonas visibles en el mapa">
@@ -57,7 +55,7 @@
           <tp-icon name="eye" aria-hidden="true"/>
         </button>
       }
-      @if (selected(); as zone) {
+      @if (!picker() && selected(); as zone) {
         <button tpButton type="button" icon="edit" (click)="editSelected(zone)">Editar {{zone.nombre}}</button>
       }
     </div>

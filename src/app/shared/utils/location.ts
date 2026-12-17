@@ -54,6 +54,18 @@ export function parseMapPoint(location: string | null | undefined): MapPoint | n
   }
 }
 
+/** Ignore camera coordinates when assigning a hotel to a polygon. */
+export function hotelPoint(location: string | null | undefined): MapPoint | null {
+  if (!location) return null;
+  const text = location.trim().replace(/%2c/gi, ',');
+  const marker = text.match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/);
+  if (marker) return validPoint(marker[1], marker[2]);
+  const embedded = text.match(/!2d(-?[\d.]+)!3d(-?[\d.]+)/);
+  if (embedded) return validPoint(embedded[2],embedded[1]);
+  const pair = text.match(/(?:^|[?&](?:q|query)=)(-?[\d.]+),\s*(-?[\d.]+)(?:$|[&#])/);
+  return pair ? validPoint(pair[1],pair[2]) : null;
+}
+
 export function externalMapUrl(
   location: string | null | undefined,
   point = parseMapPoint(location),

@@ -38,10 +38,12 @@ export function setHotelContentValue(model:HotelData,languageId:number,key:'nomb
 export function hotelEditorDraft(detail:HotelData):HotelData {
   const spanish=detail['traducciones']?.find((item:HotelData)=>Number(item['idioma_id'])===1);
   const activityIds=hotelIds(detail['actividad_ids']??detail['actividades']?.map((item:HotelData)=>item['id']));
-  const zoneIds=hotelIds(detail['zonas']?.map((link:HotelData)=>link['zona_id']));
+  const zoneIds=hotelIds(detail['zonas']?.filter((link:HotelData)=>!link['automatica']).map((link:HotelData)=>link['zona_id']));
+  const excluded=hotelIds(detail['exclusiones']?.map((link:HotelData)=>link['zona_id']));
   return {...detail,
     zoneIds,
     originalZoneIds:zoneIds,
+    excluded,originalExcluded:excluded,
     solo_adultos:detail['conceptos_publicos']?.some((item:HotelData)=>item['concepto_clave']==='solo_adultos') ?? false,
     proxima_apertura:detail['conceptos_publicos']?.some((item:HotelData)=>item['concepto_clave']==='proxima_apertura') ?? false,
     horarios:{...(Object.hasOwn(detail,'horarios_configurados')?detail['horarios_configurados']:detail['horarios'])},
@@ -86,12 +88,17 @@ export function hotelDetailPayload(model:HotelData){
   const schedules=Object.fromEntries(HOTEL_TIME_FIELDS.map(field=>[field.key,model['horarios']?.[field.key]]).filter(([,value])=>!!value));
   const activityIds=hotelIds(model['activityIds']);
   const zones=new Set(hotelIds(model['zoneIds']));
-  const originalZones=new Set(hotelIds(model['originalZoneIds']));
+  const originalZones=new Set(model['changedDestination']?[]:hotelIds(model['originalZoneIds']));
+  const excluded=new Set(hotelIds(model['excluded']));
+  const originalExcluded=new Set(model['changedDestination']?[]:hotelIds(model['originalExcluded']));
   const cambios_zonas=[
     ...[...zones].filter(id=>!originalZones.has(id)).map(id=>({id,asociar:true})),
-    ...[...originalZones].filter(id=>!zones.has(id)).map(id=>({id,asociar:false}))
+    ...[...excluded].filter(id=>!originalExcluded.has(id)).map(id=>({id,asociar:false})),
+    ...[...new Set([...originalExcluded,...originalZones])].filter(id=>!zones.has(id)&&!excluded.has(id))
+      .map(id=>({id,asociar:false,restaurar:true}))
   ];
   return {nombre_hotel:text(model['nombre_hotel']),descripcion:text(model['descripcion'])||null,
+    latitud:number(model['latitud']),longitud:number(model['longitud']),
     cambios_zonas,solo_adultos:model['solo_adultos']===true,proxima_apertura:model['proxima_apertura']===true,
     orden:number(model['orden']),estrellas:number(model['estrellas']),fondo:text(model['fondo'])||null,ubicacion:text(model['ubicacion'])||null,
     destino_id:number(model['destino_id']),catalogo_destino_id:number(model['catalogo_destino_id']),descuento_id:number(model['descuento_id']),

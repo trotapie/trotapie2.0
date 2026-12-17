@@ -38,7 +38,8 @@
               <tp-multiselect label="Zonas del hotel" searchPlaceholder="Buscar zona"
                 [placeholder]="!destinationId()?'Selecciona primero un destino':zones.isLoading()?'Cargando zonas…':zoneOptions().length?'Sin zonas':'Sin zonas disponibles'"
                 [options]="zoneOptions()" [disabled]="!destinationId() || zones.isLoading() || !zoneOptions().length"
-                [ngModel]="hotel['zoneIds']" (ngModelChange)="changeZones($event)"/>
+                [ngModel]="assigned()" (ngModelChange)="changeZones($event)"/>
+              <small>Al quitar una zona se excluye de la detección. Puedes restaurarla en Ubicación.</small>
               @if(zones.error()){
                 <small role="alert">No se pudieron cargar las zonas.</small>
                 <button tpButton type="button" variant="quiet" (click)="zones.reload()">Reintentar</button>
@@ -117,8 +118,35 @@
       </div>
     }
     @if(tab()==='location'){
-      <div class="panel-heading"><div><h2>Ubicación del hotel</h2><p>Agrega la dirección o el enlace del mapa que compartes con tus viajeros.</p></div></div>
-      <tp-location-editor [value]="hotel['ubicacion']" [name]="hotel['nombre_hotel']||'Hotel'" [disabled]="saving()||translating()" (changed)="setLocation($event)"/>
+      @if (!destinationId()) {
+        <p>Selecciona primero el destino del hotel en Información.</p>
+      } @else if (zones.error()) {
+        <p role="alert">No se pudieron cargar las zonas.</p>
+        <button tpButton type="button" (click)="zones.reload()">Reintentar</button>
+      } @else if (zones.hasValue()) {
+        <tp-hotel-location [destination]="destinationId()!" [zones]="mapZones()" [point]="point()"
+          [value]="hotel['ubicacion']||''" [attr.inert]="saving()||translating()?'':null" (changed)="setLocation($event)"/>
+        <tp-multiselect label="Zonas del hotel" searchPlaceholder="Buscar zona" placeholder="Agregar zona manualmente"
+          [options]="zoneOptions()" [disabled]="!zoneOptions().length || saving()" [ngModel]="assigned()" (ngModelChange)="changeZones($event)"/>
+        <div class="zone-assignments" aria-live="polite">
+          @for (zone of zones.value(); track zone.id) {
+            @if (assigned().includes(zone.id)) {
+              <button tpButton type="button" [style.--tone]="zone.color" [disabled]="saving()"
+                [attr.aria-label]="'Quitar '+zone.nombre" (click)="removeZone(zone.id)">
+                <i></i>{{zone.nombre}} · {{manual().includes(zone.id)?'Manual':'Automática'}} <span aria-hidden="true">×</span>
+              </button>
+            }
+          }
+        </div>
+        <small role="status">{{assigned().length ? 'Las zonas automáticas se actualizan al mover el marcador. Si quitas una zona, quedará excluida hasta que la restaures.' : 'Sin zona asignada.'}}</small>
+        @for (zone of zones.value(); track zone.id) {
+          @if (excluded().includes(zone.id) || (manual().includes(zone.id) && zone.contorno)) {
+            <button tpButton type="button" variant="quiet" icon="refresh" [disabled]="saving()" (click)="restore(zone.id)">
+              {{zone.nombre}} · {{excluded().includes(zone.id)?'Quitar exclusión':'Usar detección automática'}}
+            </button>
+          }
+        }
+      } @else { <tp-state mode="loading"/> }
     }
     @if(tab()==='photos'){
       <div class="panel-heading"><div><h2>Fotografías del hotel</h2><p>Organiza y clasifica la galería. Los cambios se conservan con Guardar hotel.</p></div></div>

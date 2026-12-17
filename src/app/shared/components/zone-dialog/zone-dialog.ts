@@ -2,6 +2,8 @@ import {Component, computed, inject, input, OnInit, output, signal} from '@angul
 import {FormsModule} from '@angular/forms';
 import {DestinationZonesService, type Zone, type ZoneHotel, type ZoneSummary, type Vertex} from '../../../data/queries/destination-zones.service';
 import {ZoneMap} from '../zone-map/zone-map';
+import {ZoneReview} from '../zone-review/zone-review';
+import type {ZoneDraft} from '../../../data/queries/destination-zones.service';
 import {validContour} from '../zone-map/geometry';
 import {TpMultiselectComponent} from '../tp-multiselect/tp-multiselect.component';
 import {Button} from '../button/button';
@@ -11,7 +13,7 @@ import {Field} from '../field/field';
 
 @Component({
   selector: 'tp-zone-dialog',
-  imports: [FormsModule, Button, Dialog, Field, CustomSwitchComponent, TpMultiselectComponent, ZoneMap],
+  imports: [FormsModule, Button, Dialog, Field, CustomSwitchComponent, TpMultiselectComponent, ZoneMap, ZoneReview],
   template: `
     <tp-dialog [open]="true" [busy]="busy()" [eyebrow]="destinationName()" [size]="quick() ? 'regular' : 'wide'"
       [title]="zone() ? 'Editar zona' : 'Agregar zona'" (closed)="close()">
@@ -47,7 +49,7 @@ import {Field} from '../field/field';
                   aria-label="Ver hoteles seleccionados" aria-haspopup="dialog"
                   [disabled]="busy() || !selected().length" (click)="preview.set(true)"></button>
               </div>
-              <small>Un hotel puede pertenecer a varias zonas.</small>
+              <small>Al guardar verás los cambios por ubicación. Quitar un hotel lo excluye de futuras asignaciones automáticas.</small>
               @if (removed()) {
                 <small role="status">Hoteles que se quitarán de esta zona: {{removed()}}.</small>
               }
@@ -81,7 +83,10 @@ import {Field} from '../field/field';
       <div #done class="dialog-actions">
         <button tpButton type="button" icon="check" (click)="preview.set(false)">Cerrar</button>
       </div>
-    </tp-dialog>`,
+    </tp-dialog>
+    @if (review(); as draft) {
+      <tp-zone-review [destination]="destination()" [draft]="draft" (cancelled)="review.set(null)" (saved)="saved.emit($event)"/>
+    }`,
   styles: `
     form,.hotels {display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
     .hotels{gap:8px} small{color:var(--muted)}
@@ -127,13 +132,15 @@ export class ZoneDialog implements OnInit {
   hotels = signal<ZoneHotel[]>([]);
   selected = signal<number[]>([]);
   preview = signal(false);
+  review = signal<ZoneDraft|null>(null);
   selectedHotels = computed(() => {
     const ids = new Set(this.selected());
     return this.options().filter(option => ids.has(option.value));
   });
   options = computed(() => this.hotels().map(hotel => ({
     value: hotel.id,
-    label: hotel.nombre + (hotel.activo ? '' : ' (inactivo)'),
+    label: hotel.nombre + (hotel.activo ? '' : ' (inactivo)') +
+      (hotel.automaticas?.includes(this.zone()?.id ?? -1) ? ' · Automática' : ''),
     disabled: !this.active() && !this.assigned(hotel)
   })));
   private changes = computed(() => {
@@ -188,10 +195,16 @@ export class ZoneDialog implements OnInit {
       this.error.set('Activa la zona para guardar los nuevos hoteles seleccionados.');
       return;
     }
+    const nombre=this.name.trim().replace(/\s+/g,' ');
+    this.error.set('');
+    if(!this.quick()){
+      this.review.set({id:this.zone()?.id,nombre,activa:this.active(),cambios:changes,
+        color:this.color(),contorno:this.points().length?this.points():null});
+      return;
+    }
     this.busy.set(true);
     try {
-      const shape = this.quick() ? undefined : {color: this.color(), contorno: this.points().length ? this.points() : null};
-      this.saved.emit(await this.service.save(this.destination(), this.zone()?.id, this.name, this.active(), changes, shape));
+      this.saved.emit(await this.service.create(this.destination(), nombre));
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'No se pudo guardar la zona.');
     } finally {

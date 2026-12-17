@@ -1,6 +1,7 @@
 import {Component, inject, input, OnInit, signal} from '@angular/core';
 import {DestinationZonesService, type ZoneHotel, type ZoneSummary} from '../../../data/queries/destination-zones.service';
 import {ZoneMap} from '../../../shared/components/zone-map/zone-map';
+import {ZoneReview} from '../../../shared/components/zone-review/zone-review';
 import {Button} from '../../../shared/components/button/button';
 import {Dialog} from '../../../shared/components/dialog/dialog';
 import {State} from '../../../shared/components/state/state';
@@ -9,10 +10,11 @@ import {TpToastService} from '../../../shared/services/tp-toast.service';
 
 @Component({
   selector: 'tp-destination-zones',
-  imports: [Button, Dialog, State, ZoneDialog, ZoneMap],
+  imports: [Button, Dialog, State, ZoneDialog, ZoneMap, ZoneReview],
   template: `
     <div class="panel-heading">
       <div><h2>Zonas de {{name()}}</h2><p>Las zonas se comparten entre idiomas. Solo se muestran al público si están activas y tienen hoteles activos.</p></div>
+      <button tpButton icon="refresh" [disabled]="busy() || !zones().length" (click)="review.set(true)">Recalcular zonas</button>
       <button tpButton icon="plus" [disabled]="busy()" (click)="editing.set(null)">Agregar zona</button>
     </div>
     @if (failed()) {
@@ -42,6 +44,9 @@ import {TpToastService} from '../../../shared/services/tp-toast.service';
       }
       <tp-zone-map #overview [zones]="zones()" [location]="location()" [hotels]="hotels()" (edit)="editing.set($event)"/>
       @if (hotelError()) { <small role="alert">No se pudieron cargar los marcadores de hoteles.</small> }
+    }
+    @if (review()) {
+      <tp-zone-review [destination]="destination()" [name]="name()" (cancelled)="review.set(false)" (saved)="saved()"/>
     }
     @if (deleting(); as zone) {
       <tp-dialog [open]="true" [busy]="busy()" [eyebrow]="name()" title="Eliminar zona" (closed)="deleting.set(null)">
@@ -85,6 +90,7 @@ export class DestinationZones implements OnInit {
   editing = signal<ZoneSummary | null | undefined>(undefined);
   deleting = signal<ZoneSummary | null>(null);
   busy = signal(false);
+  review = signal(false);
   failed = signal(false);
 
   ngOnInit() { void this.load(); }
@@ -107,7 +113,8 @@ export class DestinationZones implements OnInit {
 
   saved() {
     this.editing.set(undefined);
-    this.toast.success('Zona guardada.');
+    this.toast.success(this.review()?'Zonas recalculadas.':'Zona guardada.');
+    this.review.set(false);
     void this.load();
   }
 

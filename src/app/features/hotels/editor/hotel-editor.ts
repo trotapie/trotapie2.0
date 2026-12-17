@@ -15,7 +15,10 @@ import {Field} from '../../../shared/components/field/field';
 import {State} from '../../../shared/components/state/state';
 import {TpSelectSearchComponent} from '../../../shared/components/tp-select-search/tp-select-search.component';
 import {HotelDestinationSelect} from '../../../shared/components/hotel-destination-select/hotel-destination-select';
-import {LocationEditor} from '../../../shared/components/location-editor/location-editor';
+import {HotelLocation} from '../components/hotel-location/hotel-location';
+import {containsPoint} from '../../../shared/components/zone-map/geometry';
+import {hotelPoint} from '../../../shared/utils/location';
+import type {Vertex} from '../../../data/queries/destination-zones.service';
 import {ImagePreview} from '../../../shared/components/image-preview/image-preview';
 import {Dialog} from '../../../shared/components/dialog/dialog';
 import {TpToastService} from '../../../shared/services/tp-toast.service';
@@ -29,7 +32,7 @@ import {replaceAmenityGroup,type AmenityGroup,type HotelAmenityGroupAssignment} 
 
 @Component({
   selector:'tp-hotel-editor',
-  imports:[ZoneDialog,RouterLink,FormsModule,PageHeader,Button,Field,State,TpSelectSearchComponent,TpMultiselectComponent,HotelDestinationSelect,LocationEditor,ImagePreview,Dialog,LanguageMenu],
+  imports:[ZoneDialog,RouterLink,FormsModule,PageHeader,Button,Field,State,TpSelectSearchComponent,TpMultiselectComponent,HotelDestinationSelect,HotelLocation,ImagePreview,Dialog,LanguageMenu],
   templateUrl:'./hotel-editor.html',
   styleUrls:['./hotel-editor.scss','./hotel-photo-folders.scss','./hotel-details.scss']
 })
@@ -53,26 +56,52 @@ export class HotelEditor implements OnInit {
   readonly zoneDialog=signal(false);
   readonly canCreateZone=computed(()=>this.resources.data.auth.hasPermission('destinos.edit'));
   readonly destinationId=computed(()=>Number(this.model()?.['catalogo_destino_id'])||undefined);
+  private originalDestination?:number;
   readonly zones=resource({
     params:()=>this.destinationId(),
     loader:({params})=>this.zoneService.options(params)
   });
+  readonly point=computed<Vertex|null>(()=>{
+    const h=this.model();
+    return h?.['latitud']!=null && h['longitud']!=null?[h['latitud'],h['longitud']]:null;
+  });
+  readonly mapZones=computed(()=>this.zones.hasValue()?this.zones.value()
+    .filter(z=>z.activa&&z.contorno).map(z=>({...z,hoteles:0})):[]);
+  readonly manual=computed(()=>hotelIds(this.model()?.['zoneIds']));
+  readonly excluded=computed(()=>hotelIds(this.model()?.['excluded']));
+  readonly assigned=computed(()=>[...new Set([...this.manual(),...this.mapZones()
+    .filter(z=>!this.excluded().includes(z.id)&&containsPoint(z.contorno,this.point())).map(z=>z.id)])]);
   readonly zoneOptions=computed<TpSelectSearchOption[]>(()=>{
-    const assigned=hotelIds(this.model()?.['zoneIds']);
+    const assigned=this.assigned();
     return this.zones.hasValue()?this.zones.value()
       .filter(zone=>zone.activa||assigned.includes(zone.id))
-      .map(zone=>({value:zone.id,label:zone.nombre+(zone.activa?'':' (inactiva)')})):[];
+      .map(zone=>({value:zone.id,label:zone.nombre+(zone.activa?'':' (inactiva)')+
+        (this.manual().includes(zone.id)?' · Manual':assigned.includes(zone.id)?' · Automática':'')})):[];
   });
   changeDestination(id:number|null){
     if(this.destinationId()===(id??undefined))return;
-    this.model.update(model=>({...model!,catalogo_destino_id:id,zoneIds:[]}));
+    const returning=id===this.originalDestination;
+    this.model.update(model=>({...model!,catalogo_destino_id:id,
+      zoneIds:returning?model?.['originalZoneIds']:[],excluded:returning?model?.['originalExcluded']:[],
+      changedDestination:!returning}));
   }
   changeZones(ids:number[]){
-    this.model.update(model=>({...model!,zoneIds:ids}));
+    const current=this.assigned();
+    const removed=current.filter(id=>!ids.includes(id));
+    const zoneIds=ids.filter(id=>this.manual().includes(id)||!current.includes(id));
+    const excluded=[...this.excluded().filter(id=>!ids.includes(id)),...removed];
+    this.model.update(model=>({...model!,zoneIds,excluded}));
+  }
+  removeZone(id:number){
+    this.changeZones(this.assigned().filter(v=>v!==id));
+  }
+  restore(id:number){
+    this.model.update(model=>({...model!,excluded:this.excluded().filter(v=>v!==id),
+      zoneIds:this.manual().filter(v=>v!==id)}));
   }
   zoneCreated(zone:Zone){
     this.zoneDialog.set(false);
-    this.changeZones([...hotelIds(this.model()?.['zoneIds']),zone.id]);
+    this.changeZones([...this.assigned(),zone.id]);
     this.zones.reload();
     this.toast.success('Zona creada. Guarda el hotel para asignarla.');
   }
@@ -107,7 +136,9 @@ export class HotelEditor implements OnInit {
   readonly contentLanguageCodes=computed(()=>['es',...this.languages().filter(language=>language.codigo!=='es').map(language=>language.codigo)]);
   private contentLanguageId(){return this.contentLanguage()==='es'?1:this.languages().find(language=>language.codigo===this.contentLanguage())?.id||1;}
   changeContentLanguage(code:string){if(this.contentLanguageCodes().includes(code))this.contentLanguage.set(code);}
-  setLocation(value:string){this.model.update(model=>model?{...model,ubicacion:value}:model);}
+  setLocation({value,point}:{value:string;point:Vertex|null}){
+    this.model.update(model=>model?{...model,ubicacion:value,latitud:point?.[0]??null,longitud:point?.[1]??null}:model);
+  }
   contentValue(key:'nombre_hotel'|'descripcion'|'plan_todo_incluido'){return hotelContentValue(this.model(),this.contentLanguageId(),key);}
   setContentValue(key:'nombre_hotel'|'descripcion'|'plan_todo_incluido',value:string){this.model.update(model=>setHotelContentValue(model!,this.contentLanguageId(),key,value));}
   readonly translating=signal(false);
@@ -165,6 +196,9 @@ export class HotelEditor implements OnInit {
       const destination=this.route.snapshot.queryParamMap.get('destino');
       const model=this.id===null?newHotelEditorDraft(destination):
         await this.resources.detail('hoteles',{id:this.id,title:'',subtitle:'',image:'',status:'',raw:{catalogo_destino_id_resuelto:Number(destination)||undefined}});
+      const point=hotelPoint(model['ubicacion']);
+      this.originalDestination=Number(model['catalogo_destino_id'])||undefined;
+      if(model['latitud']==null&&point){model['latitud']=point.lat;model['longitud']=point.lng;}
       this.model.set(model);this.changes.capture(model);this.amenityGroupMessage.set('');this.selectedPhotos.set(new Set());this.bulkPhotoType=null;
     }catch(error){this.error.set(error instanceof Error?error.message:'No pudimos cargar el hotel.');}
     finally{this.loading.set(false);}

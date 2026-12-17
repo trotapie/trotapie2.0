@@ -1,3 +1,13 @@
+.zone-assignments {
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;
+  button {
+    border-radius:24px;padding:6px 12px;min-height:36px;font-size:13px;white-space:normal;
+    background:color-mix(in srgb,var(--tone) 8%,var(--surface));
+    border-color:color-mix(in srgb,var(--tone) 32%,var(--surface));
+  }
+  i {width:10px;height:10px;border-radius:50%;background:var(--tone);flex:none}
+  span {font-size:18px}
+}
 .hotel-service-grid {
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));

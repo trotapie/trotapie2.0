@@ -18,6 +18,21 @@ function turn(a: Vertex, b: Vertex, c: Vertex) {
   return (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0]);
 }
 
+// Same inclusive boundary rule as public.zona_contiene.
+export function containsPoint(points: Vertex[] | null, point: Vertex | null) {
+  if (!point || !points || points.length < 3) return false;
+  const [x,y] = point;
+  let inside = false;
+  let previous = points[points.length-1];
+  for (const next of points) {
+    const [a,b] = previous, [c,d] = next;
+    if (overlaps(a,c,x,x) && overlaps(b,d,y,y) && Math.abs(turn(previous,next,point)) <= 1e-14) return true;
+    if ((a>x) !== (c>x) && y < b+(d-b)*(x-a)/(c-a)) inside = !inside;
+    previous = next;
+  }
+  return inside;
+}
+
 function overlaps(a: number, b: number, c: number, d: number) {
   return Math.max(Math.min(a,b), Math.min(c,d)) <= Math.min(Math.max(a,b), Math.max(c,d));
 }
