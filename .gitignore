@@ -2,6 +2,7 @@
 
 # Compiled output
 /dist
+/public/signature/
 /tmp
 /out-tsc
 /bazel-out

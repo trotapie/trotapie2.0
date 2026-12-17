@@ -2,6 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import {DOCUMENT} from '@angular/common';
 import type { EmpleadoFirma } from '../../../data/queries/cotizaciones.service';
 import {Icon} from '../icon/icon';
+import {qrDestination} from './gmail-signature';
+import {signatureLogo} from './signature-designs';
+import {signatureLinks} from '../social-links';
 
 @Component({
   selector: 'tp-adviser-banner, app-banner',
@@ -13,14 +16,9 @@ import {Icon} from '../icon/icon';
 })
 export class BannerComponent {
   empleado = input<EmpleadoFirma | null>(null);
-  // Copia exacta del GIF de Drive de la firma anterior; URL absoluta para compartir.
-  readonly logoUrl=new URL('/brand/trotapie.gif',inject(DOCUMENT).baseURI).href;
-  readonly socials=[
-    {name:'Facebook',icon:'facebook',url:'https://facebook.com/trotapie'},
-    {name:'X',icon:'x',url:'https://x.com/trotapie'},
-    {name:'TikTok',icon:'tiktok',url:'https://www.tiktok.com/@trotapie'},
-    {name:'YouTube',icon:'youtube',url:'https://youtube.com/@trotapie'}
-  ];
+  readonly logoUrl=new URL(signatureLogo,inject(DOCUMENT).baseURI).href;
+  readonly socials = signatureLinks;
+  readonly qrDestination = qrDestination;
 
   emailHref = computed(() => {
     const email = this.empleado()?.email?.trim();

@@ -20,13 +20,12 @@
         </div>
       }@else{<strong class="signature-name">Tu próximo viaje empieza aquí.</strong><p class="signature-role">Estamos contigo, de la idea al viaje.</p>}
     </div>
-    <a class="signature-qr" href="https://www.trotapie.com" target="_blank" rel="noopener noreferrer" aria-label="Visitar el sitio web de Trotapie">
-      <img src="/brand/qr.jpeg" alt="Código QR de Trotapie" width="132" height="132" loading="lazy"/>
+    <a class="signature-qr" [href]="qrDestination" target="_blank" rel="noopener noreferrer" aria-label="Abrir enlace del QR de Trotapie">
+      <img src="/signature/qr.png" alt="Código QR de Trotapie" width="180" height="152" loading="lazy"/>
       <span>Escanea y descubre</span>
     </a>
   </div>
-  <nav class="signature-socials" aria-label="Redes sociales de Trotapie">
-    @for(social of socials;track social.icon){<a [href]="social.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="social.name+' de Trotapie'" [title]="social.name"><img [src]="'/social/'+social.icon+'.svg'" alt="" width="16" height="16"/></a>}
-    <a href="https://maps.google.com/?q=Trotapie" target="_blank" rel="noopener noreferrer" aria-label="Ubicación de Trotapie" title="Ubicación"><img src="/social/location.svg" alt="" width="16" height="16"/></a>
+  <nav class="signature-socials" aria-label="Redes sociales y ubicación de Trotapie">
+    @for(social of socials;track social.icon){<a [href]="social.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="social.name+' de Trotapie'" [title]="social.name"><img [src]="'/signature/'+social.icon+'.svg'" alt="" width="40" height="40"/></a>}
   </nav>
 </aside>

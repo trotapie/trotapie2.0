@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "node scripts/generate-environment.mjs && node scripts/generate-translations.mjs && ng serve --host 127.0.0.1 --port 4307",
-    "build": "node scripts/generate-environment.mjs && node scripts/generate-translations.mjs && ng build",
+    "start": "node scripts/generate-environment.mjs && node scripts/generate-translations.mjs && node scripts/generate-signature.mjs && ng serve --host 127.0.0.1 --port 4307",
+    "build": "node scripts/generate-environment.mjs && node scripts/generate-translations.mjs && node scripts/generate-signature.mjs && ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:core": "node --experimental-strip-types --test tests/*.test.mjs"
@@ -34,6 +34,7 @@
     "@angular/compiler-cli": "^22.0.0",
     "@types/leaflet": "1.9.21",
     "prettier": "^3.8.1",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.2"
   }
 }

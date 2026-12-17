@@ -16,7 +16,9 @@ import {QuoteColumnFilters} from '../../quotes/components/quote-column-filters/q
 import {QuoteFilters,emptyQuoteFilters} from '../../quotes/models/quote-filters';
 import {TpSelectSearchComponent} from '../../../shared/components/tp-select-search/tp-select-search.component';
 import {TpActionMenuItem,TpActionsMenuComponent} from '../../../shared/components/tp-actions-menu/tp-actions-menu.component';
-import {BannerComponent} from '../../../shared/components/banner/banner.component';
+import {SignaturePicker} from '../../../shared/components/banner/signature-picker';
+import {signatureDesigns,type SignatureDesign} from '../../../shared/components/banner/signature-designs';
+import {copySignature} from '../../../shared/components/banner/gmail-signature';
 import {employeeActions,isProtectedEmployee} from '../../employees/models/employee-management';
 import {UiTextPipe} from '../../../shared/pipes/ui-text.pipe';
 import {hotelRegimeIds} from '../../../data/utils/hotel-catalog-filters';
@@ -25,7 +27,7 @@ import {TpMultiselectComponent} from '../../../shared/components/tp-multiselect/
 type HotelRegimeSelection={ids:number[];primary:number|null};
 type HotelRegimeDialog={mode:'assign';hotelIds:number[]}|{mode:'edit';record:TravelRecord;original:HotelRegimeSelection};
 
-@Component({selector:'tp-catalog',imports:[UiTextPipe,BannerComponent,CatalogPicker,DecimalPipe,CatalogScrollDirective,TpSelectSearchComponent,TpMultiselectComponent,TpActionsMenuComponent,QuoteColumnFilters,RouterLink,FormsModule,PageHeader,Button,Icon,State,FilterBar,DataTable,ImageCard,Dialog,ResourceForm],templateUrl:'./catalog.html',styleUrl:'./catalog.scss'})
+@Component({selector:'tp-catalog',imports:[UiTextPipe,SignaturePicker,CatalogPicker,DecimalPipe,CatalogScrollDirective,TpSelectSearchComponent,TpMultiselectComponent,TpActionsMenuComponent,QuoteColumnFilters,RouterLink,FormsModule,PageHeader,Button,Icon,State,FilterBar,DataTable,ImageCard,Dialog,ResourceForm],templateUrl:'./catalog.html',styleUrl:'./catalog.scss'})
 export class Catalog implements OnInit,OnDestroy {toast=inject(TpToastService);
  imageTranslations=computed(()=>imageTypeTranslations(this.value()['traducciones_preview']));
   private editorForm=viewChild<ResourceForm>('editorForm');
@@ -212,6 +214,35 @@ export class Catalog implements OnInit,OnDestroy {toast=inject(TpToastService);
   employeeFilterCount=computed(()=>Object.values(this.employeeFilters()).filter(Boolean).length);
   employeePending=signal<{record:TravelRecord;action:string}|null>(null);employeeBusy=signal(false);employeeError=signal('');
   employeeSignature=signal<TravelRecord|null>(null);
+  readonly signatureDesign=signal<SignatureDesign>('horizon');
+  readonly signatureCopied=signal(false);
+  chooseSignature(design:SignatureDesign){
+    this.signatureDesign.set(design);
+    this.signatureCopied.set(false);
+    try{localStorage.setItem(`tp.signature.${this.employeeSignature()?.id}`,design);}catch{/* Almacenamiento opcional. */}
+  }
+  private showSignature(record:TravelRecord){
+    let saved:string|null=null;
+    try{saved=localStorage.getItem(`tp.signature.${record.id}`);}catch{/* Navegación privada. */}
+    this.signatureDesign.set(signatureDesigns.find(item=>item.id===saved)?.id??'horizon');
+    this.signatureCopied.set(false);
+    this.employeeSignature.set(record);
+  }
+  copyingSignature=signal(false);
+  async copyGmailSignature(){
+    const employee=this.employeeSignatureData();
+    if(!employee||this.copyingSignature())return;
+    this.signatureCopied.set(false);
+    this.copyingSignature.set(true);
+    try{
+      await copySignature(employee,this.signatureDesign());
+      if(this.employeeSignatureData()===employee)this.signatureCopied.set(true);
+    }catch(error){
+      this.toast.error(error instanceof Error?error.message:'No pudimos copiar la firma.');
+    }finally{
+      this.copyingSignature.set(false);
+    }
+  }
   employeeSignatureData=computed(()=>{const record=this.employeeSignature();return record?{nombre:record.title,cargo:record.raw['cargo']?.rol||null,email:record.raw['email']||null,telefono:record.raw['telefono']||null}:null;});
   async openEmployeeFilters(){this.employeeFiltersOpen.set(true);this.filterLoading.set(true);this.filterError.set('');try{
     const [cargos,statuses]=await Promise.all([this.data.employees.rolesEmpresaAdmin(),this.data.employees.obtenerEstatusEmpleadoAdmin()]);
@@ -226,7 +257,7 @@ export class Catalog implements OnInit,OnDestroy {toast=inject(TpToastService);
   applyEmployeeFilters(value:Row){this.employeeFilters.set({...value});this.employeeFiltersOpen.set(false);void this.load();}
   clearEmployeeFilters(){this.employeeFilters.set({});void this.load();}
   employeeAction(event:{id:string;record:TravelRecord}){
-    if(event.id==='signature'){this.employeeSignature.set(event.record);return;}
+    if(event.id==='signature'){this.showSignature(event.record);return;}
     if(!this.canEdit()||this.employeeBusy())return;
     if(event.id==='edit'){void this.open(event.record);return;}
     // Entrega posterior: pantalla de gestión de acceso y permisos.

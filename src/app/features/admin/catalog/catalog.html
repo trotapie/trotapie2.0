@@ -219,10 +219,13 @@
   @else{<tp-resource-form submitLabel="Aplicar filtros" [fields]="employeeFilterFields()" [value]="employeeFilters()" (saved)="applyEmployeeFilters($event)" (cancelled)="employeeFiltersOpen.set(false)"/>}
 </tp-dialog>
 <tp-dialog [open]="!!employeeSignature()" [title]="'Firma de '+(employeeSignature()?.title||'empleado')" size="wide" (closed)="employeeSignature.set(null)">
-  <p class="signature-preview-hint">Vista previa de los datos que acompañan sus cotizaciones.</p>
-  <app-banner [empleado]="employeeSignatureData()"/>
+  @if(employeeSignatureData();as employee){
+    <tp-signature-picker [employee]="employee" [design]="signatureDesign()" [busy]="copyingSignature()"
+      [copied]="signatureCopied()" (selected)="chooseSignature($event)"/>
+  }
   <div class="dialog-actions">
     @if(canEdit()&&employeeSignature()){<button tpButton icon="edit" type="button" (click)="open(employeeSignature());employeeSignature.set(null)">Editar datos de la firma</button>}
+    <button tpButton icon="mail" variant="primary" type="button" [busy]="copyingSignature()" (click)="copyGmailSignature()">Copiar firma para Gmail</button>
   </div>
 </tp-dialog>
 <tp-dialog [open]="!!employeePending()" title="Confirmar acción del empleado" [busy]="employeeBusy()" (closed)="employeePending.set(null)">

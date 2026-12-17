@@ -3,6 +3,7 @@ import { ClientService } from '../../../core/services/client.service';
 import { LanguageService } from '../../../core/services/language.service';
 import { Dialog } from '../dialog/dialog';
 import { Button } from '../button/button';
+import { socials } from '../social-links';
 
 @Component({selector:'tp-public-footer',imports:[Dialog,Button],templateUrl:'./public-footer.html',styleUrl:'./public-footer.scss'})
 export class PublicFooter {
@@ -23,11 +24,5 @@ export class PublicFooter {
     }catch{this.privacyAvailable.set(false);}
     finally{this.privacyLoading.set(false);}
   }
-  readonly socials=[
-    {name:'X',url:'https://x.com/trotapie',icon:'x'},
-    {name:'YouTube',url:'https://youtube.com/@trotapie',icon:'youtube'},
-    {name:'Instagram',url:'https://instagram.com/trotapie',icon:'instagram'},
-    {name:'Facebook',url:'https://facebook.com/trotapie',icon:'facebook'},
-    {name:'TikTok',url:'https://www.tiktok.com/@trotapie',icon:'tiktok'},
-  ];
+  readonly socials = socials;
 }
