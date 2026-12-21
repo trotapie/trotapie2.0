@@ -1,3 +1,4 @@
+import {CopyContent} from '../../../shared/components/text-editor-panel/copy-content';
 import {Component, computed, inject, input, resource, signal, TemplateRef} from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
 import {ActivatedRoute, RouterLink} from '@angular/router';
@@ -17,7 +18,7 @@ type CopyGroup = keyof typeof PROMOTIONS_COPY;
 
 @Component({
   selector:'tp-public-promotions',
-  imports:[Button, State, RouterLink, NgTemplateOutlet],
+  imports: [CopyContent, Button, State, RouterLink, NgTemplateOutlet],
   templateUrl:'./public-promotions.html',
   styleUrl:'./public-promotions.scss',
 })

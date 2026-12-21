@@ -1,12 +1,13 @@
 import { Component, input, output, viewChild, ElementRef, afterRenderEffect, inject } from '@angular/core';
 import { Button } from '../button/button';
+import {CopyContent} from '../text-editor-panel/copy-content';
 import {UiTextPipe} from '../../pipes/ui-text.pipe';
 import { MotionService } from '../../../core/services/motion.service';
 import {Overlay,OverlayContainer} from '@angular/cdk/overlay';
 import {DialogOverlayContainer} from '../../../core/services/dialog-overlay-container.service';
 @Component({
   selector: 'tp-dialog',
-  imports: [UiTextPipe,Button],
+  imports: [UiTextPipe,Button,CopyContent],
   providers:[Overlay,{provide:OverlayContainer,useClass:DialogOverlayContainer}],
   templateUrl: './dialog.html',
   styleUrl: './dialog.scss',
@@ -21,7 +22,7 @@ export class Dialog {
   fixedChrome = input(false);
   fullscreenDesktop = input(false);
   size = input<'regular' | 'wide' | 'editor'>('regular');
-  placement = input<'center' | 'adaptive'>('center');
+  placement = input<'center' | 'adaptive' | 'side'>('center');
   closeLabel = input('Cerrar');
   closed = output<void>();
   hidden = output<void>();
@@ -34,9 +35,14 @@ export class Dialog {
       const sheet = this.placement() === 'adaptive' && matchMedia('(max-width:600px)').matches;
       if (this.open()) {
         if (!el.open) el.showModal();
-        this.motion.enter(el,sheet?'sheet':'dialog');
+        if (this.placement() !== 'side') this.motion.enter(el,sheet?'sheet':'dialog');
       } else if (el.open) {
-        this.motion.leaveDialog(el,sheet,()=>{if(!this.open()){el.close();this.hidden.emit();}});
+        const finish = ()=>{
+          if (el.isConnected && el.open && !this.open()) { el.close(); this.hidden.emit(); }
+        };
+        if (this.placement() === 'side') {
+          void Promise.allSettled(el.getAnimations().map(animation=>animation.finished)).then(finish);
+        } else this.motion.leaveDialog(el,sheet,finish);
       }
       onCleanup(()=>this.motion.cancel(el));
     });

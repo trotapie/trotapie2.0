@@ -1,13 +1,9 @@
-@if(editing(); as field){
-  <textarea #editor rows="1" aria-label="Editar texto" [attr.aria-invalid]="!valid(field.value)"
-    [maxLength]="limit" [value]="field.value" (input)="update(editor.value)" (blur)="finish()" (keydown)="onKey($event)"></textarea>
-} @else if(!value().trim()){
-  <button type="button" class="copy-text copy-text-empty" [disabled]="busy()"
-    [attr.aria-label]="'Editar: '+(label() || 'Texto opcional')" (click)="edit()"></button>
-} @else if(variant(); as style){
+@if (variant(); as style) {
   <button tpButton type="button" class="copy-action" [variant]="style" [icon]="icon()" [disabled]="busy()"
-    [attr.aria-label]="'Editar: '+value()" (click)="edit()">{{value()}}</button>
+    [attr.aria-label]="accessibleLabel()" [tpEditableText]="value()" #edit="tpEditableText" [compact]="true"
+    (applied)="valueChanged.emit($event)"><span [tpCopy]="edit.preview()"></span></button>
 } @else {
-  <button type="button" class="copy-text" [disabled]="busy()"
-    [attr.aria-label]="'Editar: '+value()" (click)="edit()">{{value()}}</button>
+  <button type="button" class="copy-text" [class.copy-text-empty]="!value().trim()" [disabled]="busy()"
+    [attr.aria-label]="accessibleLabel()" [tpEditableText]="value()" #edit="tpEditableText" [compact]="compact()"
+    (applied)="valueChanged.emit($event)"><span [tpCopy]="edit.preview()"></span></button>
 }

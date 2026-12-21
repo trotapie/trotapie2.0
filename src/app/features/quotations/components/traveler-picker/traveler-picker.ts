@@ -1,3 +1,4 @@
+import {CopyContent, copyPlainText} from '../../../../shared/components/text-editor-panel/copy-content';
 import { Component, computed, inject, input, model, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
@@ -16,11 +17,12 @@ import {
 
 @Component({
   selector: 'tp-traveler-picker',
-  imports: [FormsModule, NgTemplateOutlet, Button, Dialog, Icon, TpSelectSearchComponent],
+  imports: [CopyContent, FormsModule, NgTemplateOutlet, Button, Dialog, Icon, TpSelectSearchComponent],
   templateUrl: './traveler-picker.html',
   styleUrl: './traveler-picker.scss',
 })
 export class TravelerPicker implements OnInit {
+  readonly plainCopy = copyPlainText;
   private readonly language = inject(LanguageService);
   readonly party = model.required<TravelParty>();
   readonly limits = input(DEFAULT_ROOM_LIMITS);

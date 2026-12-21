@@ -1,3 +1,4 @@
+import {CopyContent, copyPlainText} from '../text-editor-panel/copy-content';
 import {PopupKeyboardDirective} from '../../directives/popup-keyboard.directive';
 import {inject} from '@angular/core';
 import {LanguageService} from '../../../core/services/language.service';
@@ -18,12 +19,13 @@ export interface TpSelectSearchOption {
 @Component({
   selector: 'tp-select-search, app-tp-select-search',
   standalone: true,
-  imports: [CommonModule, OverlayModule, Icon, MotionDirective,PopupKeyboardDirective],
+  imports: [CopyContent, CommonModule, OverlayModule, Icon, MotionDirective,PopupKeyboardDirective],
   templateUrl: './tp-select-search.component.html',
   styleUrl: './tp-select-search.component.scss',
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => TpSelectSearchComponent), multi: true }]
 })
 export class TpSelectSearchComponent implements ControlValueAccessor {
+  readonly plainCopy = copyPlainText;
   private language=inject(LanguageService);
   text(es:string){return this.language.translateText(es);}
   @Input() label = '';

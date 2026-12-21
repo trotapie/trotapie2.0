@@ -16,6 +16,7 @@
   <button tpButton icon="globe" [variant]="tab()==='footer'?'primary':'secondary'" [attr.aria-pressed]="tab()==='footer'" [disabled]="saving()" (click)="selectTab('footer')">Footer @if(footer.dirty()){<span aria-label="Cambios sin guardar">•</span>}</button>
 </div>
 @if(tab()==='texts'){
+  <tp-text-editor-panel/>
   <div class="settings-screen-selector">
     <div class="filter-options" role="group" aria-label="Pantalla a editar">
       @for(screen of textScreens;track screen.key){
@@ -65,7 +66,7 @@
          } @else {
            <ng-template #editPublicText let-group="group" let-key="key" let-fallback="fallback" let-icon="icon" let-variant="variant">
               <tp-inline-copy [value]="textValue(group,key,fallback)" [busy]="saving()" [icon]="icon" [variant]="variant"
-                [label]="fallback"
+                [label]="fallback" [fieldKey]="key"
                 (valueChanged)="setText(group,key,$event)"/>
            </ng-template>
             @if(textScreen()==='inicio'){

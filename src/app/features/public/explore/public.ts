@@ -1,3 +1,4 @@
+import {CopyContent, copyPlainText} from '../../../shared/components/text-editor-panel/copy-content';
 import {PublicNavigation} from '../../../shared/components/public-navigation/public-navigation';
 import {hotelZoneLabel} from '../../../data/utils/hotel-zones';
 import {ImagenesCarruselComponent} from '../../../shared/components/imagenes-carrusel/imagenes-carrusel.component';
@@ -79,7 +80,7 @@ const PREVIEW_HOTEL: TravelRecord = {
 };
 @Component({
   selector: 'tp-public',
-  imports: [PublicNavigation,RangeSlider,Dialog,FormsModule,TpInputComponent,TpMultiselectComponent,CustomSwitchComponent,
+  imports: [CopyContent, PublicNavigation,RangeSlider,Dialog,FormsModule,TpInputComponent,TpMultiselectComponent,CustomSwitchComponent,
     ImagenesCarruselComponent,
     InternationalFilters,
     HotelInformation,
@@ -104,6 +105,7 @@ const PREVIEW_HOTEL: TravelRecord = {
   host: {'[class.home-preview]':'isCopyPreview()'},
 })
 export class PublicPage implements OnInit, OnDestroy {
+  readonly plainCopy = copyPlainText;
   data = inject(PublicTravelService);
   route = inject(ActivatedRoute);
   router = inject(Router);

@@ -1,3 +1,4 @@
+import {CopyContent} from '../../../../shared/components/text-editor-panel/copy-content';
 import {Component,model,input,inject,computed} from '@angular/core';
 import {LanguageService} from '../../../../core/services/language.service';
 import {FormsModule} from '@angular/forms';
@@ -7,7 +8,7 @@ import {Room} from '../../models/room';
 import {RoomType,availableRoomTypes,reconcileRoom,selectRoomType} from '../../models/room-configuration';
 import {copyOverride, type CopyBlock} from '../../../../../../supabase/functions/_shared/quote-copy';
 
-@Component({selector:'tp-room-picker',imports:[FormsModule,TpSelectSearchComponent,Button],templateUrl:'./room-picker.html',styleUrl:'./room-picker.scss'})
+@Component({selector:'tp-room-picker',imports: [CopyContent, FormsModule,TpSelectSearchComponent,Button],templateUrl:'./room-picker.html',styleUrl:'./room-picker.scss'})
 export class RoomPicker {
   private language=inject(LanguageService);
   copy=input<CopyBlock>({});

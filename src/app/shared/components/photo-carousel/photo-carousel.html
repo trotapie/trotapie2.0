@@ -32,7 +32,7 @@
           <span class="carousel-eyebrow">@if(eyebrowTemplate(); as template){<ng-container *ngTemplateOutlet="template"/>}@else{ {{ eyebrow() }} }</span>
         }
         @if (captionTitle || headlineTemplate()) {
-          <h2>@if(headlineTemplate(); as template){<ng-container *ngTemplateOutlet="template"/>}@else{ {{ captionTitle }} }</h2>
+          <h2>@if(headlineTemplate(); as template){<ng-container *ngTemplateOutlet="template"/>}@else{ <tp-copy [tpCopy]="captionTitle"/> }</h2>
         }
         @if (photo.description) {
           <p>{{ photo.description }}</p>

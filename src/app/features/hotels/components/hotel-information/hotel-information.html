@@ -14,7 +14,7 @@
           @if (copyEditor() && tab.copyKey) {
             <ng-container *ngTemplateOutlet="copyEditor(); context:copyField(tab.copyKey)"/>
           } @else {
-            <span>{{ tab.label }}</span>
+            <span><tp-copy [tpCopy]="tab.label"/></span>
           }
         </span>
         <tp-icon [name]="selected() === tab.key ? 'close' : 'chevron-down'" aria-hidden="true"/>
@@ -97,18 +97,18 @@
       <span class="preview-quote-action"><ng-container *ngTemplateOutlet="editor; context:copyField('cotizar','quote','primary')"/></span>
     } @else {
       @if(copyText('ubicacion', 'Location'); as label){
-        <button tpButton type="button" icon="pin" [disabled]="!hotel().ubicacion" (click)="locationRequested.emit()">{{label}}</button>
+        <button tpButton type="button" icon="pin" [disabled]="!hotel().ubicacion" (click)="locationRequested.emit()"><tp-copy [tpCopy]="label"/></button>
       }
       @if(copyText('compartir', 'Share hotel'); as label){
-        <button tpButton type="button" icon="share" [disabled]="sharing()" (click)="share()">{{label}}</button>
+        <button tpButton type="button" icon="share" [disabled]="sharing()" (click)="share()"><tp-copy [tpCopy]="label"/></button>
       }
       @if(copyText('cotizar', 'Request a quote'); as label){
-        <a tpButton variant="primary" icon="quote" [routerLink]="['/solicitar', hotel().id]">{{label}}</a>
+        <a tpButton variant="primary" icon="quote" [routerLink]="['/solicitar', hotel().id]"><tp-copy [tpCopy]="label"/></a>
       }
     }
   </div>
 </section>
 <ng-template #label let-key="key" let-en="en">
   @if(copyEditor(); as editor){<ng-container *ngTemplateOutlet="editor; context:copyField(key)"/>}
-  @else { {{copyText(key,en)}} }
+  @else { <tp-copy [tpCopy]="copyText(key,en)"/> }
 </ng-template>

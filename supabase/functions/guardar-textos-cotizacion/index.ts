@@ -1,5 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.56.0';
-import {changedCopy, cleanCopy, COPY_LANGUAGES, isSummaryColor, mergeCopyTranslations, QUOTE_COPY_STORAGE, readStoredCopy, type CopyBlock} from '../_shared/quote-copy.ts';
+import {changedCopy, cleanCopy, copyTranslationBatch, COPY_LANGUAGES, isSummaryColor, mergeCopyTranslations, QUOTE_COPY_STORAGE, readStoredCopy, type CopyBlock} from '../_shared/quote-copy.ts';
 import {HOME_COPY} from '../_shared/home-copy.ts';
 import {DESTINATION_COPY} from '../_shared/destination-copy.ts';
 import {HOTEL_COPY_STORAGE} from '../_shared/hotel-copy.ts';
@@ -140,7 +140,7 @@ Deno.serve(async (request) => {
   try {
     const form=request.headers.get('content-type')?.startsWith('multipart/form-data')?await request.formData():null;
     const raw = form?String(form.get('payload')):await request.text();
-    if (raw.length > 48_000) return reply(413, {error: 'El bloque de textos es demasiado grande.'});
+    if (raw.length > 256_000) return reply(413, {error: 'El bloque de textos es demasiado grande.'});
     const body = JSON.parse(raw);
     if (body?.accion === 'guardar_footer') {
       const pdf=form?.get('pdf');
@@ -181,7 +181,9 @@ Deno.serve(async (request) => {
       const script = translationScript();
       if (!script) return reply(503, {error: 'El servicio de traducción aún no está configurado.'});
       try {
-        result = await translateTexts(changed, script);
+        const batch = copyTranslationBatch(changed);
+        const response = await translateTexts(batch.texts, script);
+        for (const lang of COPY_LANGUAGES) result[lang] = batch.restore(response[lang] ?? {});
       } catch (error) {
         console.warn('Translation service did not complete the request', {section, errorType: error instanceof Error ? error.name : 'Unknown'});
         return reply(502, {error: 'El servicio de traducción no pudo procesar los textos nuevos. No se publicó ningún cambio.'});

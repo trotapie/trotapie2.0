@@ -594,6 +594,32 @@ body:has(dialog:modal) :is(.workspace-content, .public-scroll-region > .public-m
   overflow: hidden;
 }
 
+tp-workspace:has(tp-text-editor-panel) {
+  --text-panel-width: clamp(360px, 38vw, 540px);
+  --text-panel-height: 100dvh;
+  --panel-motion: 320ms cubic-bezier(.22,.8,.28,1);
+  width: 100%;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: width var(--panel-motion), height var(--panel-motion);
+  }
+  @media (max-width: 900px) {
+    --text-panel-width: 100vw;
+    --text-panel-height: max(68dvh, min(300px, 85dvh));
+  }
+  &:has(tp-text-editor-panel dialog:modal:not(.side-closing)) {
+    @media (width > 900px) { width: calc(100% - var(--text-panel-width)); }
+    @media (max-width: 900px) { height: calc(100dvh - var(--text-panel-height)); }
+  }
+  &:has(tp-text-editor-panel dialog:modal) {
+    .workspace-topbar { display: none; }
+    .settings-header { position: static; }
+  }
+  tp-text-editor-panel .dialog-side::backdrop {
+    background: transparent;
+    backdrop-filter: none;
+  }
+}
+
 .dialog {
   width: min(680px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);

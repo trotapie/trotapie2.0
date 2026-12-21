@@ -27,12 +27,21 @@ export function hasRichTextMarkup(value: string): boolean {
   return formattedTags.test(value);
 }
 
-export function richTextTemplate(document: Document, html: string): HTMLTemplateElement {
+export const copySizes = ['0.8em','1em','1.2em','1.5em','2em'];
+export function richTextTemplate(document: Document, html: string, typography = false): HTMLTemplateElement {
   const template = document.createElement('template');
   template.innerHTML = html;
   template.content.querySelectorAll('script, style, template, iframe, svg, math').forEach(node => node.remove());
 
   for (const element of template.content.querySelectorAll('*')) {
+    if (typography && element instanceof HTMLElement && element.localName === 'span') {
+      const color = element.getAttribute('data-color') ?? '';
+      const size = element.getAttribute('data-size') ?? '';
+      for (const name of element.getAttributeNames()) element.removeAttribute(name);
+      if (/^#[a-f0-9]{6}$/i.test(color)) element.style.color = element.dataset['color'] = color;
+      if (copySizes.includes(size)) element.style.fontSize = element.dataset['size'] = size;
+      continue;
+    }
     if (!allowedTags.has(element.localName)) {
       element.replaceWith(...element.childNodes);
       continue;
@@ -52,8 +61,8 @@ export function richTextTemplate(document: Document, html: string): HTMLTemplate
   return template;
 }
 
-export function richTextEditorContent(document: Document, value: string): string {
-  if (hasRichTextMarkup(value)) return richTextTemplate(document, value).innerHTML;
+export function richTextEditorContent(document: Document, value: string, typography = false): string {
+  if (hasRichTextMarkup(value)) return richTextTemplate(document, value, typography).innerHTML;
 
   const container = document.createElement('div');
   for (const line of value.split(/\r\n?|\n/)) {

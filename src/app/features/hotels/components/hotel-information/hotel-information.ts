@@ -1,3 +1,4 @@
+import {CopyContent} from '../../../../shared/components/text-editor-panel/copy-content';
 import { Component, computed, input, output, signal, inject, afterNextRender, DestroyRef, DOCUMENT, ElementRef, Injector, TemplateRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -43,7 +44,7 @@ export interface HotelInformationData {
 
 @Component({
   selector: 'tp-hotel-information',
-  imports: [Button, Icon, RouterLink, NgTemplateOutlet, SvgPathIcon],
+  imports: [CopyContent, Button, Icon, RouterLink, NgTemplateOutlet, SvgPathIcon],
   templateUrl: './hotel-information.html',
   styleUrl: './hotel-information.scss',
 })

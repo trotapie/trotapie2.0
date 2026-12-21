@@ -1,3 +1,4 @@
+import {CopyContent, copyPlainText} from '../text-editor-panel/copy-content';
 import {PopupKeyboardDirective} from '../../directives/popup-keyboard.directive';
 import {inject,computed} from '@angular/core';
 import {LanguageService} from '../../../core/services/language.service';
@@ -20,7 +21,7 @@ interface CalendarDay {
 @Component({
   selector: 'tp-date-range-filter, app-date-range-filter',
   standalone: true,
-  imports: [OverlayModule,Button,Icon,MotionDirective,PopupKeyboardDirective],
+  imports: [CopyContent, OverlayModule,Button,Icon,MotionDirective,PopupKeyboardDirective],
   templateUrl: './date-range-filter.component.html',
   styleUrl: './date-range-filter.component.scss',
   providers: [{
@@ -30,6 +31,7 @@ interface CalendarDay {
   }, { provide: NG_VALIDATORS, useExisting: forwardRef(() => DateRangeFilterComponent), multi: true }],
 })
 export class DateRangeFilterComponent implements ControlValueAccessor, Validator, OnChanges {
+  plainCopy(value:string) {return copyPlainText(value);}
   private language=inject(LanguageService);
   text(es:string,params:Record<string,string|number>={}){return this.language.formatText(es,params);}
   private static nextId = 0;

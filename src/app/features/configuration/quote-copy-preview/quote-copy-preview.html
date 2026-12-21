@@ -1,27 +1,8 @@
-<ng-template #editor let-slot="slot" let-field="field" let-icon="icon" let-variant="variant">
-  <span class="copy-editor" [class.btn]="icon || variant" [class.btn-primary]="variant==='primary'">
-    @if(icon){<tp-icon [name]="icon" aria-hidden="true"/>}
-    <textarea #copyInput class="copy-input" rows="1" [attr.maxlength]="limit" [value]="field.value"
-      [disabled]="busy()" [attr.aria-label]="'Editar: '+(field.previous || placeholder(field.group,field.key) || field.key)"
-      [attr.aria-invalid]="!valid(field.group,field.key,field.value) || null"
-      (input)="update(slot,copyInput.value)" (blur)="finish(slot)" (keydown)="onEditorKey($event,slot)"></textarea>
-  </span>
-</ng-template>
 <ng-template #copy let-group="group" let-key="key" let-icon="icon" let-variant="variant">
-  @let value = text(group,key);
-  @let field = editing();
-  <span class="copy-slot" #slot>
-    @if(icon || variant){
-      <button tpButton type="button" class="copy-trigger" [class.ages-button]="key==='editarDetalles'" [attr.hidden]="field?.slot===slot ? '' : null"
-        [icon]="icon || ''" [variant]="variant || 'secondary'" [disabled]="busy()" [attr.aria-label]="'Editar: '+(value || key)"
-         (click)="edit(slot,group,key)"><span class="copy-button-label">{{value}}</span></button>
-    } @else {
-      <button type="button" class="copy-target copy-trigger" [attr.hidden]="field?.slot===slot ? '' : null"
-        [disabled]="busy()" [attr.aria-label]="'Editar: '+(value || key)" (click)="edit(slot,group,key)">{{value}}</button>
-    }
-    @if(field && field.slot===slot){
-      <ng-container *ngTemplateOutlet="editor;context:{slot,field,icon,variant}"/>
-    }
+  <span class="copy-slot">
+    <tp-inline-copy [value]="text(group,key)" [label]="placeholder(group,key) || key" [fieldKey]="key"
+      [icon]="icon || ''" [variant]="variant || (icon ? 'secondary' : undefined)" [busy]="busy()"
+      (valueChanged)="textChanged.emit({group,key,value:$event})"/>
   </span>
 </ng-template>
 <ng-template #sampleField let-group="group" let-key="key" let-placeholder="placeholder" let-value="value" let-required="required">
@@ -55,18 +36,12 @@
 
   <ol class="quote-stepper" aria-label="Pantallas de cotización">
     @for(key of ['cliente','destino','revision'];track key;let i=$index){
-      @let field = editing();
       <li [class.is-current]="screen()===i" [class.is-complete]="screen()>i">
          <button class="step-number" type="button" [attr.aria-current]="screen()===i?'step':null"
-           [attr.aria-label]="'Ver paso '+(i+1)+': '+text('pasos',key)" [title]="'Ver paso '+(i+1)"
+           [attr.aria-label]="'Ver paso '+(i+1)+': '+plain(text('pasos',key))" [title]="'Ver paso '+(i+1)"
            (click)="screen.set(i)">{{i+1}}</button>
-         <div class="step-copy" #stepSlot>
-           <button class="copy-target copy-trigger step-label" type="button" [attr.hidden]="field?.slot===stepSlot ? '' : null"
-             [disabled]="busy()" [attr.aria-label]="'Editar: '+(text('pasos',key) || key)"
-             (click)="edit(stepSlot,'pasos',key)">{{text('pasos',key)}}</button>
-          @if(field && field.slot===stepSlot){
-            <ng-container *ngTemplateOutlet="editor;context:{slot:stepSlot,field}"/>
-          }
+         <div class="step-copy">
+           <ng-container *ngTemplateOutlet="copy;context:{group:'pasos',key}"/>
         </div>
       </li>
     }
@@ -217,10 +192,10 @@
       }
       <div class="dialog-actions">
         @if(screen()>0){
-           <button tpButton type="button" icon="left" (click)="screen.set(screen()-1)">{{text('acciones',screen()===1?'atras':'anterior')}}</button>
+           <button tpButton type="button" icon="left" (click)="screen.set(screen()-1)"><span [tpCopy]="text('acciones',screen()===1?'atras':'anterior')"></span></button>
         }
         @if(screen()<2){
-          <button tpButton type="button" icon="right" variant="primary" (click)="screen.set(screen()+1)">{{text('acciones','continuar')}}</button>
+          <button tpButton type="button" icon="right" variant="primary" (click)="screen.set(screen()+1)"><span [tpCopy]="text('acciones','continuar')"></span></button>
         } @else {
           <ng-container *ngTemplateOutlet="copy;context:{group:'acciones',key:'guardar',icon:'check',variant:'primary'}"/>
         }

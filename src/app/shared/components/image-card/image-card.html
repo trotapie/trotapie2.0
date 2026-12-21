@@ -43,7 +43,7 @@
       @if (showStatus() && record().status) {
         <tp-badge [label]="record().status" />
       } @else {
-        <span>@if(labelTemplate(); as template){<ng-container *ngTemplateOutlet="template"/>}@else{ {{ label() }} }</span>
+        <span>@if(labelTemplate(); as template){<ng-container *ngTemplateOutlet="template"/>}@else{ <tp-copy [tpCopy]="label()"/> }</span>
       }
       @if(!hasActions()){<tp-icon name="right" />}
     </div>

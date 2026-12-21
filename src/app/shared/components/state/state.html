@@ -4,10 +4,10 @@
   <div class="state" [attr.role]="mode() === 'error' ? 'alert' : 'status'">
     <div class="state-icon"><tp-icon [name]="mode() === 'error' ? 'refresh' : 'suitcase'"/></div>
     @if (title() !== '') {
-      <h3>{{ (title() ?? (mode() === 'error' ? 'No pudimos cargar la información' : 'Todo listo para empezar')) | uiText }}</h3>
+      <h3><tp-copy [tpCopy]="(title() ?? (mode() === 'error' ? 'No pudimos cargar la información' : 'Todo listo para empezar')) | uiText"/></h3>
     }
     @if (message() !== null && message() !== '') {
-      <p>{{ (message() || (mode() === 'error' ? 'Revisa tu conexión e intenta de nuevo.' : 'Los registros aparecerán aquí en cuanto los agregues.')) | uiText }}</p>
+      <p><tp-copy [tpCopy]="(message() || (mode() === 'error' ? 'Revisa tu conexión e intenta de nuevo.' : 'Los registros aparecerán aquí en cuanto los agregues.')) | uiText"/></p>
     }
     @if (mode() === 'error') {
       <button tpButton icon="refresh" (click)="retry.emit()">{{ 'Reintentar' | uiText }}</button>

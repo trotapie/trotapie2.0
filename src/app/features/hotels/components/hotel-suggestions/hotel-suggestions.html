@@ -38,6 +38,6 @@
 </section>
 <ng-template #copyText let-key="key" let-en="en">
   @if(copyEditor(); as editor){<ng-container *ngTemplateOutlet="editor; context:field(key)"/>}
-  @else { {{hotelText(key,en)}} }
+  @else { <tp-copy [tpCopy]="hotelText(key,en)"/> }
 </ng-template>
 <ng-template #cardLabel><ng-container *ngTemplateOutlet="copyEditor(); context:field('tarjeta')"/></ng-template>

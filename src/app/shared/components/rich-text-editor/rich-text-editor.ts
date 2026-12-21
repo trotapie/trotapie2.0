@@ -3,7 +3,7 @@ import {
   Injector, input, output, signal, viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Editor, Extension } from '@tiptap/core';
+import { Editor, Extension, Mark } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import { EditorState } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
@@ -11,7 +11,7 @@ import { Icon } from '../icon/icon';
 import { TpSelectSearchComponent } from '../tp-select-search/tp-select-search.component';
 import type { RichTextToolbar } from '../../models/resource-definition';
 import {
-  richTextAlignment, richTextAlignments, richTextEditorContent, richTextLink, type RichTextAlignment,
+  copySizes, richTextAlignment, richTextAlignments, richTextEditorContent, richTextLink, type RichTextAlignment,
 } from '../../utils/rich-text';
 
 const formats = [
@@ -24,6 +24,25 @@ const formats = [
 ] as const;
 
 type Format = typeof formats[number]['name'];
+
+function typographyMark(name: 'color'|'size', property: string, valid: (value:string)=>boolean) {
+  return Mark.create({
+    name,
+    addAttributes: () => ({value: {default:null, rendered:false}}),
+    parseHTML: () => [{
+      tag:`span[data-${name}]`,
+      getAttrs: element => {
+        const value = element.getAttribute(`data-${name}`) ?? '';
+        return valid(value) ? {value} : false;
+      },
+    }],
+    renderHTML: ({mark}) => ['span', {
+      [`data-${name}`]:mark.attrs['value'], style:`${property}:${mark.attrs['value']}`,
+    }, 0],
+  });
+}
+const Color = typographyMark('color','color', value => /^#[a-f0-9]{6}$/i.test(value));
+const Size = typographyMark('size','font-size', value => copySizes.includes(value));
 
 const alignments = {
   left: 'Izquierda', center: 'Centro', right: 'Derecha', justify: 'Justificada',
@@ -67,10 +86,17 @@ export class RichTextEditor {
   readonly value = input('');
   readonly disabled = input(false);
   readonly toolbar = input<RichTextToolbar>('basic');
+  readonly typography = input(false);
+  readonly inline = input(false);
+  readonly palette = ['#202420','#107456','#2273b7','#713d96','#b32953','#b04b17','#db9d21','#ffffff'];
+  readonly color = signal('');
+  readonly size = signal('');
+  readonly sizes = copySizes;
+  readonly invalidColor = signal(false);
   readonly hint = input('');
   readonly changed = output<string>();
   readonly labelId = `rich-text-editor-label-${RichTextEditor.nextId++}`;
-  readonly formats = computed(() => this.toolbar() === 'full' ? formats
+  readonly formats = computed(() => this.inline() ? formats.filter(format => 'glyph' in format) : this.toolbar() === 'full' ? formats
     : formats.filter(format => format.name !== 'underline' && format.name !== 'strike'));
   readonly activeFormats = signal<string[]>([]);
   readonly ready = this.editor.asReadonly();
@@ -98,14 +124,16 @@ export class RichTextEditor {
       this.lastValue = this.value();
       const editor = new Editor({
         element: this.mount().nativeElement,
-        content: richTextEditorContent(this.document, this.lastValue),
+        content: richTextEditorContent(this.document, this.lastValue, this.typography()),
         extensions: [
           StarterKit.configure({
-            code: false, codeBlock: false, heading: { levels: [4, 5] }, horizontalRule: false,
-            link: { openOnClick: false, autolink: false, isAllowedUri: href => !!richTextLink(href) },
+            code: false, codeBlock: false, heading: this.inline() ? false : { levels: [4, 5] }, horizontalRule: false,
+            ...(this.inline() ? {bulletList:false,orderedList:false,listItem:false,blockquote:false,listKeymap:false} as const : {}),
+            link: this.inline() ? false : { openOnClick: false, autolink: false, isAllowedUri: href => !!richTextLink(href) },
             trailingNode: false,
           }),
           ParagraphAlignment,
+          ...(this.typography() ? [Color, Size] : []),
         ],
         editorProps: {
           attributes: {
@@ -116,7 +144,7 @@ export class RichTextEditor {
           },
           transformPastedHTML: html => this.normalizePastedHeadings(html),
           handleKeyDown: (_view, event) => {
-            if (this.toolbar() !== 'full' || this.disabled() || !(event.ctrlKey || event.metaKey)
+            if (this.inline() || this.toolbar() !== 'full' || this.disabled() || !(event.ctrlKey || event.metaKey)
                 || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return false;
             event.stopPropagation();
             this.openLink();
@@ -138,7 +166,7 @@ export class RichTextEditor {
       const value = this.value();
       if (!editor || value === this.lastValue) return;
       this.lastValue = value;
-      editor.commands.setContent(richTextEditorContent(this.document, value), { emitUpdate: false });
+      editor.commands.setContent(richTextEditorContent(this.document, value, this.typography()), { emitUpdate: false });
       // A replacement value can belong to a different record; discard the old undo history.
       const { schema, doc, plugins } = editor.state;
       editor.view.updateState(EditorState.create({ schema, doc, plugins }));
@@ -165,6 +193,25 @@ export class RichTextEditor {
     });
 
     inject(DestroyRef).onDestroy(() => this.editor()?.destroy());
+  }
+
+  styleText(name:'color'|'size', value:string) {
+    const editor = this.editableEditor();
+    if (!editor) return;
+    if (name === 'color') {
+      this.invalidColor.set(!!value && !/^#[\da-f]{6}$/i.test(value));
+      if (this.invalidColor()) return;
+    } else if (value && !copySizes.includes(value)) return;
+    const command = this.formatCommand()!;
+    if (editor.state.selection.empty && !editor.isEmpty) command.selectAll();
+    if (value) command.setMark(name,{value}).run();
+    else command.unsetMark(name).run();
+  }
+
+  resetTypography() {
+    this.invalidColor.set(false);
+    this.formatCommand()?.selectAll().unsetAllMarks().clearNodes()
+      .updateAttributes('paragraph',{alignment:null}).run();
   }
 
   toggle(format: Format): void {
@@ -266,12 +313,17 @@ export class RichTextEditor {
   }
 
   private updateControls(editor: Editor): void {
+    if (this.typography()) {
+      this.color.set(editor.getAttributes('color')['value'] ?? '');
+      this.size.set(editor.getAttributes('size')['value'] ?? '');
+    }
     this.activeFormats.set([...formats.map(format => format.name), 'blockquote', 'link'].filter(name => editor.isActive(name)));
     this.blockStyle.set(editor.isActive('heading', { level: 4 }) ? 'title'
       : editor.isActive('heading', { level: 5 }) ? 'subtitle' : 'paragraph');
     this.alignment.set(richTextAlignments.find(alignment => editor.isActive({ alignment })) ?? null);
     this.canUndo.set(editor.can().undo());
     this.canRedo.set(editor.can().redo());
+    if (this.inline()) return;
     this.canIndent.set(editor.isActive('listItem') && editor.can().sinkListItem('listItem'));
     this.canOutdent.set(editor.isActive('listItem') && editor.can().liftListItem('listItem'));
   }

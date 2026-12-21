@@ -22,9 +22,11 @@
         <button type="button" title="Rehacer (Ctrl/⌘ + Mayús + Z)" aria-label="Rehacer" [disabled]="unavailable() || !canRedo()"
           (mousedown)="$event.preventDefault()" (click)="redo()"><tp-icon name="redo" /></button>
       </div>
+      @if (!inline()) {
       <tp-select-search class="block-style" placeholder="Estilo de párrafo" [options]="blockStyles"
         [ngModel]="blockStyle()" [ngModelOptions]="{ standalone: true }" [compact]="true"
         [showSearch]="false" [showClear]="false" [disabled]="unavailable()" (selectionChange)="setBlockStyle($event)" />
+      }
     }
     <div class="control-group" role="group" aria-label="Estilos y listas">
       @for (format of formats(); track format.name) {
@@ -36,7 +38,7 @@
         </button>
       }
     </div>
-    @if (toolbar() === 'full') {
+    @if (toolbar() === 'full' && !inline()) {
       <div class="control-group extra-group">
         <button type="button" title="Insertar o editar enlace (Ctrl/⌘ + K)" aria-label="Insertar o editar enlace"
           [class.selected]="activeFormats().includes('link')" [attr.aria-expanded]="linkOpen()" [disabled]="unavailable()"
@@ -51,7 +53,7 @@
       </div>
     }
   </div>
-  @if (toolbar() === 'full') {
+  @if (toolbar() === 'full' && !inline()) {
     <div class="extra-controls" [hidden]="!moreOpen()" [id]="labelId + '-options'" role="group" aria-label="Más opciones de formato"
       (keydown.escape)="closeMore($event)">
       <div class="alignment-group" role="group" aria-label="Alineación">
@@ -95,3 +97,30 @@
   }
   <div #mount></div>
 </div>
+@if (typography()) {
+  <fieldset class="typography" [disabled]="unavailable()">
+    <legend>Color del texto</legend>
+    <div class="swatches">
+      @for (tone of palette; track tone) {
+        <button type="button" [style.background]="tone" [attr.aria-label]="'Color '+tone"
+          [attr.aria-pressed]="color()===tone" (mousedown)="$event.preventDefault()" (click)="styleText('color',tone)"></button>
+      }
+      <input type="color" aria-label="Color personalizado" [value]="color() || palette[1]" (change)="styleText('color',$any($event.target).value)"/>
+    </div>
+    <div class="style-row">
+      <label>HEX
+        <input #hex maxlength="7" placeholder="#107456" [value]="color()" [attr.aria-invalid]="invalidColor()"
+          (input)="invalidColor.set(!!hex.value && !/^#[\da-fA-F]{6}$/.test(hex.value))"
+          (change)="styleText('color',hex.value)" (keydown.enter)="$event.preventDefault();styleText('color',hex.value)"/>
+      </label>
+      <label>Tamaño
+        <select [value]="size()" (change)="styleText('size',$any($event.target).value)">
+          <option value="">Original</option>
+          @for (scale of sizes;track scale) {<option [value]="scale">{{['80%','100%','120%','150%','200%'][$index]}}</option>}
+        </select>
+      </label>
+    </div>
+    @if (invalidColor()) {<small role="alert">Usa un color como #107456.</small>}
+    <button type="button" class="reset" (click)="resetTypography()">Restablecer formato</button>
+  </fieldset>
+}

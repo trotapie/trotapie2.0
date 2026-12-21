@@ -124,8 +124,55 @@ export function copyOverride(block: CopyBlock, fallback: string): string | undef
 
 const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
+// Only explicitly wrapped values are formatted. Existing plain text remains literal.
+export function copyPlainText(value: string): string {
+  return value.replace(/<tp-copy>([\s\S]*?)<\/tp-copy>/g, (_, html: string) =>
+    html.replace(/<\/(?:p|h4|h5)>|<br>/g, '\n').replace(/<[^>]*>/g, '').trim()
+      .replaceAll('&nbsp;', ' ').replaceAll('&lt;', '<').replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
+}
 export const validCopyText = (value: unknown): value is string =>
-  typeof value === 'string' && value.length <= COPY_LIMIT && !/[{}]/.test(value);
+  typeof value === 'string' && value.length <= 8192 && !/[{}]/.test(value) &&
+  copyPlainText(value).length <= COPY_LIMIT;
+
+// Translate visible fragments only. Keep markup, links and style attributes local.
+export function copyTranslationBatch(changed: CopyBlock) {
+  const texts: CopyBlock = {};
+  const fragments: Record<string,string> = {};
+  const templates = new Map<string,string[]>();
+  for (const [group, fields] of Object.entries(changed)) {
+    for (const [key, value] of Object.entries(fields)) {
+      if (!value.startsWith('<tp-copy>')) {
+        (texts[group] ??= {})[key] = value;
+        continue;
+      }
+      const parts = value.split(/(<[^>]*>)/g);
+      for (let i = 0; i < parts.length; i += 2) {
+        if (!parts[i].trim()) continue;
+        const id = `${group}_${key}_${i}`;
+        fragments[id] = copyPlainText(`<tp-copy>${parts[i]}</tp-copy>`);
+        parts[i] = parts[i].replace(/\S[\s\S]*\S|\S/, id);
+      }
+      templates.set(`${group}.${key}`, parts);
+    }
+  }
+  if (templates.size) texts.fragmentos = fragments;
+  return {texts, restore(result: CopyBlock) {
+    if (!templates.size) return result;
+    const {fragmentos, ...restored} = result;
+    for (const [path, parts] of templates) {
+      const [group,key] = path.split('.');
+      (restored[group] ??= {})[key] = parts.map((part,i) => {
+        if (i % 2 || !part.trim()) return part;
+        const text = fragmentos?.[part.trim()];
+        if (typeof text !== 'string' || !text.trim()) throw new Error('Traducción incompleta.');
+        return part.replace(part.trim(), () => text.trim().replaceAll('&','&amp;')
+          .replaceAll('<','&lt;').replaceAll('>','&gt;'));
+      }).join('');
+    }
+    return restored;
+  }};
+}
 export const validCopyField = (group: string, key: string, value: unknown, allowEmpty = true): value is string =>
   isSummaryColor(group, key)
     ? typeof value === 'string' && (!value.trim() || validSummaryColor(value))

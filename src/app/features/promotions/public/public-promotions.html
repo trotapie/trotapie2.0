@@ -61,7 +61,7 @@
           } @else {
             <tp-state [title]="copyText(field('sin_ofertas','titulo'))" [message]="copyText(field('sin_ofertas','mensaje'))"/>
             @if(copyText(field('sin_ofertas','boton')); as label){
-              <a tpButton variant="primary" [href]="notificationLink" target="_blank" rel="noopener noreferrer">{{label}}</a>
+              <a tpButton variant="primary" [href]="notificationLink" target="_blank" rel="noopener noreferrer"><tp-copy [tpCopy]="label"/></a>
             }
           }
         </div>
@@ -92,7 +92,7 @@
   @if (editor(); as edit) {
     <ng-container *ngTemplateOutlet="edit; context:field"/>
   } @else {
-    {{copyText(field)}}
+    <tp-copy [tpCopy]="copyText(field)"/>
   }
 </ng-template>
 

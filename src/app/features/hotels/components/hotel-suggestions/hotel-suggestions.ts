@@ -1,3 +1,4 @@
+import {CopyContent} from '../../../../shared/components/text-editor-panel/copy-content';
 import { Component, ElementRef, inject, input, output, TemplateRef, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -15,7 +16,7 @@ type HotelCopyKey = Exclude<keyof typeof DESTINATION_COPY.hoteles, 'titulo' | 'v
 
 @Component({
   selector: 'tp-hotel-suggestions',
-  imports: [RouterLink, Button, ImageCard, State, NgTemplateOutlet],
+  imports: [CopyContent, RouterLink, Button, ImageCard, State, NgTemplateOutlet],
   templateUrl: './hotel-suggestions.html',
   styleUrl: './hotel-suggestions.scss',
 })

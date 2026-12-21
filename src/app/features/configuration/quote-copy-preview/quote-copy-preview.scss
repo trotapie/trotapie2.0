@@ -2,29 +2,16 @@
 :host{min-width:0;width:min(100%,1120px);margin-inline:auto;container-type:inline-size}
 .extra-copy>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .copy-slot{max-width:100%;min-width:0}
-.copy-trigger[hidden]{display:none}
-.copy-target:empty,.copy-button-label:empty{display:inline-block;min-inline-size:min(6ch,100%);min-block-size:1lh;border-block-end:1px dotted currentColor}
-.copy-target{border:0;background:none;padding:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:inherit;line-height:inherit;max-width:100%;overflow-wrap:anywhere;cursor:pointer}
-.copy-target,.copy-button-label{text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,currentColor 48%,transparent);text-underline-offset:.2em}
-.copy-trigger:is(:hover,:focus-visible) .copy-button-label{text-decoration-color:currentColor}
-.copy-target:hover,.extra-copy summary:hover{color:var(--brand)}
+.extra-copy summary:hover{color:var(--brand)}
 .step-copy{flex:1;min-width:0;max-width:100%;display:flex;align-items:center;gap:8px}
-.step-label{min-width:0;flex:1}
 .step-number{display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;flex:none;background:var(--muted-surface);color:inherit;cursor:pointer}
 .is-current .step-number{background:var(--surface);color:var(--ink)}
 .is-complete .step-number{background:var(--brand-soft);color:var(--brand)}
 .step-number:hover{outline:1px solid currentColor;outline-offset:2px}
-.is-current .copy-target:hover{color:inherit;background:color-mix(in srgb,currentColor 16%,transparent)}
-.copy-editor:not(.btn){display:contents}
-.copy-input{display:inline-block;field-sizing:content;min-inline-size:min(6ch,100%);max-inline-size:100%;padding:0;border:0;border-radius:3px;resize:none;color:inherit;background:transparent;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:inherit;vertical-align:top;overflow-wrap:anywhere}
-.copy-input:focus{outline:1px solid currentColor;outline-offset:2px}
-.copy-input[aria-invalid=true]{outline:2px solid var(--danger)}
-.step-copy .copy-input{width:100%}
 .page-heading>div{min-width:0}
-.custom-actions>.copy-slot>.btn,.hotel-choices>.copy-slot>.btn{width:100%}
+.custom-actions>.copy-slot,.hotel-choices>.copy-slot{--copy-button-width:100%}
 .sample-custom-toggle,.sample-custom-toggle:hover{cursor:default;background:var(--surface);border-color:var(--line)}
 .traveler-picker .counter{flex:none}
-.copy-slot>.btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .sample-field{display:grid;gap:6px;font-size:12px;min-width:0;color:var(--muted)}
 .sample-contact small,.quote-optional-advisor small{display:block;margin-top:6px;font-size:11px;color:var(--muted)}
 .sample-control{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--muted-surface);color:var(--ink);font-size:14px}
@@ -36,7 +23,6 @@
 .sample-dates>div+div{border-inline-start:1px solid var(--line)}
 .sample-dates small{color:var(--muted)}
 .sample-summary-link{color:var(--summary-text,var(--ink));font-weight:600}
-.quote-summary .copy-target:hover{color:inherit;text-decoration-color:currentColor}
 .summary-settings{margin-top:20px;padding-top:14px;border-top:1px solid currentColor;font-size:12px}
 .summary-settings summary{cursor:pointer;font-weight:600}
 .summary-settings p{color:inherit;line-height:1.5;margin:10px 0}

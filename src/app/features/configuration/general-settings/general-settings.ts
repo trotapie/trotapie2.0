@@ -23,6 +23,7 @@ import {QuoteCopyPreview} from '../quote-copy-preview/quote-copy-preview';
 import {PublicPage} from '../../public/explore/public';
 import {PublicPromotions} from '../../promotions/public/public-promotions';
 import {InlineCopy} from '../inline-copy/inline-copy';
+import {TextEditorPanel,TextEditorSession} from '../../../shared/components/text-editor-panel/text-editor-panel';
 import {FooterDraft} from '../footer-editor/footer-draft';
 import {FooterEditor} from '../footer-editor/footer-editor';
 
@@ -38,8 +39,8 @@ const emptyDraft = (): TextDraft => ({saved: null, textos: {}, error: ''});
 
 @Component({
   selector:'tp-general-settings',
-  imports:[FormsModule, RouterLink, UiTextPipe, Button, Field, State, QuoteCopyPreview, PublicPage, PublicPromotions, InlineCopy, FooterEditor],
-  providers:[FooterDraft],
+  imports:[FormsModule, RouterLink, UiTextPipe, Button, Field, State, QuoteCopyPreview, PublicPage, PublicPromotions, InlineCopy, FooterEditor, TextEditorPanel],
+  providers:[FooterDraft,TextEditorSession],
   templateUrl:'./general-settings.html',
   styleUrl:'./general-settings.scss',
 })

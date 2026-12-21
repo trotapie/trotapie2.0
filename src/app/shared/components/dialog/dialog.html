@@ -7,6 +7,8 @@
   [class.dialog-editor]="size() === 'editor'"
   [class.dialog-wide]="size() === 'wide'"
   [class.dialog-adaptive]="placement() === 'adaptive'"
+  [class.dialog-side]="placement() === 'side'"
+  [class.side-closing]="placement() === 'side' && !open()"
   [attr.aria-label]="title() | uiText"
   closedby="none"
   (cancel)="$event.preventDefault()"
@@ -14,7 +16,7 @@
 >
   <header>
     <div>
-      <span class="eyebrow">{{ eyebrow() | uiText }}</span>
+      <span class="eyebrow"><tp-copy [tpCopy]="eyebrow() | uiText"/></span>
       <h2>{{ title() | uiText }}</h2>
     </div>
     @if(dismissible()){<button

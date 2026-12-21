@@ -1,3 +1,4 @@
+import {CopyContent} from '../text-editor-panel/copy-content';
 import {CatalogIcon} from '../catalog-icon/catalog-icon';
 import { Component, input, output, computed, linkedSignal, TemplateRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -9,7 +10,7 @@ import type { TravelRecord } from '../../../data/facades/travel-data.service';
 @Component({
   selector: 'tp-image-card',
   hostDirectives: [MotionDirective],
-  imports: [CatalogIcon,Icon, Badge,NgTemplateOutlet,StarRating],
+  imports: [CopyContent, CatalogIcon,Icon, Badge,NgTemplateOutlet,StarRating],
   templateUrl: './image-card.html',
   styleUrl: './image-card.scss',
 })

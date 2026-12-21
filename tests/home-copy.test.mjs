@@ -8,7 +8,7 @@ import {DESTINATION_COPY} from '../supabase/functions/_shared/destination-copy.t
 import {HOTEL_COPY_STORAGE} from '../supabase/functions/_shared/hotel-copy.ts';
 import {PROMOTIONS_COPY} from '../supabase/functions/_shared/promotions-copy.ts';
 import {CIRCUITS_COPY} from '../supabase/functions/_shared/circuits-copy.ts';
-import {changedCopy,cleanCopy,COPY_LANGUAGES,copyGroups,isSummaryColor,mergeCopyTranslations,QUOTE_COPY_STORAGE,readStoredCopy,validCopyText} from '../supabase/functions/_shared/quote-copy.ts';
+import {changedCopy,cleanCopy,COPY_LANGUAGES,copyGroups,isSummaryColor,mergeCopyTranslations,QUOTE_COPY_STORAGE,readStoredCopy,validCopyText,copyTranslationBatch,copyPlainText} from '../supabase/functions/_shared/quote-copy.ts';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const publicPath='src/app/features/public/explore/public';
@@ -53,29 +53,18 @@ test('Inicio shows published text first, waits on language changes, and falls ba
   assert.match(source,/loadLanguage\(language,'inicio'\)\.then\(resolve,\(\)=>resolve\(\{\}\)\)/);
 });
 
-test('the inline editor commits the draft on Enter and restores the previous value on Escape',()=>{
-  const source=read('src/app/features/configuration/inline-copy/inline-copy.ts');
-  const methods=source.slice(source.indexOf('  edit()'),source.indexOf('  private focus('));
-  const code=ts.transpile(`class Editor {${methods}}`,{target:ts.ScriptTarget.ES2022});
-  const Editor=new Function(`${code};return Editor;`)();
-  let value='Tu próximo destino', editing=null, focused='';
-  const editor=Object.assign(new Editor(),{
-    value:()=>value,busy:()=>false,valid:validCopyText,
-    editing:Object.assign(()=>editing,{set:next=>editing=next}),
-    valueChanged:{emit:next=>value=next},focus:selector=>focused=selector,
-  });
-  const key=key=>({key,preventDefault(){}});
-  editor.edit();
-  assert.equal(focused,'textarea');
-  editor.update('  Elige tu viaje ');
-  editor.onKey(key('Enter'));
-  assert.equal(value,'Elige tu viaje');
-  assert.equal(focused,'button');
-  editor.edit();
-  editor.update('Prueba');
-  editor.onKey(key('Escape'));
-  assert.equal(value,'Elige tu viaje');
-  assert.equal(editing,null);
+test('translation preserves typography and sends only visible fragments',()=>{
+  const source='<tp-copy><p>Tu <span data-color="#123456"><strong>viaje</strong></span></p></tp-copy>';
+  const batch=copyTranslationBatch({principal:{titulo:source,nota:'Hola'}});
+  assert.deepEqual(Object.values(batch.texts.fragmentos),['Tu','viaje']);
+  const fragmentos=Object.fromEntries(Object.entries(batch.texts.fragmentos).map(([id,text])=>[id,text==='Tu'?'Your':'trip & <more>']));
+  const result=batch.restore({fragmentos,principal:{nota:'Hi'}});
+  assert.equal(result.principal.titulo,source.replace('Tu','Your').replace('viaje','trip &amp; &lt;more&gt;'));
+  assert.equal(copyPlainText(result.principal.titulo),'Your trip & <more>');
+  assert.equal(result.principal.nota,'Hi');
+  assert.throws(()=>batch.restore({}));
+  assert.ok(validCopyText(source.replace('viaje','x'.repeat(297))));
+  assert.ok(!validCopyText(source.replace('viaje','x'.repeat(298))));
 });
 
 for (const [section,group,updatedKey,sharedGroup,sharedKey] of [
@@ -113,8 +102,8 @@ test(`the Edge Function publishes ${section} in one batch, or leaves it unchange
       )])
     )});
   };
-   new Function('Deno','createClient','fetch','changedCopy','cleanCopy','COPY_LANGUAGES','isSummaryColor','mergeCopyTranslations','QUOTE_COPY_STORAGE','readStoredCopy','HOME_COPY','DESTINATION_COPY','HOTEL_COPY_STORAGE','PROMOTIONS_COPY','CIRCUITS_COPY',code)(
-     deno,(_url,_key,options)=>options?user:backend,translate,changedCopy,cleanCopy,COPY_LANGUAGES,isSummaryColor,mergeCopyTranslations,QUOTE_COPY_STORAGE,readStoredCopy,HOME_COPY,DESTINATION_COPY,HOTEL_COPY_STORAGE,PROMOTIONS_COPY,CIRCUITS_COPY,
+   new Function('Deno','createClient','fetch','changedCopy','cleanCopy','COPY_LANGUAGES','isSummaryColor','mergeCopyTranslations','QUOTE_COPY_STORAGE','readStoredCopy','HOME_COPY','DESTINATION_COPY','HOTEL_COPY_STORAGE','PROMOTIONS_COPY','CIRCUITS_COPY','copyTranslationBatch',code)(
+     deno,(_url,_key,options)=>options?user:backend,translate,changedCopy,cleanCopy,COPY_LANGUAGES,isSummaryColor,mergeCopyTranslations,QUOTE_COPY_STORAGE,readStoredCopy,HOME_COPY,DESTINATION_COPY,HOTEL_COPY_STORAGE,PROMOTIONS_COPY,CIRCUITS_COPY,copyTranslationBatch,
   );
   const save=(textos=next)=>handler(new Request('http://localhost',{method:'POST',headers:{Authorization:'Bearer mock'},body:JSON.stringify({seccion:section,version:3,textos})}));
   assert.equal((await save()).status,200);

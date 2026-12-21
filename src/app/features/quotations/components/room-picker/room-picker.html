@@ -1,7 +1,7 @@
 <div class="rooms">
   @for(room of rooms();track $index;let i=$index){
     <section class="room">
-      <header><h3>{{numbered('titulo','Habitación {number}',i+1)}}</h3>@if(rooms().length>1){<button tpButton variant="icon" icon="trash" type="button" [attr.aria-label]="text('Quitar habitación {number}',{number:i+1})" (click)="remove(i)"></button>}</header>
+      <header><h3><tp-copy [tpCopy]="numbered('titulo','Habitación {number}',i+1)"/></h3>@if(rooms().length>1){<button tpButton variant="icon" icon="trash" type="button" [attr.aria-label]="text('Quitar habitación {number}',{number:i+1})" (click)="remove(i)"></button>}</header>
       <div class="form-grid">
         <app-tp-select-search [label]="text('Adultos')" [name]="'adults-'+i" [options]="adultOptions(room)" [ngModel]="room.adults" (ngModelChange)="update(i,'adults',$event)" [showClear]="false" [showSearch]="false"/>
         <app-tp-select-search [label]="text('Menores')" [name]="'children-'+i" [options]="childOptions(room)" [ngModel]="room.children" (ngModelChange)="update(i,'children',$event)" [showClear]="false" [showSearch]="false"/>

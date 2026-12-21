@@ -29,7 +29,7 @@
               <ng-container *ngTemplateOutlet="editor; context:homeField('principal','boton','globe','primary')"/>
             } @else {
               @if(homeText('principal','boton','Find your next trip'); as label){
-                <a tpButton variant="primary" icon="globe" href="/#destinos" (click)="navigateDestinations($event)">{{label}}</a>
+                <a tpButton variant="primary" icon="globe" href="/#destinos" (click)="navigateDestinations($event)"><tp-copy [tpCopy]="label"/></a>
               }
             }
           </div>
@@ -111,7 +111,7 @@
                @if(hotelEditor(); as editor){
                  <span class="preview-hotel-action"><ng-container *ngTemplateOutlet="editor; context:hotelField('cotizar')"/></span>
                 } @else if(hotelText('cotizar','Request a quote'); as label){
-                  <a tpButton variant="primary" icon="quote" [routerLink]="['/solicitar', id]">{{label}}</a>
+                  <a tpButton variant="primary" icon="quote" [routerLink]="['/solicitar', id]"><tp-copy [tpCopy]="label"/></a>
                 }
                  <small class="hotel-quote-note"><ng-container *ngTemplateOutlet="hotelLabel; context:{key:'notaCotizacion',en:'Free, with no obligation.'}"/></small>
              } @else if (!destinationEditor() && page().items.length) {
@@ -128,11 +128,11 @@
                   tpButton
                   variant="quiet"
                   icon="pin"
-                  [attr.aria-label]="(mode === 'hotel' ? hotelText('ubicacion','View location') : destinationText('ubicacion','View location')) || text('Ver ubicación','View location')"
+                  [attr.aria-label]="plainCopy((mode === 'hotel' ? hotelText('ubicacion','View location') : destinationText('ubicacion','View location')) || text('Ver ubicación','View location'))"
                   type="button"
                   (click)="mapOpen.set(true)"
                 >
-                     {{ mode === 'hotel' ? hotelText('ubicacion','View location') : destinationText('ubicacion', 'View location') }}
+                     <tp-copy [tpCopy]="mode === 'hotel' ? hotelText('ubicacion','View location') : destinationText('ubicacion', 'View location')"/>
                 </button>
               } @else {
                 <tp-icon name="pin" /><span>{{
@@ -331,19 +331,19 @@
             ><button
               tpButton
               [variant]="type() === 'NACIONAL' ? 'primary' : 'secondary'"
-              [attr.aria-label]="homeText('filtros','mexico','Mexico') || text('México','Mexico')"
+              [attr.aria-label]="plainCopy(homeText('filtros','mexico','Mexico') || text('México','Mexico'))"
               icon="pin"
               (click)="changeType('NACIONAL')"
             >
-               {{ homeText('filtros','mexico','Mexico') }}</button
+               <tp-copy [tpCopy]="homeText('filtros','mexico','Mexico')"/></button
             ><button
               tpButton
               [variant]="type() === 'INTERNACIONAL' ? 'primary' : 'secondary'"
-              [attr.aria-label]="homeText('filtros','mundo','The world') || text('El mundo','The world')"
+              [attr.aria-label]="plainCopy(homeText('filtros','mundo','The world') || text('El mundo','The world'))"
               icon="globe"
               (click)="changeType('INTERNACIONAL')"
             >
-               {{ homeText('filtros','mundo','The world') }}
+               <tp-copy [tpCopy]="homeText('filtros','mundo','The world')"/>
             </button></tp-filter-bar
            >}
            <tp-quick-filters
@@ -469,23 +469,23 @@
 </div>
 <ng-template #homeCopy let-group="group" let-key="key" let-en="en">
   @if(homeEditor(); as editor){<ng-container *ngTemplateOutlet="editor; context:homeField(group,key)"/>}
-  @else { {{homeText(group,key,en)}} }
+  @else { <tp-copy [tpCopy]="homeText(group,key,en)"/> }
 </ng-template>
 <ng-template #hotelLabel let-key="key" let-en="en">
   @if(hotelEditor(); as editor){<ng-container *ngTemplateOutlet="editor; context:hotelField(key)"/>}
-  @else { {{hotelText(key,en)}} }
+  @else { <tp-copy [tpCopy]="hotelText(key,en)"/> }
 </ng-template>
 <ng-template #carouselHeadline><ng-container *ngTemplateOutlet="homeEditor(); context:homeField('carrusel','titulo')"/></ng-template>
 <ng-template #circuitCopyField let-field>
   @if(circuitEditor(); as edit){<ng-container *ngTemplateOutlet="edit; context:field"/>}
-  @else { {{circuitText(field)}} }
+  @else { <tp-copy [tpCopy]="circuitText(field)"/> }
 </ng-template>
 <ng-template #circuitContact let-name>
   @let field = circuitField('sin_circuitos','boton','primary');
   @if(circuitEditor(); as edit){
     <ng-container *ngTemplateOutlet="edit; context:field"/>
   } @else if(circuitText(field)){
-    <a tpButton variant="primary" [href]="circuitWhatsApp(name)" target="_blank" rel="noopener noreferrer">{{circuitText(field)}}</a>
+    <a tpButton variant="primary" [href]="circuitWhatsApp(name)" target="_blank" rel="noopener noreferrer"><tp-copy [tpCopy]="circuitText(field)"/></a>
   }
 </ng-template>
 <ng-template #circuitCardAction let-circuit>
@@ -496,7 +496,7 @@
       <ng-container *ngTemplateOutlet="edit; context:field"/>
     } @else {
       <a tpButton variant="primary" icon="arrow" [routerLink]="['/circuito',circuit.id]"
-        [attr.aria-label]="circuitText(field) ? circuitText(field) + ': ' + circuit.nombre : circuit.nombre">{{circuitText(field)}}</a>
+        [attr.aria-label]="plainCopy(circuitText(field) ? circuitText(field) + ': ' + circuit.nombre : circuit.nombre)"><tp-copy [tpCopy]="circuitText(field)"/></a>
     }
   </div>
 </ng-template>

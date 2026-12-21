@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parseTemplate} from '@angular/compiler';
 import ts from 'typescript';
-import {QUOTE_COPY,QUOTE_INDIVIDUAL_DEFAULTS,QUOTE_SUMMARY_TRAVELERS,COPY_LIMIT,isSummaryGroup,summaryGroup,validCopyField,validSummaryColor} from '../supabase/functions/_shared/quote-copy.ts';
+import {QUOTE_COPY,QUOTE_INDIVIDUAL_DEFAULTS,QUOTE_SUMMARY_TRAVELERS,isSummaryGroup,summaryGroup,validSummaryColor,copyPlainText} from '../supabase/functions/_shared/quote-copy.ts';
 
 const path='../src/app/features/configuration/quote-copy-preview/quote-copy-preview';
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');
@@ -12,56 +12,56 @@ const input=Object.assign(signal,{required:()=>signal({})});
 const source=read(path+'.ts');
 const code=ts.transpile(source.slice(source.indexOf('export class')).replace('export class','class'),{target:ts.ScriptTarget.ES2022});
 
-test('inline editing updates the settings draft, normalizes on blur and restores on Escape',()=>{
+test('preview keeps the saved phone, inherited summary and editable background',()=>{
   const changes=[];
-   const Preview=new Function('input','output','signal','model','computed','QUOTE_COPY','QUOTE_INDIVIDUAL_DEFAULTS','QUOTE_SUMMARY_TRAVELERS','COPY_LIMIT','validCopyField','validSummaryColor',
-    'isSummaryGroup','summaryGroup','inject','Injector','ThemeService','afterNextRender',`${code};return QuoteCopyPreview;`)(
-     input,()=>({emit:value=>changes.push(value)}),signal,signal,fn=>fn,QUOTE_COPY,QUOTE_INDIVIDUAL_DEFAULTS,QUOTE_SUMMARY_TRAVELERS,COPY_LIMIT,validCopyField,validSummaryColor,
-    isSummaryGroup,summaryGroup,()=>({}),{},{},({write})=>write(),
+   const Preview=new Function('input','output','signal','model','computed','QUOTE_COPY','QUOTE_INDIVIDUAL_DEFAULTS','QUOTE_SUMMARY_TRAVELERS','validSummaryColor',
+    'isSummaryGroup','summaryGroup','inject','ThemeService','copyPlainText',`${code};return QuoteCopyPreview;`)(
+     input,()=>({emit:value=>changes.push(value)}),signal,signal,fn=>fn,QUOTE_COPY,QUOTE_INDIVIDUAL_DEFAULTS,QUOTE_SUMMARY_TRAVELERS,validSummaryColor,
+    isSummaryGroup,summaryGroup,()=>({}),{},copyPlainText,
   );
   const preview=new Preview();
-  const focus=[];
-  const slot={querySelector:selector=>({focus:()=>focus.push(selector)})};
   preview.texts.set({cliente:{telefono:'Teléfono de contacto'}});
-  preview.edit(slot,'cliente','telefono');
-  assert.equal(preview.editing().value,'Teléfono de contacto');
-  assert.deepEqual(focus,['textarea']);
-  preview.update({},'Another slot');
-  preview.update(slot,'Teléfono {numero}');
-  let prevented=0;
-  const press=key=>preview.onEditorKey({key,preventDefault:()=>prevented++},slot);
-  press('Enter');
-  assert.equal(preview.editing().value,'Teléfono {numero}');
-  press('Escape');
-  assert.equal(prevented,2);
-  assert.equal(preview.editing(),null);
-  assert.deepEqual(focus,['textarea','.copy-trigger']);
-  assert.deepEqual(changes.map(change=>change.value),['Teléfono {numero}','Teléfono de contacto']);
-
-  preview.edit(slot,'cliente','telefono');
-  preview.update(slot,' Teléfono de oficina ');
-  preview.finish(slot);
-  assert.deepEqual(changes.at(-1),{group:'cliente',key:'telefono',value:'Teléfono de oficina'});
-  assert.equal(preview.editing(),null);
+  assert.equal(preview.text('cliente','telefono'),'Teléfono de contacto');
   preview.screen.set(1);
   const group=preview.summaryGroup();
   assert.equal(preview.text(group,'titulo'),QUOTE_COPY.resumen.titulo);
-  preview.edit(slot,group,'titulo');
-  assert.equal(preview.editing().value,QUOTE_COPY.resumen.titulo);
-  preview.update(slot,'');
-  preview.finish(slot);
-  assert.deepEqual(changes.at(-1),{group,key:'titulo',value:''});
-  preview.edit(slot,group,'titulo');
-  preview.update(slot,'Encuentra tu estancia');
-  preview.finish(slot);
-  assert.deepEqual(changes.at(-1),{group:'resumenDestino',key:'titulo',value:'Encuentra tu estancia'});
+  preview.texts.set({[group]:{titulo:''}});
+  assert.equal(preview.text(group,'titulo'),'');
   preview.setBackground('#204030');
   assert.deepEqual(changes.at(-1),{group:'resumenDestino',key:'fondo',value:'#204030'});
   preview.setBackground('');
   assert.deepEqual(changes.at(-1),{group,key:'fondo',value:''});
   preview.busy.set(true);
-  preview.edit(slot,'encabezado','titulo');
-  assert.equal(preview.editing(),null);
+  preview.setBackground('#ffffff');
+  assert.equal(changes.length,2);
+});
+
+test('the shared side panel only emits a valid draft on Apply and restores focus',()=>{
+  const source=read('../src/app/shared/components/text-editor-panel/text-editor-panel.ts');
+  const methods=source.slice(source.indexOf('  close()'));
+  const Panel=new Function('afterNextRender',ts.transpile(`class Panel {${methods}\nreturn Panel;`,{target:ts.ScriptTarget.ES2022}))(fn=>fn());
+  const changes=[];
+  let focused=false;
+  const trigger={nativeElement:{focus:()=>focused=true}};
+  let restored=false;
+  const field={trigger,restoreScroll:()=>restored=true,applied:{emit:value=>changes.push(value)}};
+  const session={active:signal(field),draft:signal('  Nuevo título  ')};
+  const panel=Object.assign(new Panel(),{session,valid:signal(false),closing:signal(false)});
+  panel.apply();
+  assert.equal(session.active(),field);
+  panel.close();
+  assert.ok(panel.closing());
+  panel.finishClose();
+  assert.deepEqual(changes,[]);
+  assert.ok(focused);
+  assert.ok(restored);
+  session.active.set(field);
+  panel.valid.set(true);
+  panel.apply();
+  panel.apply();
+  panel.finishClose();
+  assert.deepEqual(changes,['Nuevo título']);
+  assert.equal(session.active(),null);
 });
 
 test('settings presents an icon and screen picker; the preview has no real quote controls',()=>{
@@ -76,8 +76,8 @@ test('settings presents an icon and screen picker; the preview has no real quote
   assert.doesNotMatch(template,/variant="back"|>Individual<|>Comparativa<|>Confirmación</);
    assert.doesNotMatch(template,/<tp-dialog\b|<app-tp-select-search|<app-date-range-filter|<tp-room-picker|routerLink|type="submit"/);
    assert.equal((template.match(/<input\b/g)??[]).length,2);
-  assert.match(template,/<textarea[^>]+class="copy-input"[^>]+\(input\)="update\(slot,copyInput.value\)"/);
-  assert.match(template,/<button class="copy-target copy-trigger step-label"[^>]*\(click\)="edit\(stepSlot,'pasos',key\)"/);
+  assert.match(template,/<tp-inline-copy[^>]*\(valueChanged\)="textChanged.emit\(\{group,key,value:\$event\}\)"/);
+  assert.match(template,/copy;context:\{group:'pasos',key\}/);
   assert.match(template,/<button class="step-number"[^>]*\(click\)="screen\.set\(i\)"/);
   assert.doesNotMatch(template,/<tp-icon name="edit"/);
    assert.match(template,/group:'acciones',key:'atras'/);
@@ -85,7 +85,7 @@ test('settings presents an icon and screen picker; the preview has no real quote
   assert.match(template,/\(click\)="screen\.set\(screen\(\)-1\)"/);
   assert.match(template,/\(click\)="screen\.set\(screen\(\)\+1\)"/);
    assert.match(template,/<details class="extra-copy">/);
-  assert.equal((template.match(/<textarea\b/g)??[]).length,1);
+  assert.doesNotMatch(template,/<textarea\b/);
 });
 
 test('summary count labels are editable while the sample numbers stay fixed',()=>{

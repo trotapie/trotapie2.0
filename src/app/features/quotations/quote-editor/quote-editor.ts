@@ -1,3 +1,4 @@
+import {CopyContent, copyPlainText} from '../../../shared/components/text-editor-panel/copy-content';
 import {QuoteSettingsService} from '../services/quote-settings.service';
 import {effect} from '@angular/core';
 import {QuoteCopyService} from '../services/quote-copy.service';
@@ -20,8 +21,9 @@ import {DateRangeFilterComponent} from '../../../shared/components/date-range-fi
 import {DateRangeFilterValue} from '../../../shared/components/date-range-filter/date-range-filter.model';
 import {PAGE_SIZE} from '../../../data/models/travel-record';
  import {Component,inject,signal,computed,OnInit} from '@angular/core';import {RouterLink,ActivatedRoute} from '@angular/router';import {FormsModule} from '@angular/forms';import {TravelDataService,TravelRecord} from '../../../data/facades/travel-data.service';import {QUOTE_WHATSAPP_PATTERN,QuoteWorkflowService} from '../services/quote-workflow.service';import {nights,validRooms} from '../models/room';import {PageHeader} from '../../../shared/components/page-header/page-header';import {Field} from '../../../shared/components/field/field';import {Button} from '../../../shared/components/button/button';import {Icon} from '../../../shared/components/icon/icon';import {State} from '../../../shared/components/state/state';
- @Component({selector:'tp-quote-editor',imports:[PublicNavigation,TpSelectSearchComponent,DateRangeFilterComponent,RouterLink,FormsModule,PageHeader,Field,Button,Icon,State,TravelerPicker],templateUrl:'./quote-editor.html',styleUrl:'./quote-editor.scss'})
+ @Component({selector:'tp-quote-editor',imports: [CopyContent, PublicNavigation,TpSelectSearchComponent,DateRangeFilterComponent,RouterLink,FormsModule,PageHeader,Field,Button,Icon,State,TravelerPicker],templateUrl:'./quote-editor.html',styleUrl:'./quote-editor.scss'})
  export class QuoteEditor implements OnInit {
+  readonly plainCopy = copyPlainText;
   savedQuoteSegment = signal('');
    protected readonly confirmationFolio = signal('');
   private stayRange: DateRangeFilterValue = {start:null,end:null};

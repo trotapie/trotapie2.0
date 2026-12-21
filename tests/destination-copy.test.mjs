@@ -27,7 +27,7 @@ test('Public destination and hotel details wait for the shared texts in the acti
   assert.match(source,/this\.destinationSnapshot\(\)\?\.language!==this\.data\.language\.language\(\)/);
   const template=read(page+'.html');
   assert.match(template,/@else if \(destinationEyebrow\(\); as location\)/);
-  assert.match(template,/\(click\)="mapOpen\.set\(true\)"\s*>\s*\{\{\s*mode === 'hotel' \? hotelText\('ubicacion','View location'\) : destinationText\('ubicacion', 'View location'\)\s*\}\}/);
+  assert.match(template,/\(click\)="mapOpen\.set\(true\)"\s*>\s*<tp-copy \[tpCopy\]="mode === 'hotel' \? hotelText\('ubicacion','View location'\) : destinationText\('ubicacion', 'View location'\)"/);
   assert.match(read(hotels+'.html'),/\[routerLink\]="\['\/hoteles', destinationId\(\)\]"/);
 });
 

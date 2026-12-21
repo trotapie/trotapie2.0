@@ -1,3 +1,4 @@
+import {CopyContent} from '../text-editor-panel/copy-content';
 import {ImageComposer} from '../image-composer/image-composer';
 import {CompositionScaleDirective} from '../../directives/composition-scale.directive';
 import {NgStyle, NgTemplateOutlet} from '@angular/common';
@@ -25,7 +26,7 @@ import { gsap } from 'gsap';
 
 @Component({
   selector: 'tp-photo-carousel',
-  imports: [ImageComposer, Button, Icon, NgStyle, NgTemplateOutlet, CompositionScaleDirective],
+  imports: [CopyContent, ImageComposer, Button, Icon, NgStyle, NgTemplateOutlet, CompositionScaleDirective],
   templateUrl: './photo-carousel.html',
   styleUrl: './photo-carousel.scss',
   host: {
