@@ -95,7 +95,7 @@ export const QUOTE_SUMMARY_COLORS = ['fondo', 'colorAntetitulo', 'colorTitulo'] 
 const summaryFields = Object.fromEntries(
   [...Object.keys(QUOTE_COPY.resumen).filter(key => key !== 'comparativa'),
     ...Object.keys(QUOTE_SUMMARY_TRAVELERS), ...QUOTE_SUMMARY_COLORS]
-    .map(key => [key, '']),
+    .map(key => [key, (QUOTE_COPY.resumen as Record<string,string>)[key] ?? QUOTE_SUMMARY_TRAVELERS[key] ?? '']),
 );
 export const QUOTE_COPY_STORAGE: CopyBlock = {
   ...QUOTE_COPY,
@@ -124,25 +124,25 @@ export function copyOverride(block: CopyBlock, fallback: string): string | undef
 
 const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
-export const validCopyText = (value: unknown, allowEmpty = false): value is string =>
-  typeof value === 'string' && (allowEmpty || !!value.trim()) && value.length <= COPY_LIMIT && !/[{}]/.test(value);
-export const validCopyField = (group: string, key: string, value: unknown, allowEmpty = false): value is string =>
+export const validCopyText = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= COPY_LIMIT && !/[{}]/.test(value);
+export const validCopyField = (group: string, key: string, value: unknown, allowEmpty = true): value is string =>
   isSummaryColor(group, key)
     ? typeof value === 'string' && (!value.trim() || validSummaryColor(value))
-    : validCopyText(value, allowEmpty || isSummaryGroup(group));
+    : validCopyText(value) && (allowEmpty || !!value.trim());
 
 // Omitted keys use the app's defaults; explicitly empty optional text overrides them.
 export function cleanCopy(
-  value: unknown, defaults: CopyBlock = QUOTE_COPY_STORAGE, allowsEmpty?: (group: string, key: string) => boolean,
+  value: unknown, defaults: CopyBlock = QUOTE_COPY_STORAGE,
 ): CopyBlock {
   if (!object(value)) throw new Error('El bloque de textos no es válido.');
   const result: CopyBlock = {};
   for (const [group, fields] of Object.entries(value)) {
     if (!Object.hasOwn(defaults, group) || !object(fields)) throw new Error('Hay un grupo de textos desconocido.');
     for (const [key, text] of Object.entries(fields)) {
-      if (!Object.hasOwn(defaults[group], key) || !validCopyField(group, key, text, allowsEmpty?.(group, key)))
-        throw new Error('Hay un texto vacío, demasiado largo o con variables.');
-      if (isSummaryGroup(group) && !text.trim()) continue;
+      if (!Object.hasOwn(defaults[group], key) || !validCopyField(group, key, text))
+        throw new Error('Hay un campo desconocido, demasiado largo o con formato no válido.');
+      if (isSummaryColor(group, key) && !text.trim()) continue;
       (result[group] ??= {})[key] = text.trim();
     }
   }

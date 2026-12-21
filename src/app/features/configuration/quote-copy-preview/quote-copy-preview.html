@@ -3,7 +3,6 @@
     @if(icon){<tp-icon [name]="icon" aria-hidden="true"/>}
     <textarea #copyInput class="copy-input" rows="1" [attr.maxlength]="limit" [value]="field.value"
       [disabled]="busy()" [attr.aria-label]="'Editar: '+(field.previous || placeholder(field.group,field.key) || field.key)"
-      [placeholder]="placeholder(field.group,field.key)"
       [attr.aria-invalid]="!valid(field.group,field.key,field.value) || null"
       (input)="update(slot,copyInput.value)" (blur)="finish(slot)" (keydown)="onEditorKey($event,slot)"></textarea>
   </span>
@@ -14,11 +13,11 @@
   <span class="copy-slot" #slot>
     @if(icon || variant){
       <button tpButton type="button" class="copy-trigger" [class.ages-button]="key==='editarDetalles'" [attr.hidden]="field?.slot===slot ? '' : null"
-        [icon]="icon || ''" [variant]="variant || 'secondary'" [disabled]="busy()" [attr.aria-label]="'Editar: '+(value || 'Texto requerido')"
-         (click)="edit(slot,group,key)"><span class="copy-button-label">{{value || 'Texto requerido'}}</span></button>
+        [icon]="icon || ''" [variant]="variant || 'secondary'" [disabled]="busy()" [attr.aria-label]="'Editar: '+(value || key)"
+         (click)="edit(slot,group,key)"><span class="copy-button-label">{{value}}</span></button>
     } @else {
       <button type="button" class="copy-target copy-trigger" [attr.hidden]="field?.slot===slot ? '' : null"
-        [disabled]="busy()" [attr.aria-label]="'Editar: '+(value || 'Texto requerido')" (click)="edit(slot,group,key)">{{value || 'Texto requerido'}}</button>
+        [disabled]="busy()" [attr.aria-label]="'Editar: '+(value || key)" (click)="edit(slot,group,key)">{{value}}</button>
     }
     @if(field && field.slot===slot){
       <ng-container *ngTemplateOutlet="editor;context:{slot,field,icon,variant}"/>
@@ -63,8 +62,8 @@
            (click)="screen.set(i)">{{i+1}}</button>
          <div class="step-copy" #stepSlot>
            <button class="copy-target copy-trigger step-label" type="button" [attr.hidden]="field?.slot===stepSlot ? '' : null"
-             [disabled]="busy()" [attr.aria-label]="'Editar: '+(text('pasos',key) || 'Texto requerido')"
-             (click)="edit(stepSlot,'pasos',key)">{{text('pasos',key) || 'Texto requerido'}}</button>
+             [disabled]="busy()" [attr.aria-label]="'Editar: '+(text('pasos',key) || key)"
+             (click)="edit(stepSlot,'pasos',key)">{{text('pasos',key)}}</button>
           @if(field && field.slot===stepSlot){
             <ng-container *ngTemplateOutlet="editor;context:{slot:stepSlot,field}"/>
           }
@@ -259,7 +258,7 @@
         </p>
         <details class="summary-settings">
           <summary>Personalizar tarjeta del paso {{screen()+1}}</summary>
-          <p>Haz clic en un texto para editarlo. Si lo dejas vacío, se usa el texto general.</p>
+          <p>Haz clic en un texto para editarlo. Si lo borras, podrás volver a escribirlo en la línea punteada.</p>
           <fieldset class="summary-palette" [disabled]="busy()">
             <legend>Color de fondo</legend>
             @let value = summaryFields()?.['fondo'] ?? '';

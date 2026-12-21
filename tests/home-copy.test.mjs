@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {parseTemplate} from '@angular/compiler';
-import {HOME_COPY,homeAllowsEmptyCopy} from '../supabase/functions/_shared/home-copy.ts';
+import {HOME_COPY} from '../supabase/functions/_shared/home-copy.ts';
 import {DESTINATION_COPY} from '../supabase/functions/_shared/destination-copy.ts';
-import {HOTEL_COPY_STORAGE,hotelAllowsEmptyCopy} from '../supabase/functions/_shared/hotel-copy.ts';
+import {HOTEL_COPY_STORAGE} from '../supabase/functions/_shared/hotel-copy.ts';
 import {PROMOTIONS_COPY} from '../supabase/functions/_shared/promotions-copy.ts';
 import {CIRCUITS_COPY} from '../supabase/functions/_shared/circuits-copy.ts';
 import {changedCopy,cleanCopy,COPY_LANGUAGES,copyGroups,isSummaryColor,mergeCopyTranslations,QUOTE_COPY_STORAGE,readStoredCopy,validCopyText} from '../supabase/functions/_shared/quote-copy.ts';
@@ -112,8 +112,8 @@ test(`the Edge Function publishes ${section} in one batch, or leaves it unchange
       )])
     )});
   };
-   new Function('Deno','createClient','fetch','changedCopy','cleanCopy','COPY_LANGUAGES','isSummaryColor','mergeCopyTranslations','QUOTE_COPY_STORAGE','readStoredCopy','HOME_COPY','homeAllowsEmptyCopy','DESTINATION_COPY','HOTEL_COPY_STORAGE','hotelAllowsEmptyCopy','PROMOTIONS_COPY','CIRCUITS_COPY',code)(
-     deno,(_url,_key,options)=>options?user:backend,translate,changedCopy,cleanCopy,COPY_LANGUAGES,isSummaryColor,mergeCopyTranslations,QUOTE_COPY_STORAGE,readStoredCopy,HOME_COPY,homeAllowsEmptyCopy,DESTINATION_COPY,HOTEL_COPY_STORAGE,hotelAllowsEmptyCopy,PROMOTIONS_COPY,CIRCUITS_COPY,
+   new Function('Deno','createClient','fetch','changedCopy','cleanCopy','COPY_LANGUAGES','isSummaryColor','mergeCopyTranslations','QUOTE_COPY_STORAGE','readStoredCopy','HOME_COPY','DESTINATION_COPY','HOTEL_COPY_STORAGE','PROMOTIONS_COPY','CIRCUITS_COPY',code)(
+     deno,(_url,_key,options)=>options?user:backend,translate,changedCopy,cleanCopy,COPY_LANGUAGES,isSummaryColor,mergeCopyTranslations,QUOTE_COPY_STORAGE,readStoredCopy,HOME_COPY,DESTINATION_COPY,HOTEL_COPY_STORAGE,PROMOTIONS_COPY,CIRCUITS_COPY,
   );
   const save=(textos=next)=>handler(new Request('http://localhost',{method:'POST',headers:{Authorization:'Bearer mock'},body:JSON.stringify({seccion:section,version:3,textos})}));
   assert.equal((await save()).status,200);
@@ -126,19 +126,11 @@ test(`the Edge Function publishes ${section} in one batch, or leaves it unchange
   assert.equal((await save()).status,502);
   assert.equal(publishes.length,1);
    assert.equal((await save({cliente:{campoDesconocido:'No permitido'}})).status,400);
-  const optional = section==='hotel' ? {informacion:{antetitulo:''}} :
-    section==='inicio' ? {principal:{antetitulo:'',descripcion:''}} : null;
-  if(optional){
-    const submitted=structuredClone(old);
-    for(const [group,fields] of Object.entries(optional)) Object.assign(submitted[group]??={},fields);
-    assert.equal((await save(submitted)).status,200);
-    assert.deepEqual(publishes.at(-1)[1].p_textos,submitted);
-    for(const language of COPY_LANGUAGES){
-      for(const [group,fields] of Object.entries(optional)){
-        for(const key of Object.keys(fields)) assert.equal(publishes.at(-1)[1].p_traducciones[language][group][key],'');
-      }
-    }
-  }
+  const submitted={[group]:{[updatedKey]:''},[sharedGroup]:{[sharedKey]:''}};
+  assert.equal((await save(submitted)).status,200);
+  assert.deepEqual(publishes.at(-1)[1].p_textos,submitted);
+  for(const language of COPY_LANGUAGES)
+    assert.deepEqual(publishes.at(-1)[1].p_traducciones[language],submitted);
    allowed=false;
   assert.equal((await save()).status,403);
    assert.equal(batches.length,2);
@@ -187,11 +179,11 @@ test('the Edge Function translates the regime title and description in one batch
         .map(([index, text]) => [index, `${lang}: ${text}`]))},
     ]))});
   };
-   new Function('Deno','createClient','fetch','COPY_LANGUAGES','QUOTE_COPY_STORAGE','HOME_COPY','homeAllowsEmptyCopy','DESTINATION_COPY','HOTEL_COPY_STORAGE','hotelAllowsEmptyCopy','PROMOTIONS_COPY','CIRCUITS_COPY',code)(
+   new Function('Deno','createClient','fetch','COPY_LANGUAGES','QUOTE_COPY_STORAGE','HOME_COPY','DESTINATION_COPY','HOTEL_COPY_STORAGE','PROMOTIONS_COPY','CIRCUITS_COPY',code)(
     deno, (_url, _key, options) => {
       assert.ok(options, 'translation must not use a database service role');
       return user;
-     }, translate, COPY_LANGUAGES, QUOTE_COPY_STORAGE, HOME_COPY, homeAllowsEmptyCopy, DESTINATION_COPY, HOTEL_COPY_STORAGE, hotelAllowsEmptyCopy, PROMOTIONS_COPY, CIRCUITS_COPY,
+     }, translate, COPY_LANGUAGES, QUOTE_COPY_STORAGE, HOME_COPY, DESTINATION_COPY, HOTEL_COPY_STORAGE, PROMOTIONS_COPY, CIRCUITS_COPY,
   );
 
   const fragments = ['Alojamiento y Desayuno', 'La tarifa incluye el desayuno.', 'Desayuno Americano', 'Desayuno Buffet', 'Desayuno Continental'];

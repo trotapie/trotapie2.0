@@ -36,13 +36,13 @@ export class QuoteCopyPreview {
   private readonly individualDefaults: CopyBlock = QUOTE_INDIVIDUAL_DEFAULTS;
 
   text(group:string,key:string):string{
-    if(isSummaryGroup(group))return this.texts()[group]?.[key]?.trim() || this.placeholder(group,key);
+    if(isSummaryGroup(group))return this.texts()[group]?.[key] ?? this.placeholder(group,key);
     return this.texts()[group]?.[key] ?? this.individualDefaults[group]?.[key] ?? this.defaults[group][key];
   }
 
   placeholder(group:string,key:string){
     if(!isSummaryGroup(group))return '';
-    return this.texts()['resumen']?.[key] || this.defaults['resumen'][key] || QUOTE_SUMMARY_TRAVELERS[key];
+    return this.texts()['resumen']?.[key] ?? this.defaults['resumen'][key] ?? QUOTE_SUMMARY_TRAVELERS[key];
   }
 
   setBackground(value:string){
@@ -51,7 +51,7 @@ export class QuoteCopyPreview {
 
   edit(slot:HTMLElement,group:string,key:string){
     if(this.busy())return;
-    const value=isSummaryGroup(group) ? this.texts()[group]?.[key] ?? '' : this.text(group,key);
+    const value=this.text(group,key);
     this.editing.set({slot,group,key,previous:value,value});
     afterNextRender({write:()=>slot.querySelector('textarea')?.focus()},{injector:this.injector});
   }

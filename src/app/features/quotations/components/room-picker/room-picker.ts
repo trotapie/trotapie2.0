@@ -14,6 +14,7 @@ export class RoomPicker {
   text(es:string,params:Record<string,string|number>={}){return copyOverride(this.copy(),es)??this.language.formatText(es,params);}
   numbered(key:'titulo'|'edad',fallback:string,number:number){
     const override=this.copy()['habitaciones']?.[key];
+    if(override==='')return new Intl.NumberFormat(this.language.language()).format(number);
     return override?`${override} ${new Intl.NumberFormat(this.language.language()).format(number)}`:this.text(fallback,{number});
   }
   rooms=model<Room[]>([{adults:2,children:0,childAges:[]}]);

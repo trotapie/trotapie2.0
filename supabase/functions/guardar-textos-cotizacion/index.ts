@@ -1,13 +1,12 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.56.0';
 import {changedCopy, cleanCopy, COPY_LANGUAGES, isSummaryColor, mergeCopyTranslations, QUOTE_COPY_STORAGE, readStoredCopy, type CopyBlock} from '../_shared/quote-copy.ts';
-import {HOME_COPY, homeAllowsEmptyCopy} from '../_shared/home-copy.ts';
+import {HOME_COPY} from '../_shared/home-copy.ts';
 import {DESTINATION_COPY} from '../_shared/destination-copy.ts';
-import {HOTEL_COPY_STORAGE, hotelAllowsEmptyCopy} from '../_shared/hotel-copy.ts';
+import {HOTEL_COPY_STORAGE} from '../_shared/hotel-copy.ts';
 import {PROMOTIONS_COPY} from '../_shared/promotions-copy.ts';
 import {CIRCUITS_COPY} from '../_shared/circuits-copy.ts';
 
 const sections = {cotizacion: QUOTE_COPY_STORAGE, inicio: HOME_COPY, destino: DESTINATION_COPY, hotel: HOTEL_COPY_STORAGE, promociones: PROMOTIONS_COPY, circuitos: CIRCUITS_COPY};
-const optionalCopy = {inicio: homeAllowsEmptyCopy, hotel: hotelAllowsEmptyCopy};
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -83,7 +82,6 @@ Deno.serve(async (request) => {
   let version: number;
   let section: keyof typeof sections;
   let defaults: CopyBlock;
-  let allowsEmpty: typeof hotelAllowsEmptyCopy | undefined;
   try {
     const raw = await request.text();
     if (raw.length > 48_000) return reply(413, {error: 'El bloque de textos es demasiado grande.'});
@@ -92,10 +90,9 @@ Deno.serve(async (request) => {
     section = body.seccion === undefined ? 'cotizacion' : body.seccion;
     if (typeof section !== 'string' || !Object.hasOwn(sections, section)) throw new Error('La sección no es válida.');
     defaults = sections[section];
-    allowsEmpty = section === 'inicio' || section === 'hotel' ? optionalCopy[section] : undefined;
     if (!Number.isInteger(body.version) || body.version < 0) throw new Error('La versión no es válida.');
     version = body.version;
-    next = cleanCopy(body.textos, defaults, allowsEmpty);
+    next = cleanCopy(body.textos, defaults);
   } catch (error) {
     return reply(400, {error: error instanceof SyntaxError ? 'El bloque de textos no es válido.' : (error as Error).message});
   }

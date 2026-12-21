@@ -74,6 +74,7 @@ export class TravelerPicker implements OnInit {
 
   countText(count: number, singular: string, plural: string, singularLabel: string, pluralLabel: string): string {
     const override = this.copy()['habitaciones']?.[count === 1 ? singular : plural];
+    if (override === '') return this.number(count);
     return override ? `${this.number(count)} ${override}`
       : this.text(count === 1 ? singularLabel : pluralLabel, { count });
   }
@@ -92,6 +93,7 @@ export class TravelerPicker implements OnInit {
 
   capacityNotice(count: number): string {
     const override = this.copy()['habitaciones']?.['sinTipos'];
+    if (override === '') return '';
     return override ? `${override} (${this.number(count)})`
       : this.text('No hay tipos de habitación con capacidad para {count} personas.', { count });
   }
@@ -100,6 +102,7 @@ export class TravelerPicker implements OnInit {
 
   numbered(key: 'titulo' | 'edad', label: string, number: number): string {
     const override = this.copy()['habitaciones']?.[key];
+    if (override === '') return this.number(number);
     return override ? `${override} ${this.number(number)}` : this.text(label, { number });
   }
 

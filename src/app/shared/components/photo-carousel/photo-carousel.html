@@ -25,13 +25,14 @@
     @if (photo.location && variant()!=='hero') {
       <span class="carousel-location" [ngStyle]="photo.homeStyle ? homeImageTextStyle(photo.homeStyle) : null"><tp-icon name="pin" />{{ photo.location }}</span>
     }
-    @if (variant()==='hero' && (photo.title || photo.description || headline())) {
+    @let captionTitle = headline() ?? photo.title;
+    @if (variant()==='hero' && (captionTitle || photo.description || headlineTemplate())) {
       <div class="carousel-caption" [class.editable-caption]="!!headlineTemplate()">
         @if (eyebrow() || eyebrowTemplate()) {
           <span class="carousel-eyebrow">@if(eyebrowTemplate(); as template){<ng-container *ngTemplateOutlet="template"/>}@else{ {{ eyebrow() }} }</span>
         }
-        @if (photo.title || headline()) {
-          <h2>@if(headlineTemplate(); as template){<ng-container *ngTemplateOutlet="template"/>}@else{ {{ headline() || photo.title }} }</h2>
+        @if (captionTitle || headlineTemplate()) {
+          <h2>@if(headlineTemplate(); as template){<ng-container *ngTemplateOutlet="template"/>}@else{ {{ captionTitle }} }</h2>
         }
         @if (photo.description) {
           <p>{{ photo.description }}</p>

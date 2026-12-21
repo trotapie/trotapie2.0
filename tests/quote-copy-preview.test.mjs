@@ -47,7 +47,11 @@ test('inline editing updates the settings draft, normalizes on blur and restores
   const group=preview.summaryGroup();
   assert.equal(preview.text(group,'titulo'),QUOTE_COPY.resumen.titulo);
   preview.edit(slot,group,'titulo');
-  assert.equal(preview.editing().value,'');
+  assert.equal(preview.editing().value,QUOTE_COPY.resumen.titulo);
+  preview.update(slot,'');
+  preview.finish(slot);
+  assert.deepEqual(changes.at(-1),{group,key:'titulo',value:''});
+  preview.edit(slot,group,'titulo');
   preview.update(slot,'Encuentra tu estancia');
   preview.finish(slot);
   assert.deepEqual(changes.at(-1),{group:'resumenDestino',key:'titulo',value:'Encuentra tu estancia'});

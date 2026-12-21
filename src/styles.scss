@@ -1,3 +1,10 @@
+// Los campos vacíos del administrador conservan su botón de edición.
+:is(tp-public, tp-public-promotions, .quote-editor-shell) {
+  :is(.eyebrow, h1, h2, h3, p, .hotel-quote-note, .home-hero-actions, .hotel-actions, .promotions-support):empty {
+    display: none;
+  }
+}
+
 // Scoped here to keep the quotation component within its stylesheet budget.
 tp-quote-detail {
   .admin-proposal {

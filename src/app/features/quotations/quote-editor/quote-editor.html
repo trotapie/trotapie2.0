@@ -89,7 +89,7 @@
          <tp-field [label]="text('Nombre completo')" forId="quote-name" [required]="true"><input id="quote-name" name="name" [(ngModel)]="name" required autocomplete="name"/></tp-field>
        </div>
         @if(individual){
-          <tp-field [label]="copy()['cliente']?.['whatsapp'] || 'WhatsApp'" forId="quote-phone" [required]="true">
+          <tp-field [label]="copy()['cliente']?.['whatsapp'] ?? 'WhatsApp'" forId="quote-phone" [required]="true">
            <input id="quote-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national"
              [(ngModel)]="phone" #whatsapp="ngModel" [pattern]="whatsappPattern" required
              aria-describedby="quote-whatsapp-help" [attr.aria-invalid]="whatsapp.touched && whatsapp.invalid ? 'true' : null"/>
@@ -184,7 +184,9 @@
      <p>{{summaryText('nota','Las cotizaciones son propuestas. Los precios se confirman con tu asesor.')}}</p>
     @if(individual){
       <p class="quote-summary-help">{{summaryText('preguntaContacto','¿Prefieres hablarlo?')}}
-        <a [href]="helpWhatsApp()" target="_blank" rel="noopener noreferrer">{{summaryText('enlaceWhatsApp','Escríbenos por WhatsApp')}}</a>
+        @if(summaryText('enlaceWhatsApp','Escríbenos por WhatsApp'); as label){
+          <a [href]="helpWhatsApp()" target="_blank" rel="noopener noreferrer">{{label}}</a>
+        }
      </p>
    }
    </aside>

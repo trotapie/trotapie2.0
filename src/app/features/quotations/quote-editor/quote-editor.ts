@@ -44,11 +44,12 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
   }
    countText(count:number,singular:string,plural:string,label:string,inSummary=false){
      const key=count===1?singular:plural;
-     const override=(inSummary && this.summaryFields()?.[key]) || this.copy()['resumen']?.[key];
+     const override=(inSummary ? this.summaryFields()?.[key] : undefined) ?? this.copy()['resumen']?.[key];
+     if(override==='')return new Intl.NumberFormat(this.data.language.language()).format(count);
      return override ? `${new Intl.NumberFormat(this.data.language.language()).format(count)} ${override}` : this.text(label,{count});
    }
    protected summaryText(key:string,fallback:string){
-     return this.summaryFields()?.[key] || this.text(fallback);
+     return this.summaryFields()?.[key] ?? this.text(fallback);
    }
   private changes=new ChangeTracker();
  private draft(){return {name:this.name,treatmentId:this.treatmentId,email:this.email,phone:this.phone,start:this.start,end:this.end,notes:this.notes,destinationId:this.destinationId,employeeId:this.employeeId,party:this.party(),hotels:this.selectedHotels().map(h=>h.id),regimes:this.hotelRegimes,prices:this.hotelPrices};}
@@ -98,7 +99,8 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
       return this.regimeOptions()[hotelId]?.find(option=>option.value===this.hotelRegimes[hotelId])?.label;
     }
     protected summaryPlan(plan:string){
-      const label=this.summaryFields()?.['plan'] || this.copy()['resumen']?.['plan'];
+      const label=this.summaryFields()?.['plan'] ?? this.copy()['resumen']?.['plan'];
+      if(label==='')return plan;
       return label ? `${label}: ${plan}` : this.text('Plan: {plan}',{plan});
     }
    hasMoreHotels(){return this.canChooseDestination && (this.hotelPage+1)*PAGE_SIZE<this.hotelTotal;}

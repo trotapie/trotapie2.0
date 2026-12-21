@@ -23,7 +23,7 @@
         @if (copyEditor()) {
           <span class="accordion-preview" [id]="tabId(tab.key)"><ng-container *ngTemplateOutlet="tabContent"/></span>
         } @else {
-          <button type="button" [id]="tabId(tab.key)" [attr.aria-expanded]="selected() === tab.key" [attr.aria-controls]="panelId(tab.key)" [class.selected]="selected() === tab.key" (click)="select(tab.key)" (keydown)="navigateTabs($event, $index)">
+          <button type="button" [id]="tabId(tab.key)" [attr.aria-label]="!tab.label && tab.copyKey ? copyField(tab.copyKey).fallback : null" [attr.aria-expanded]="selected() === tab.key" [attr.aria-controls]="panelId(tab.key)" [class.selected]="selected() === tab.key" (click)="select(tab.key)" (keydown)="navigateTabs($event, $index)">
             <ng-container *ngTemplateOutlet="tabContent"/>
           </button>
         }
@@ -96,9 +96,15 @@
       <ng-container *ngTemplateOutlet="editor; context:copyField('compartir','share','secondary')"/>
       <span class="preview-quote-action"><ng-container *ngTemplateOutlet="editor; context:copyField('cotizar','quote','primary')"/></span>
     } @else {
-      <button tpButton type="button" icon="pin" [disabled]="!hotel().ubicacion" (click)="locationRequested.emit()">{{ copyText('ubicacion', 'Location') }}</button>
-      <button tpButton type="button" icon="share" [disabled]="sharing()" (click)="share()">{{ copyText('compartir', 'Share hotel') }}</button>
-      <a tpButton variant="primary" icon="quote" [routerLink]="['/solicitar', hotel().id]">{{ copyText('cotizar', 'Request a quote') }}</a>
+      @if(copyText('ubicacion', 'Location'); as label){
+        <button tpButton type="button" icon="pin" [disabled]="!hotel().ubicacion" (click)="locationRequested.emit()">{{label}}</button>
+      }
+      @if(copyText('compartir', 'Share hotel'); as label){
+        <button tpButton type="button" icon="share" [disabled]="sharing()" (click)="share()">{{label}}</button>
+      }
+      @if(copyText('cotizar', 'Request a quote'); as label){
+        <a tpButton variant="primary" icon="quote" [routerLink]="['/solicitar', hotel().id]">{{label}}</a>
+      }
     }
   </div>
 </section>

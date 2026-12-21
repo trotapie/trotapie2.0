@@ -45,7 +45,7 @@ export class PhotoCarousel {
   autoplay = input(true);
   english = input(false);
   variant = input<'gallery' | 'hero' | 'lightbox'>('gallery');
-  headline = input('');
+  headline = input<string>();
   eyebrow = input('');
   eyebrowTemplate = input<TemplateRef<unknown>|null>(null);
   headlineTemplate = input<TemplateRef<unknown>|null>(null);

@@ -25,6 +25,3 @@ export const HOTEL_COPY_STORAGE = {
 
 export const hotelInheritsDestinationCopy = (group: string, key: string) =>
   group === 'ficha' && key === 'ubicacion';
-
-export const hotelAllowsEmptyCopy = (group: string, key: string) =>
-  group === 'informacion' && key === 'antetitulo';

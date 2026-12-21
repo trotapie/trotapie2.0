@@ -60,6 +60,7 @@ test('summary titles translate by step while colors publish unchanged in every l
   assert.deepEqual(next,{
     resumenCliente:{titulo:'Tu próxima aventura',fondo:'#152339'},
     resumenDestino:{titulo:'Elige tu hotel',colorTitulo:'#012345'},
+    resumenRevision:{antetitulo:''},
   });
   assert.throws(()=>cleanCopy({resumenCliente:{fondo:'url(https://example.com)'}}));
   const changed=changedCopy({},next);
@@ -68,6 +69,7 @@ test('summary titles translate by step while colors publish unchanged in every l
   assert.deepEqual(mergeCopyTranslations(next,changed,{},translated),{
     resumenCliente:{titulo:'Your next adventure',fondo:'#152339'},
     resumenDestino:{titulo:'Pick your hotel',colorTitulo:'#012345'},
+    resumenRevision:{antetitulo:''},
   });
 });
 

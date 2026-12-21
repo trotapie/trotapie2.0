@@ -62,7 +62,7 @@
          } @else {
            <ng-template #editPublicText let-group="group" let-key="key" let-fallback="fallback" let-icon="icon" let-variant="variant">
               <tp-inline-copy [value]="textValue(group,key,fallback)" [busy]="saving()" [icon]="icon" [variant]="variant"
-                [allowEmpty]="allowsEmptyText(group,key)"
+                [label]="fallback"
                 (valueChanged)="setText(group,key,$event)"/>
            </ng-template>
             @if(textScreen()==='inicio'){

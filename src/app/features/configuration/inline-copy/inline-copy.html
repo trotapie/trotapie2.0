@@ -1,13 +1,13 @@
 @if(editing(); as field){
   <textarea #editor rows="1" aria-label="Editar texto" [attr.aria-invalid]="!valid(field.value)"
     [maxLength]="limit" [value]="field.value" (input)="update(editor.value)" (blur)="finish()" (keydown)="onKey($event)"></textarea>
+} @else if(!value().trim()){
+  <button type="button" class="copy-text copy-text-empty" [disabled]="busy()"
+    [attr.aria-label]="'Editar: '+(label() || 'Texto opcional')" (click)="edit()"></button>
 } @else if(variant(); as style){
   <button tpButton type="button" class="copy-action" [variant]="style" [icon]="icon()" [disabled]="busy()"
-    [attr.aria-label]="'Editar: '+(value() || 'Texto requerido')" (click)="edit()">{{value() || 'Texto requerido'}}</button>
-} @else if(allowEmpty() && !value().trim()){
-  <button type="button" class="copy-text copy-text-empty" [disabled]="busy()"
-    aria-label="Editar texto opcional" (click)="edit()"></button>
+    [attr.aria-label]="'Editar: '+value()" (click)="edit()">{{value()}}</button>
 } @else {
   <button type="button" class="copy-text" [disabled]="busy()"
-    [attr.aria-label]="'Editar: '+(value() || 'Texto requerido')" (click)="edit()">{{value() || 'Texto requerido'}}</button>
+    [attr.aria-label]="'Editar: '+value()" (click)="edit()">{{value()}}</button>
 }

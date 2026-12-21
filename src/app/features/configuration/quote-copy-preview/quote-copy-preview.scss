@@ -3,6 +3,7 @@
 .extra-copy>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .copy-slot{max-width:100%;min-width:0}
 .copy-trigger[hidden]{display:none}
+.copy-target:empty,.copy-button-label:empty{display:inline-block;min-inline-size:min(6ch,100%);min-block-size:1lh;border-block-end:1px dotted currentColor}
 .copy-target{border:0;background:none;padding:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:inherit;line-height:inherit;max-width:100%;overflow-wrap:anywhere;cursor:pointer}
 .copy-target,.copy-button-label{text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,currentColor 48%,transparent);text-underline-offset:.2em}
 .copy-trigger:is(:hover,:focus-visible) .copy-button-label{text-decoration-color:currentColor}

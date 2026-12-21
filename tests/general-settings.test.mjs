@@ -5,10 +5,12 @@ import ts from 'typescript';
 import {HOTEL_TIME_FIELDS} from '../src/app/features/hotels/models/hotel-editor-model.ts';
 import {normalizarHorarios,resolverHorarios} from '../src/app/data/models/hotel-estancia.interface.ts';
 import {parseTemplate} from '@angular/compiler';
-import {QUOTE_COPY_STORAGE,copyGroups,validCopyField} from '../supabase/functions/_shared/quote-copy.ts';
-import {HOME_COPY,homeAllowsEmptyCopy} from '../supabase/functions/_shared/home-copy.ts';
+import {QUOTE_COPY_STORAGE,copyGroups,isSummaryColor,isSummaryGroup,validCopyField} from '../supabase/functions/_shared/quote-copy.ts';
+import {CIRCUITS_COPY} from '../supabase/functions/_shared/circuits-copy.ts';
+import {PROMOTIONS_COPY} from '../supabase/functions/_shared/promotions-copy.ts';
+import {HOME_COPY} from '../supabase/functions/_shared/home-copy.ts';
 import {DESTINATION_COPY} from '../supabase/functions/_shared/destination-copy.ts';
-import {HOTEL_COPY,hotelAllowsEmptyCopy,hotelInheritsDestinationCopy} from '../supabase/functions/_shared/hotel-copy.ts';
+import {HOTEL_COPY,hotelInheritsDestinationCopy} from '../supabase/functions/_shared/hotel-copy.ts';
 
 const source=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const classCode=(path,name)=>ts.transpile(source(path).slice(source(path).indexOf('export class '+name)).replace('export class','class'),{target:ts.ScriptTarget.ES2022});
@@ -30,8 +32,8 @@ function editor({allowed=true,loadError=false,saveError=false,hotelLoadError=fal
   }};
   const dependencies=[settings,{hasPermission:()=>allowed},{success:()=>{},error:message=>errorToasts.push(message)},hotels,texts];
   const code=classCode('src/app/features/configuration/general-settings/general-settings.ts','GeneralSettings');
-   const groups={cotizacion:copyGroups(QUOTE_COPY_STORAGE),inicio:copyGroups(HOME_COPY),destino:copyGroups(DESTINATION_COPY),hotel:copyGroups(HOTEL_COPY)};
-   const Editor=new Function('inject','signal','computed','protectUnsavedChanges','QuoteSettingsService','AuthService','TpToastService','HotelSettingsService','HOTEL_TIME_FIELDS','QuoteCopyService','TEXT_GROUPS','TEXT_SECTIONS','emptyDraft','validCopyField','homeAllowsEmptyCopy','hotelAllowsEmptyCopy','hotelInheritsDestinationCopy','sessionStorage','SELECTION_KEY',`${code};return GeneralSettings;`)(()=>dependencies.shift(),signal,fn=>fn,(dirty,busy)=>({sync(){},confirm:()=>!busy()&&!dirty()}),null,null,null,null,HOTEL_TIME_FIELDS,null,groups,Object.keys(groups),()=>({saved:null,textos:{},error:''}),validCopyField,homeAllowsEmptyCopy,hotelAllowsEmptyCopy,hotelInheritsDestinationCopy,storage,'test-settings-selection');
+   const groups={cotizacion:copyGroups(QUOTE_COPY_STORAGE),inicio:copyGroups(HOME_COPY),destino:copyGroups(DESTINATION_COPY),hotel:copyGroups(HOTEL_COPY),circuitos:copyGroups(CIRCUITS_COPY),promociones:copyGroups(PROMOTIONS_COPY)};
+   const Editor=new Function('inject','signal','computed','protectUnsavedChanges','QuoteSettingsService','AuthService','TpToastService','HotelSettingsService','HOTEL_TIME_FIELDS','QuoteCopyService','TEXT_GROUPS','TEXT_SECTIONS','emptyDraft','validCopyField','isSummaryGroup','hotelInheritsDestinationCopy','sessionStorage','SELECTION_KEY',`${code};return GeneralSettings;`)(()=>dependencies.shift(),signal,fn=>fn,(dirty,busy)=>({sync(){},confirm:()=>!busy()&&!dirty()}),null,null,null,null,HOTEL_TIME_FIELDS,null,groups,Object.keys(groups),()=>({saved:null,textos:{},error:''}),validCopyField,isSummaryGroup,hotelInheritsDestinationCopy,storage,'test-settings-selection');
   return {page:new Editor(),writes,hotelWrites,textWrites,textSections,errorToasts};
 }
 
@@ -205,7 +207,31 @@ test('settings service updates only the singleton and rejects invalid values bef
   await assert.rejects(service.save(next,previous),/No pudimos guardar/);
 });
 
-test('optional copy saves as an explicit empty override while titles stay required',async()=>{
+for(const [section,defaults] of Object.entries({
+  cotizacion:QUOTE_COPY_STORAGE,inicio:HOME_COPY,destino:DESTINATION_COPY,
+  hotel:HOTEL_COPY,circuitos:CIRCUITS_COPY,promociones:PROMOTIONS_COPY,
+})){
+  test(`every editable text in ${section} can be cleared and saved`,async()=>{
+    const {page,textWrites}=editor();
+    await page.load();
+    page.selectTab('texts');
+    page.selectTextScreen(section);
+    const expected={};
+    for(const [group,fields] of Object.entries(defaults)){
+      for(const key of Object.keys(fields)){
+        if(isSummaryColor(group,key))continue;
+        page.setText(group,key,'');
+        (expected[group]??={})[key]='';
+      }
+    }
+    assert.equal(page.textValid(),true);
+    await page.save();
+    assert.deepEqual(textWrites[0].textos,expected);
+    assert.equal(page.textDirty(),false);
+  });
+}
+
+test('titles and descriptions save as explicit empty overrides, including per-step summaries',async()=>{
   const {page,textWrites}=editor();
   await page.load();
   page.selectTab('texts');
@@ -213,16 +239,19 @@ test('optional copy saves as an explicit empty override while titles stay requir
   page.setText('principal','antetitulo','');
   page.setText('principal','descripcion','   ');
   page.setText('principal','titulo','');
-  assert.equal(page.textValid(),false);
-  page.setText('principal','titulo',HOME_COPY.principal.titulo);
+  assert.equal(page.textValid(),true);
   await page.save();
-  assert.deepEqual(textWrites[0].textos,{principal:{antetitulo:'',descripcion:''}});
+  assert.deepEqual(textWrites[0].textos,{principal:{antetitulo:'',descripcion:'',titulo:''}});
 
   page.selectTextScreen('hotel');
   page.setText('informacion','antetitulo','');
   await page.save();
   assert.deepEqual(textWrites[1].textos,{informacion:{antetitulo:''}});
   assert.equal(page.textValue('informacion','antetitulo',HOTEL_COPY.informacion.antetitulo),'');
+  page.selectTextScreen('cotizacion');
+  page.setText('resumenCliente','titulo','');
+  await page.save();
+  assert.deepEqual(textWrites[2].textos,{resumenCliente:{titulo:''}});
 });
 
 test('editing WhatsApp hours participates in the quote settings save and discard flow',async()=>{

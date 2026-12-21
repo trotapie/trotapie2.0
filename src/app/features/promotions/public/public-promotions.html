@@ -60,7 +60,9 @@
             <ng-container *ngTemplateOutlet="edit; context:field('sin_ofertas','boton','primary')"/>
           } @else {
             <tp-state [title]="copyText(field('sin_ofertas','titulo'))" [message]="copyText(field('sin_ofertas','mensaje'))"/>
-            <a tpButton variant="primary" [href]="notificationLink" target="_blank" rel="noopener noreferrer">{{copyText(field('sin_ofertas','boton'))}}</a>
+            @if(copyText(field('sin_ofertas','boton')); as label){
+              <a tpButton variant="primary" [href]="notificationLink" target="_blank" rel="noopener noreferrer">{{label}}</a>
+            }
           }
         </div>
       } @else if (!filtered().length) {

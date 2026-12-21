@@ -29,13 +29,19 @@
               <ng-container *ngTemplateOutlet="editor; context:homeField('principal','boton','globe','primary')"/>
               <ng-container *ngTemplateOutlet="editor; context:homeField('principal','cotizar','quote','secondary')"/>
             } @else {
-              <a tpButton variant="primary" icon="globe" href="/#destinos" (click)="navigateDestinations($event)">{{homeText('principal','boton','Find your next trip')}}</a>
-              <a tpButton icon="quote" routerLink="/cotizar">{{homeText('principal','cotizar','Request a quote')}}</a>
+              @if(homeText('principal','boton','Find your next trip'); as label){
+                <a tpButton variant="primary" icon="globe" href="/#destinos" (click)="navigateDestinations($event)">{{label}}</a>
+              }
+              @if(homeText('principal','cotizar','Request a quote'); as label){
+                <a tpButton icon="quote" routerLink="/cotizar">{{label}}</a>
+              }
             }
           </div>
+          @if(homeEditor() || homeText('principal','nota','Destinations for every way of travelling.')){
           <div class="hero-small-note">
             <tp-icon name="heart" /><span><ng-container *ngTemplateOutlet="homeCopy; context:{group:'principal',key:'nota',en:'Destinations for every way of travelling.'}"/></span>
           </div>
+          }
         </div>
         <div class="public-hero-photo">
           <tp-photo-carousel
@@ -108,8 +114,8 @@
              @if (mode === 'hotel') {
                @if(hotelEditor(); as editor){
                  <span class="preview-hotel-action"><ng-container *ngTemplateOutlet="editor; context:hotelField('cotizar')"/></span>
-                } @else {
-                  <a tpButton variant="primary" icon="quote" [routerLink]="['/solicitar', id]">{{hotelText('cotizar','Request a quote')}}</a>
+                } @else if(hotelText('cotizar','Request a quote'); as label){
+                  <a tpButton variant="primary" icon="quote" [routerLink]="['/solicitar', id]">{{label}}</a>
                 }
                  <small class="hotel-quote-note"><ng-container *ngTemplateOutlet="hotelLabel; context:{key:'notaCotizacion',en:'Free, with no obligation.'}"/></small>
              } @else if (!destinationEditor() && page().items.length) {
@@ -126,6 +132,7 @@
                   tpButton
                   variant="quiet"
                   icon="pin"
+                  [attr.aria-label]="(mode === 'hotel' ? hotelText('ubicacion','View location') : destinationText('ubicacion','View location')) || text('Ver ubicación','View location')"
                   type="button"
                   (click)="mapOpen.set(true)"
                 >
@@ -328,6 +335,7 @@
             ><button
               tpButton
               [variant]="type() === 'NACIONAL' ? 'primary' : 'secondary'"
+              [attr.aria-label]="homeText('filtros','mexico','Mexico') || text('México','Mexico')"
               icon="pin"
               (click)="changeType('NACIONAL')"
             >
@@ -335,6 +343,7 @@
             ><button
               tpButton
               [variant]="type() === 'INTERNACIONAL' ? 'primary' : 'secondary'"
+              [attr.aria-label]="homeText('filtros','mundo','The world') || text('El mundo','The world')"
               icon="globe"
               (click)="changeType('INTERNACIONAL')"
             >
@@ -479,7 +488,7 @@
   @let field = circuitField('sin_circuitos','boton','primary');
   @if(circuitEditor(); as edit){
     <ng-container *ngTemplateOutlet="edit; context:field"/>
-  } @else {
+  } @else if(circuitText(field)){
     <a tpButton variant="primary" [href]="circuitWhatsApp(name)" target="_blank" rel="noopener noreferrer">{{circuitText(field)}}</a>
   }
 </ng-template>
@@ -491,7 +500,7 @@
       <ng-container *ngTemplateOutlet="edit; context:field"/>
     } @else {
       <a tpButton variant="primary" icon="arrow" [routerLink]="['/circuito',circuit.id]"
-        [attr.aria-label]="circuitText(field) + ': ' + circuit.nombre">{{circuitText(field)}}</a>
+        [attr.aria-label]="circuitText(field) ? circuitText(field) + ': ' + circuit.nombre : circuit.nombre">{{circuitText(field)}}</a>
     }
   </div>
 </ng-template>

@@ -1,0 +1,1 @@
+SET LOCAL lock_timeout = '5s'; ALTER TABLE public.solicitudes_cotizacion DROP CONSTRAINT solicitudes_cotizacion_tipo_habitacion_fkey, ADD CONSTRAINT solicitudes_cotizacion_tipo_habitacion_fkey FOREIGN KEY (tipo_habitacion) REFERENCES public.tipos_habitacion(id) ON DELETE SET NULL;
