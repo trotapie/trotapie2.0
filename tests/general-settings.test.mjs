@@ -30,8 +30,8 @@ function editor({allowed=true,loadError=false,saveError=false,hotelLoadError=fal
     if(textSaveError)throw new Error('No se pudo traducir');
     return {...value,version:value.version+1};
   }};
-  const dependencies=[settings,{hasPermission:()=>allowed},{success:()=>{},error:message=>errorToasts.push(message)},hotels,texts];
-  const code=classCode('src/app/features/configuration/general-settings/general-settings.ts','GeneralSettings');
+  const dependencies=[settings,{hasPermission:()=>allowed},{success:()=>{},error:message=>errorToasts.push(message)},hotels,texts,{load:async()=>{},dirty:()=>false}];
+  const code='const FooterDraft=null;'+classCode('src/app/features/configuration/general-settings/general-settings.ts','GeneralSettings');
    const groups={cotizacion:copyGroups(QUOTE_COPY_STORAGE),inicio:copyGroups(HOME_COPY),destino:copyGroups(DESTINATION_COPY),hotel:copyGroups(HOTEL_COPY),circuitos:copyGroups(CIRCUITS_COPY),promociones:copyGroups(PROMOTIONS_COPY)};
    const Editor=new Function('inject','signal','computed','protectUnsavedChanges','QuoteSettingsService','AuthService','TpToastService','HotelSettingsService','HOTEL_TIME_FIELDS','QuoteCopyService','TEXT_GROUPS','TEXT_SECTIONS','emptyDraft','validCopyField','isSummaryGroup','hotelInheritsDestinationCopy','sessionStorage','SELECTION_KEY',`${code};return GeneralSettings;`)(()=>dependencies.shift(),signal,fn=>fn,(dirty,busy)=>({sync(){},confirm:()=>!busy()&&!dirty()}),null,null,null,null,HOTEL_TIME_FIELDS,null,groups,Object.keys(groups),()=>({saved:null,textos:{},error:''}),validCopyField,isSummaryGroup,hotelInheritsDestinationCopy,storage,'test-settings-selection');
   return {page:new Editor(),writes,hotelWrites,textWrites,textSections,errorToasts};

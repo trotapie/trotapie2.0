@@ -2142,6 +2142,12 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "de": "Sie akzeptieren den",
     "pt": "Você aceita o"
   },
+  "Hoteles en {destino}": {"en":"Hotels in {destino}","fr":"Hôtels à {destino}","de":"Hotels in {destino}","pt":"Hotéis em {destino}"},
+  "Términos": {"en":"Terms","fr":"Conditions","de":"Bedingungen","pt":"Termos"},
+  "Síguenos": {"en":"Follow us","fr":"Suivez-nous","de":"Folgen Sie uns","pt":"Siga-nos"},
+  "Tu agencia de viajes con asesor": {"en":"Your travel agency with a personal advisor","fr":"Votre agence de voyages avec conseiller","de":"Ihr Reisebüro mit persönlicher Beratung","pt":"Sua agência de viagens com consultor"},
+  "Habla con un asesor": {"en":"Talk to an advisor","fr":"Parlez à un conseiller","de":"Lassen Sie sich beraten","pt":"Fale com um consultor"},
+  "Hoteles populares": {"en":"Popular hotels","fr":"Hôtels populaires","de":"Beliebte Hotels","pt":"Hotéis populares"},
   "Aviso de privacidad": {
     "en": "Privacy notice",
     "fr": "Avis de confidentialité",

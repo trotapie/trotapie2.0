@@ -149,7 +149,7 @@
         <div class="dialog-actions">@if(step()>0){<button tpButton icon="left" type="button" [disabled]="busy()" (click)="step.set(step()-1)">{{text(individual && step()===1 ? 'Atrás' : 'Anterior')}}</button>}@if(step()<2){<button tpButton icon="right" variant="primary" type="button" [disabled]="firstStepIncomplete || form.invalid || !configuredRoomsValid() || (usesAccountAdvisor && !employeeId) || (step()===1 && !regimesReady())" [attr.aria-describedby]="firstStepIncomplete ? 'quote-continue-help' : null" (click)="next()">{{text('Continuar')}}</button>}@else{<button tpButton icon="check" variant="primary" type="submit" [busy]="busy()" [disabled]="busy()||preview||!configuredRoomsValid()" [attr.aria-describedby]="individual ? 'quote-privacy-notice' : null">{{busy() ? text('Registrando…') : individual ? sharedText('Crear propuesta',individualCopy.acciones.guardar) : text('Crear propuesta')}}</button>}</div>
        @if(individual && step()===2){
        <p class="quote-privacy-notice" id="quote-privacy-notice">{{text('Aceptas el')}}
-        <a [href]="privacyNoticeUrl" target="_blank" rel="noopener noreferrer">{{text('Aviso de privacidad')}}</a>
+        <a [href]="footer.privacyUrl()" target="_blank" rel="noopener noreferrer">{{text('Aviso de privacidad')}}</a>
        </p>
       }
    </section>

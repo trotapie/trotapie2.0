@@ -23,6 +23,8 @@ import {QuoteCopyPreview} from '../quote-copy-preview/quote-copy-preview';
 import {PublicPage} from '../../public/explore/public';
 import {PublicPromotions} from '../../promotions/public/public-promotions';
 import {InlineCopy} from '../inline-copy/inline-copy';
+import {FooterDraft} from '../footer-editor/footer-draft';
+import {FooterEditor} from '../footer-editor/footer-editor';
 
 const TEXT_GROUPS = {
   cotizacion: copyGroups(QUOTE_COPY_STORAGE), inicio: copyGroups(HOME_COPY), destino: copyGroups(DESTINATION_COPY),
@@ -30,13 +32,14 @@ const TEXT_GROUPS = {
 };
 const TEXT_SECTIONS = ['cotizacion', 'inicio', 'destino', 'hotel', 'circuitos', 'promociones'] as const;
 const SELECTION_KEY = 'trotapie-general-settings-selection';
-type SettingsTab = 'quotes'|'hotels'|'texts';
+type SettingsTab = 'quotes'|'hotels'|'texts'|'footer';
 type TextDraft = {saved: QuoteCopySnapshot|null; textos: CopyBlock; error: string};
 const emptyDraft = (): TextDraft => ({saved: null, textos: {}, error: ''});
 
 @Component({
   selector:'tp-general-settings',
-  imports:[FormsModule, RouterLink, UiTextPipe, Button, Field, State, QuoteCopyPreview, PublicPage, PublicPromotions, InlineCopy],
+  imports:[FormsModule, RouterLink, UiTextPipe, Button, Field, State, QuoteCopyPreview, PublicPage, PublicPromotions, InlineCopy, FooterEditor],
+  providers:[FooterDraft],
   templateUrl:'./general-settings.html',
   styleUrl:'./general-settings.scss',
 })
@@ -46,6 +49,7 @@ export class GeneralSettings implements OnInit {
   private readonly toast=inject(TpToastService);
   private readonly hotelSettings=inject(HotelSettingsService);
   private readonly quoteCopy=inject(QuoteCopyService);
+  readonly footer=inject(FooterDraft);
   readonly tab=signal<SettingsTab>('quotes');
   readonly textScreen=signal<CopySection>('cotizacion');
   readonly quoteStep=signal(0);
@@ -110,10 +114,10 @@ export class GeneralSettings implements OnInit {
   readonly hours=signal<HotelHorarios>({});
   readonly hotelDirty=computed(()=>this.savedHours()!==null&&this.timeFields.some(field=>(this.hours()[field.key]||'')!==(this.savedHours()![field.key]||'')));
   readonly hotelValid=computed(()=>Object.values(this.hours()).every(value=>!value||/^([01]\d|2[0-3]):[0-5]\d$/.test(value)));
-  readonly activeDirty=computed(()=>this.tab()==='texts'?this.textDirty():this.tab()==='hotels'?this.hotelDirty():this.quoteDirty());
-   readonly activeValid=computed(()=>this.tab()==='texts'?this.textValid():this.tab()==='hotels'?this.hotelValid():this.valid()&&this.whatsAppHours().trim().length<=300);
-  readonly activeError=computed(()=>this.tab()==='texts'?this.textError():this.tab()==='hotels'?this.hotelError():this.error());
-  readonly activeReady=computed(()=>this.tab()==='texts'?!!this.savedTexts():this.tab()==='hotels'?!!this.savedHours():!!this.saved());
+  readonly activeDirty=computed(()=>this.tab()==='footer'?this.footer.dirty():this.tab()==='texts'?this.textDirty():this.tab()==='hotels'?this.hotelDirty():this.quoteDirty());
+  readonly activeValid=computed(()=>this.tab()==='footer'?!this.footer.problem()&&!this.footer.checking():this.tab()==='texts'?this.textValid():this.tab()==='hotels'?this.hotelValid():this.valid()&&this.whatsAppHours().trim().length<=300);
+  readonly activeError=computed(()=>this.tab()==='footer'?this.footer.error():this.tab()==='texts'?this.textError():this.tab()==='hotels'?this.hotelError():this.error());
+  readonly activeReady=computed(()=>this.tab()==='footer'?!!this.footer.saved():this.tab()==='texts'?!!this.savedTexts():this.tab()==='hotels'?!!this.savedHours():!!this.saved());
   readonly loading=signal(true);
   readonly saving=signal(false);
   readonly error=signal('');
@@ -126,13 +130,13 @@ export class GeneralSettings implements OnInit {
      const saved=this.saved();
      return !!saved&&(this.maxRooms()!==saved.maxRooms||this.maxPeoplePerRoom()!==saved.maxPeoplePerRoom||this.whatsAppHours().trim()!==saved.whatsAppHours);
    });
-  readonly dirty=computed(()=>this.quoteDirty()||this.hotelDirty()||this.anyTextDirty());
+  readonly dirty=computed(()=>this.quoteDirty()||this.hotelDirty()||this.anyTextDirty()||this.footer.dirty());
   private readonly pending=protectUnsavedChanges(()=>this.dirty(),()=>this.saving());
 
   constructor(){
     try{
       const selection=JSON.parse(sessionStorage.getItem(SELECTION_KEY) ?? 'null');
-      if(selection?.tab==='quotes'||selection?.tab==='hotels'||selection?.tab==='texts'){
+      if(selection?.tab==='quotes'||selection?.tab==='hotels'||selection?.tab==='texts'||selection?.tab==='footer'){
         this.tab.set(selection.tab);
       }
       const screen=TEXT_SECTIONS.find(section=>section===selection?.textScreen);
@@ -175,6 +179,7 @@ export class GeneralSettings implements OnInit {
     this.loading.set(true);this.error.set('');
     this.hotelError.set('');
     await Promise.all([
+      this.footer.load(),
       this.quoteDirty()?Promise.resolve():this.settings.load().then(limits=>this.apply(limits)).catch(error=>this.error.set(error instanceof Error?error.message:'No pudimos cargar la configuración general.')),
       this.hotelDirty()?Promise.resolve():this.hotelSettings.load().then(hours=>this.applyHours(hours)).catch(error=>this.hotelError.set(error instanceof Error?error.message:'No pudimos cargar los horarios generales.')),
       ...TEXT_SECTIONS.filter(section=>!this.isTextDirty(section)).map(async section=>{
@@ -193,6 +198,7 @@ export class GeneralSettings implements OnInit {
   setHour(key:keyof HotelHorarios,value:string){this.hours.set({...this.hours(),[key]:value});}
   reset(){
     if(this.saving())return;
+    if(this.tab()==='footer')return this.footer.reset();
     if(this.tab()==='texts'&&this.savedTexts())this.applyTexts(this.textScreen(),this.savedTexts()!);
     else if(this.tab()==='hotels'&&this.savedHours()){this.applyHours(this.savedHours()!);this.hotelError.set('');}
     else if(this.tab()==='quotes'&&this.saved()){this.apply(this.saved()!);this.error.set('');}
@@ -202,6 +208,11 @@ export class GeneralSettings implements OnInit {
     this.saving.set(true);this.error.set('');this.pending.sync();
     const section=this.textScreen();
     try{
+      if(this.tab()==='footer'){
+        await this.footer.save();
+        this.toast.success('Pie de página guardado.');
+        return;
+      }
       if(this.tab()==='texts'){
         this.updateTextDraft(section,{error:''});
         this.applyTexts(section,await this.quoteCopy.save({version:this.savedTexts()!.version,textos:this.textOverrides()},section));
@@ -218,7 +229,8 @@ export class GeneralSettings implements OnInit {
       this.toast.success('Configuración de '+(this.tab()==='hotels'?'hoteles':'cotizaciones')+' guardada.');
     }catch(error){
       const message=error instanceof Error?error.message:'No pudimos guardar la configuración general.';
-      if(this.tab()==='texts')this.toast.error(message);
+      if(this.tab()==='footer')this.footer.error.set(message);
+      else if(this.tab()==='texts')this.toast.error(message);
       else (this.tab()==='hotels'?this.hotelError:this.error).set(message);
     }
     finally{this.saving.set(false);this.pending.sync();}

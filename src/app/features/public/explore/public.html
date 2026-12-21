@@ -11,7 +11,7 @@
     [class.catalog-scroll-area]="!isCopyPreview() && (mode==='home'||mode==='destinos'||mode==='hoteles')"
     [class.home-copy-pending]="copyPending()"
     [inert]="copyPending()" (scroll)="updateActiveSection()">
-     @if (mode !== 'home' && mode !== 'destino' && mode !== 'hotel' && mode !== 'circuitos' && mode !== 'circuito' && mode !== 'promociones' && !(mode === 'hoteles' && id)) {
+     @if (mode !== 'home' && mode !== 'destinos' && mode !== 'destino' && mode !== 'hotel' && mode !== 'circuitos' && mode !== 'circuito' && mode !== 'promociones' && !(mode === 'hoteles' && id)) {
       <tp-back-button [label]="text('Regresar', 'Back')" />
     }
     @if (mode === 'home') {
@@ -460,12 +460,12 @@
          }
        </section>
      }
-  </div>
-  @if(showBackToTop()&&!isCopyPreview()&&!copyPending()){
+   @if(!isCopyPreview()){<tp-public-footer />}
+   </div>
+   @if(showBackToTop()&&!isCopyPreview()&&!copyPending()){
     <button tpButton type="button" class="back-to-top" icon="chevron-up" aria-controls="main-content" (click)="backToTop()">{{text('Volver arriba','Back to top')}}</button>
   }
   </div>
-  @if(!isCopyPreview()){<tp-public-footer [english]="data.language.language() === 'en'" />}
 </div>
 <ng-template #homeCopy let-group="group" let-key="key" let-en="en">
   @if(homeEditor(); as editor){<ng-container *ngTemplateOutlet="editor; context:homeField(group,key)"/>}

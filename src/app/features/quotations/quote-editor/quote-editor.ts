@@ -7,7 +7,7 @@ import {quoteSummaryColors} from '../models/quote-summary-colors';
 import {quoteAdminSegment} from '../models/quote-route';
 import {agencyWhatsAppUrl} from '../models/quote-whatsapp';
 import {formatQuoteStay} from '../models/quote-stay-dates';
-import {ClientService} from '../../../core/services/client.service';
+import {FooterService} from '../../../core/services/footer.service';
 import {DEFAULT_ROOM_LIMITS} from '../models/room';
 import {allocatedRooms, hasAllocatedParty, type TravelParty} from '../models/traveler-distribution';
 import {TravelerPicker} from '../components/traveler-picker/traveler-picker';
@@ -73,7 +73,7 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
    step=signal(0);busy=signal(false);loading=signal(true);loadingHotels=signal(false);error=signal('');success=signal(false);destinations=signal<TravelRecord[]>([]);hotels=signal<TravelRecord[]>([]);selectedHotels=signal<TravelRecord[]>([]);regimeOptions=signal<Record<string,TpSelectSearchOption[]>>({});regimeLoading=signal<Record<string,boolean>>({});regimeErrors=signal<Record<string,string>>({});employees=signal<any[]>([]);today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date());name='';email='';phone='';start='';end='';notes='';destinationId:number|null=null;employeeId:number|null=null;hotelRegimes:Record<string,number|null>={};hotelPrices:Record<string,number|null>={};hotelPage=0;hotelTotal=0;nightCount(){return nights(this.start,this.end);}
     protected readonly hotelRequest=this.publicRequest && !this.publicCatalogRequest;
     protected readonly requestHotel=computed(()=>this.hotelRequest ? this.hotels()[0] : undefined);
-    protected readonly privacyNoticeUrl=inject(ClientService).privacyNoticeUrl;
+    protected readonly footer=inject(FooterService);
     protected readonly headerTitle=computed(()=>{
       if(this.individual && this.success())return this.text('¡Listo, {nombre}!',{nombre:this.name.trim()});
       const hotelName=this.requestHotel()?.title?.trim();
@@ -137,6 +137,7 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
     ...this.treatments().map(treatment=>({value:treatment.id,label:`${treatment.abreviacion} — ${treatment.nombre}`})),
   ]);
   async ngOnInit(){try{
+    if(this.individual)void this.footer.load().catch(()=>{ /* Keep the original PDF when settings are unavailable. */ });
     const {whatsAppHours,...limits}=await this.settings.load();
     this.roomLimits.set(limits);
     this.contactHours.set(whatsAppHours);

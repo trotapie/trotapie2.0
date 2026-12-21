@@ -1,24 +1,78 @@
-<footer class="site-footer">
-  <div class="footer-legal">
-    <span>Trotapie © {{ year }}</span>
-    <button class="privacy-link" type="button" (click)="openPrivacy()">{{ text('Aviso de privacidad', 'Privacy notice') }}</button>
+@if(ready() || preview()){
+@let f=config();
+@let company=f.showBrand && (f.brand || f.description);
+@let contact=f.showContact && (f.phone || f.email || f.hours);
+<ng-template #edit let-key let-label="label">
+  @if(editing()){
+    <button type="button" class="edit-block" [attr.aria-label]="'Editar '+label" [attr.aria-pressed]="editing()===key"
+      (click)="selectSection.emit(key)"><span>{{label}} <tp-icon name="edit"/></span></button>
+  }
+</ng-template>
+<footer [class.editing]="editing()" [class.preview]="preview()" [inert]="!!preview()&&!editing()">
+  <div class="footer-columns">
+    @if(company || editing()){
+      <section>
+        <ng-container *ngTemplateOutlet="edit;context:{$implicit:'brand',label:'Empresa'}"/>
+        @if(company){
+        @if(f.brand){<h2>{{f.brand}}</h2>}
+        @if(f.description){<p>{{f.description}}</p>}
+        } @else {<span>{{f.showBrand?'Agrega el nombre o la descripción':'Sección oculta'}}</span>}
+      </section>
+    }
+    @if(contact || editing()){
+      <section>
+        <ng-container *ngTemplateOutlet="edit;context:{$implicit:'contact',label:'Contacto'}"/>
+        @if(contact){
+        @if(f.contact){<h2>{{f.contact}}</h2>}
+        @if(f.phone){<a [inert]="!!preview()" [href]="'tel:'+f.phone">{{f.phone}}</a>}
+        @if(f.email){<a [inert]="!!preview()" [href]="'mailto:'+f.email">{{f.email}}</a>}
+        @if(f.hours){<p>{{f.hours}}</p>}
+        } @else {<span>{{f.showContact?'Agrega teléfono, correo u horario':'Sección oculta'}}</span>}
+      </section>
+    }
+    @if(destinations().length || editing()){
+      <section>
+        <ng-container *ngTemplateOutlet="edit;context:{$implicit:'popular',label:'Hoteles populares'}"/>
+        @if(destinations().length){
+        @if(f.popular){<h2>{{f.popular}}</h2>}
+        @for(destination of destinations();track destination.id){
+          <a [inert]="!!preview()" [routerLink]="['/hoteles',destination.id]">{{hotelLabel(destination.nombre)}}</a>
+        }
+        } @else {<span>{{f.showPopular?'Sin destinos para mostrar':'Sección oculta'}}</span>}
+      </section>
+    }
   </div>
+  <div class="site-footer">
+  <div class="footer-legal">
+    <ng-container *ngTemplateOutlet="edit;context:{$implicit:'legal',label:'Información legal'}"/>
+    <span>© {{ year }} {{f.brand}}</span>
+    <button [inert]="!!preview()" class="privacy-link" type="button" (click)="openPrivacy()">{{ text('Aviso de privacidad', 'Privacy notice') }}</button>
+    @if(f.terms){<a [inert]="!!preview()" [href]="f.terms" target="_blank" rel="noopener noreferrer">{{text('Términos','Terms')}}</a>}
+    @if(f.rnt){<span>RNT {{f.rnt}}</span>}
+  </div>
+  @if(socials().length || editing()){
   <div class="footer-socials">
-    <span>{{ text('Síguenos', 'Follow us') }}</span>
-    <nav [attr.aria-label]="text('Redes sociales de Trotapie', 'Trotapie social networks')">
-      @for(social of socials;track social.name){
+    <ng-container *ngTemplateOutlet="edit;context:{$implicit:'social',label:'Redes sociales'}"/>
+    @if(socials().length){
+    <span>{{text('Síguenos','Follow us')}}</span>
+    <nav [inert]="!!preview()" [attr.aria-label]="text('Redes sociales de Trotapie', 'Trotapie social networks')">
+      @for(social of socials();track social.name){
         <a [href]="social.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="social.name" [attr.title]="social.name" class="social-link">
-          <img [src]="'/social/'+social.icon+'.svg'" alt="" aria-hidden="true" />
+          <img [src]="'/social/'+social.key+'.svg'" alt="" aria-hidden="true" />
         </a>
       }
     </nav>
+    } @else {<span>Agrega un enlace para mostrar la red</span>}
+  </div>
+  }
   </div>
 </footer>
+}
 <tp-dialog [open]="privacyOpen()" [title]="text('Aviso de privacidad', 'Privacy notice')" (closed)="privacyOpen.set(false)">
   @if(privacyLoading()) {
     <p role="status">{{ text('Consultando el documento…', 'Opening the document…') }}</p>
   } @else if(privacyAvailable()) {
-    <a tpButton icon="quote" variant="primary" [href]="privacyUrl" target="_blank" rel="noopener noreferrer">{{ text('Abrir aviso de privacidad', 'Open privacy notice') }}</a>
+    <a tpButton icon="quote" variant="primary" [href]="privacyUrl()" target="_blank" rel="noopener noreferrer">{{ text('Abrir aviso de privacidad', 'Open privacy notice') }}</a>
   } @else {
     <p role="status">{{ text('El documento no está disponible por el momento. Intenta de nuevo más tarde.', 'The document is temporarily unavailable. Please try again later.') }}</p>
   }

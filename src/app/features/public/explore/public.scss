@@ -312,7 +312,7 @@
   }
 }
 
-/* Only main scrolls; the header and footer occupy their own rows. */
+/* The footer scrolls with the content. */
 .public-scroll-region{position:relative;display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 .back-to-top{position:absolute;right:16px;bottom:16px;z-index:5;min-height:44px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 16px #00000014;font-size:12px}
 .public-scroll-region > .public-main {

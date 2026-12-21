@@ -8,11 +8,12 @@
     <button tpButton type="button" variant="primary" icon="check" [busy]="saving()" [disabled]="loading()||saving()||!activeDirty()||!activeValid()" (click)="save()">Guardar cambios</button>
   </div>
 </header>
-<p class="settings-description">{{'Administra los textos del sitio, los límites de cotizaciones y los horarios predeterminados de los hoteles.' | uiText}}</p>
+<p class="settings-description">{{'Administra los textos y el pie de página del sitio, los límites de cotizaciones y los horarios de los hoteles.' | uiText}}</p>
 <div class="settings-tabs filter-options" role="group" aria-label="Secciones de configuración">
   <button tpButton icon="quote" [variant]="tab()==='quotes'?'primary':'secondary'" [attr.aria-pressed]="tab()==='quotes'" [disabled]="saving()" (click)="selectTab('quotes')">Cotizaciones @if(quoteDirty()){<span aria-label="Cambios sin guardar">•</span>}</button>
   <button tpButton icon="clock" [variant]="tab()==='hotels'?'primary':'secondary'" [attr.aria-pressed]="tab()==='hotels'" [disabled]="saving()" (click)="selectTab('hotels')">Hoteles @if(hotelDirty()){<span aria-label="Cambios sin guardar">•</span>}</button>
   <button tpButton icon="edit" [variant]="tab()==='texts'?'primary':'secondary'" [attr.aria-pressed]="tab()==='texts'" [disabled]="saving()" (click)="selectTab('texts')">Textos @if(anyTextDirty()){<span aria-label="Cambios sin guardar">•</span>}</button>
+  <button tpButton icon="globe" [variant]="tab()==='footer'?'primary':'secondary'" [attr.aria-pressed]="tab()==='footer'" [disabled]="saving()" (click)="selectTab('footer')">Footer @if(footer.dirty()){<span aria-label="Cambios sin guardar">•</span>}</button>
 </div>
 @if(tab()==='texts'){
   <div class="settings-screen-selector">
@@ -34,7 +35,9 @@
     <tp-state mode="error" title="Configuración no disponible" message="Revisa la configuración de esta sección en la base de datos de este ambiente." (retry)="load()"/>
   } @else {
      <form [class.panel]="tab()!=='texts'" [class.settings-panel]="tab()!=='texts'" (ngSubmit)="save()">
-      @if(tab()==='quotes'){
+      @if(tab()==='footer'){
+        <tp-footer-editor [busy]="saving()"/>
+      } @else if(tab()==='quotes'){
         <div class="panel-heading"><div><h2>Límites de cotizaciones</h2><p>Una misma configuración para las solicitudes del sitio público y las cotizaciones del equipo.</p></div></div>
         <fieldset [disabled]="saving()" class="settings-fields">
           <legend class="sr-only">Límites de habitaciones y personas</legend>

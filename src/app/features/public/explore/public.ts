@@ -402,6 +402,19 @@ export class PublicPage implements OnInit, OnDestroy {
       this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(()=>void this.load());
       return;
     }
+    if(this.mode==='hoteles'&&this.id){
+      let current=this.id;
+      this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(()=>{
+        if(current===this.id)return;
+        this.saveBrowseState();
+        current=this.id;
+        this.browseKey=`/hoteles/${current}`;
+        this.hotelFilters.set(emptyPublicHotelFilters());
+        this.search.set('');
+        this.pendingScroll.set(0);
+        void this.load();
+      });
+    }
     const group = this.mode === 'destinos'
       ? DESTINATION_GROUPS.find(group => group.key === this.route.snapshot.queryParamMap.get('grupo')) : undefined;
     const requestedType = group?.key === 'internacionales' ? 'INTERNACIONAL' : 'NACIONAL';

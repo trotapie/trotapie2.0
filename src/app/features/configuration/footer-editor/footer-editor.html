@@ -1,0 +1,143 @@
+@let f=draft.config();
+<div class="overview" #overview>
+  <div class="heading">
+    <div><h2>Pie de página</h2>
+      <p>{{previewOnly()?'Así se verá en español al guardar los cambios.':'Selecciona un bloque para editarlo. Los cambios se muestran aquí al instante.'}}</p>
+    </div>
+    <button type="button" tpButton [icon]="previewOnly()?'edit':'eye'" (click)="previewOnly.set(!previewOnly())">{{previewOnly()?'Volver a editar':'Vista previa'}}</button>
+  </div>
+  <div class="preview" [inert]="busy()">
+    <tp-public-footer [preview]="draft.preview()" [editing]="previewOnly()?null:section()" (selectSection)="select($event)"/>
+  </div>
+</div>
+<div #fields tabindex="-1" class="editor" [hidden]="previewOnly()" [attr.aria-label]="names[section()]" role="region">
+<div class="heading">
+  <h3>{{names[section()]}}</h3>
+  <button class="back" type="button" tpButton variant="quiet" icon="chevron-up" (click)="back()">Ver bloques</button>
+</div>
+@for(group of groups;track group.toggle){
+  @if(section()===group.key){
+  <fieldset [disabled]="busy()">
+    <label class="check switch"><input role="switch" type="checkbox" [checked]="f[group.toggle]" (change)="draft.change(group.toggle,!f[group.toggle])"/> Mostrar sección</label>
+    @if(!f[group.toggle]){<p>La sección está oculta. Puedes editarla y mostrarla más adelante.</p>}
+    <div class="fields">
+      @for(field of group.fields;track field[0]){
+        <label>{{field[1]}}<input [type]="field[0]==='email'?'email':field[0]==='phone'?'tel':'text'" maxlength="300" [placeholder]="field[2]" [name]="field[0]" [ngModel]="f[field[0]]" (ngModelChange)="draft.change(field[0],$event)"/></label>
+      }
+    </div>
+    @if(group.key==='contact' && f.showContact && !f.phone && !f.email && !f.hours){
+      <p>Agrega al menos un dato de contacto para que aparezca en el sitio.</p>
+    }
+  </fieldset>
+  }
+}
+@if(section()==='popular'){
+<fieldset [disabled]="busy()">
+  <label class="check switch"><input role="switch" type="checkbox" [checked]="f.showPopular" (change)="draft.change('showPopular',!f.showPopular)"/> Mostrar sección</label>
+  @if(f.showPopular){
+    <div class="modes" role="group" aria-label="Selección de destinos">
+      @for(mode of modes;track mode.key){
+        <button type="button" [attr.aria-pressed]="f.mode===mode.key" (click)="draft.change('mode',mode.key)">
+          <tp-icon [name]="mode.icon"/><strong>{{mode.name}}</strong>
+          @if(f.mode===mode.key){<tp-icon name="check-circle"/>}
+          <span>{{mode.hint}}</span>
+        </button>
+      }
+    </div>
+    <div class="fields">
+      <label>Título<input type="text" name="popular" maxlength="300" [ngModel]="f.popular" (ngModelChange)="draft.change('popular',$event)"/></label>
+      <tp-select-search label="Máximo de destinos" name="count" [options]="counts"
+        [showSearch]="false" [showClear]="false" [disabled]="busy()"
+        [ngModel]="f.count" (ngModelChange)="draft.change('count',$event)"/>
+      @if(f.mode!=='manual'){
+        <tp-select-search label="Rotación" name="rotation" [options]="rotations"
+          [showSearch]="false" [showClear]="false" [disabled]="busy()"
+          [ngModel]="f.rotation" (ngModelChange)="draft.change('rotation',$event)"/>
+      }
+    </div>
+    <p role="status">Se muestran {{draft.preview().destinations.length}} de {{f.count}} destinos posibles. Solo participan destinos activos con hoteles activos.</p>
+    @if(draft.destinationsError()){
+      <div class="row" role="alert">No pudimos cargar los destinos.
+        <button tpButton type="button" variant="quiet" (click)="draft.loadDestinations()">Reintentar</button>
+      </div>
+    }
+    @if(f.mode!=='automatic'){
+      <tp-multiselect name="pinned" label="Destinos fijos" placeholder="Seleccionar destinos fijos"
+        searchPlaceholder="Buscar destino" emptyMessage="No hay destinos que coincidan."
+        [options]="fixedOptions()" [disabled]="busy()"
+        [ngModel]="f.pinned" (ngModelChange)="setFixed($event)"/>
+      @for(id of f.pinned;track id){
+        <div class="row">
+          <span>{{$index+1}}. {{name(id)}}</span>
+          <button tpButton type="button" variant="icon" icon="chevron-up" [attr.aria-label]="'Subir '+name(id)" [disabled]="$first" (click)="move($index,-1)"></button>
+          <button tpButton type="button" variant="icon" icon="chevron-down" [attr.aria-label]="'Bajar '+name(id)" [disabled]="$last" (click)="move($index,1)"></button>
+          <button tpButton type="button" variant="quiet" [attr.aria-label]="'Quitar '+name(id)" (click)="toggle('pinned',id)">Quitar</button>
+        </div>
+      }
+    }
+    @if(f.mode!=='manual'){
+      <details>
+        <summary>Destinos para la selección aleatoria · {{f.pool.length || 'Todos'}}</summary>
+        <p>Si no marcas ninguno, participan todos. Los destinos fijos no se repiten.</p>
+        @if(f.pool.length){<button type="button" tpButton variant="quiet" (click)="draft.change('pool',[])">Usar todos</button>}
+        <input type="search" placeholder="Buscar destino" aria-label="Buscar destino" [value]="search()" (input)="search.set($event.target.value)"/>
+        <div class="pool">
+          @for(d of filtered();track d.id){
+            <label class="check"><input type="checkbox" [checked]="f.pool.includes(d.id)" (change)="toggle('pool',d.id)"/>{{d.nombre}}</label>
+          } @empty {<p>No hay destinos que coincidan.</p>}
+        </div>
+      </details>
+    }
+  }
+</fieldset>
+}
+@if(section()==='legal'){
+<fieldset [disabled]="busy()">
+  <div class="fields">
+    <label>Número de RNT<input type="text" name="rnt" maxlength="300" [ngModel]="f.rnt" (ngModelChange)="draft.change('rnt',$event)"/></label>
+    <label>Enlace a términos<input type="url" name="terms" maxlength="2048" [ngModel]="f.terms" (ngModelChange)="draft.change('terms',$event)"/></label>
+  </div>
+  <div class="file">
+    <tp-icon name="quote"/>
+    <div><strong>Aviso de privacidad</strong>
+      <p>PDF de hasta 5 MB · Se usa en el pie de página y en cotizaciones.</p>
+      <a [href]="draft.privacyUrl()" target="_blank" rel="noopener noreferrer">Abrir PDF publicado</a>
+    </div>
+    <input hidden #upload type="file" accept=".pdf,application/pdf" (change)="choose(upload)"/>
+    <button tpButton type="button" icon="edit" (click)="upload.click()">Reemplazar PDF</button>
+  </div>
+  @if(draft.checking()){<p role="status">Verificando documento…</p>}
+  @if(draft.pdf() || draft.fileError()){
+    <div class="row" role="status">
+      @if(draft.pdf();as file){<span>Pendiente de guardar: {{file.name}}</span>}
+      <button type="button" tpButton variant="quiet" (click)="draft.clearFile()">Cancelar reemplazo</button>
+    </div>
+  }
+</fieldset>
+}
+@if(section()==='social'){
+<fieldset [disabled]="busy()">
+  <p>Prueba cada enlace antes de guardar. Deja el campo vacío para ocultar el icono.</p>
+  <div class="fields">
+    @for(s of socials;track s.key){
+      <div class="network">
+        <label [for]="'footer-'+s.key"><img [src]="'/social/'+s.key+'.svg'" alt=""/>{{s.name}}</label>
+        <div class="row">
+          <input type="url" [id]="'footer-'+s.key" [name]="s.key" placeholder="https://" maxlength="2048" [ngModel]="f[s.key]" (ngModelChange)="draft.change(s.key,$event)" [attr.aria-invalid]="!validLink(f[s.key])"/>
+          @if(f[s.key]&&validLink(f[s.key])){
+            <a tpButton variant="icon" icon="arrow" [attr.aria-label]="'Probar enlace de '+s.name" [href]="f[s.key]" target="_blank" rel="noopener noreferrer"></a>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</fieldset>
+}
+</div>
+@if(draft.problem()){
+  <div class="error-banner row" role="alert"><span>{{draft.problem()}}</span>
+    @if(previewOnly()||problemSection()!==section()){
+      <button type="button" tpButton variant="quiet" (click)="select(problemSection())">Revisar {{names[problemSection()]}}</button>
+    }
+  </div>
+}
