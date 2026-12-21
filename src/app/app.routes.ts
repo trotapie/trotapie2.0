@@ -1,4 +1,5 @@
 import {Routes} from '@angular/router';import {authGuard} from './core/services/auth.service';
+import {publicPlace} from './data/public/public-route';
 import {reusedRouteChangesGuard, unsavedChangesGuard} from './core/guards/unsaved-changes.guard';
 const workspace=()=>import('./layout/workspace/workspace').then(m=>m.Workspace);
 const publicPage=()=>import('./features/public/explore/public').then(m=>m.PublicPage);
@@ -31,10 +32,11 @@ export const routes:Routes=[
  {path:'',pathMatch:'full',loadComponent:publicPage,data:{mode:'home'}},
  {path:'inicio',redirectTo:'',pathMatch:'full'},
  {path:'destinos',loadComponent:publicPage,data:{mode:'destinos'}},
- {path:'destinos/:id',loadComponent:publicPage,data:{mode:'destino'}},
+ {path:'destinos/:destination',loadComponent:publicPage,data:{mode:'destino'},resolve:{publicPlace}},
  {path:'hoteles',loadComponent:publicPage,data:{mode:'hoteles'}},
- {path:'hoteles/:id',loadComponent:publicPage,data:{mode:'hoteles'}},
- {path:'hotel/:id',loadComponent:publicPage,data:{mode:'hotel'}},
+ {path:'hoteles/:destination',loadComponent:publicPage,data:{mode:'hoteles'},resolve:{publicPlace}},
+ {path:'hoteles/:destination/:hotel',loadComponent:publicPage,data:{mode:'hotel'},resolve:{publicPlace}},
+ {path:'hotel/:hotel',loadComponent:publicPage,data:{mode:'hotel'},resolve:{publicPlace}},
   {path:'circuitos',loadComponent:publicPage,data:{mode:'circuitos'}},
   {path:'circuito/:id',loadComponent:publicPage,data:{mode:'circuito'}},
  {path:'cabanas',loadComponent:publicPage,data:{mode:'cabanas'}},

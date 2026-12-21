@@ -68,7 +68,7 @@
         }
       }
        @if (mode === 'hotel' && error() && !hotelEditor()) {
-         <tp-state mode="error" [message]="error()" (retry)="load()" />
+         <tp-state mode="error" [message]="error()" (retry)="retryLoad()" />
        } @else if (detailRecord(); as record) {
         <section class="detail-hero">
           <div class="detail-photo" [class.destination-composition]="mode==='destino'">
@@ -168,7 +168,7 @@
        @if (loading() && !destinationEditor()) {
         <tp-state mode="loading" />
        } @else if (error() && !destinationEditor()) {
-        <tp-state mode="error" [message]="error()" (retry)="load()" />
+        <tp-state mode="error" [message]="error()" (retry)="retryLoad()" />
       } @else {
          <tp-destination-facts
            [inert]="!!destinationEditor()"
@@ -360,7 +360,7 @@
          @if (loading() && !homeEditor()) {
           <tp-state mode="loading" />
         } @else if (error() && !homeEditor()) {
-          <tp-state mode="error" [message]="error()" (retry)="load()" />
+          <tp-state mode="error" [message]="error()" (retry)="retryLoad()" />
          } @else if (!homeCards().length) {
            @if (mode === 'hoteles' && id) {
              <tp-state [title]="text('No hay hoteles con estos filtros.', 'No hotels match these filters.')" [message]="null">

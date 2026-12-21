@@ -147,7 +147,8 @@ export class PublicPage implements OnInit, OnDestroy {
   private readonly circuitDateFormat = computed(() =>
     new Intl.DateTimeFormat(this.data.language.language(), {dateStyle:'medium', timeZone:'UTC'}));
   private copyPreviewId = 0;
-  get id(){return this.hotelEditor() || this.destinationEditor() ? this.copyPreviewId : Number(this.route.snapshot.paramMap.get('id'));}
+  get id(): number {return this.hotelEditor() || this.destinationEditor() ? this.copyPreviewId :
+    this.route.snapshot.data['publicPlace']?.id ?? Number(this.route.snapshot.paramMap.get('id'));}
   loading = signal(true);
   error = signal('');
   page = signal<Page>({ items: [], total: 0, page: 0 });
@@ -204,6 +205,8 @@ export class PublicPage implements OnInit, OnDestroy {
   }));
   selectedExperience = computed(() => this.experienceFilters().find(option => option.key === this.experience())?.label || '');
   get returnUrl() {
+    const slug = this.route.snapshot.data?.['publicPlace']?.destination;
+    if (slug) return `/hoteles/${slug}`;
     const previousCatalog = this.route.snapshot.queryParamMap.get('volver') ?? '';
     const previousDestinationId = /^\/(?:destinos|hoteles)\/([1-9]\d*)$/.exec(previousCatalog)?.[1];
     const destinationId = this.detail()?.catalogo_destino_id || previousDestinationId;
@@ -398,8 +401,11 @@ export class PublicPage implements OnInit, OnDestroy {
   ngOnInit() {
     if(this.circuitEditor()){this.loading.set(false);return;}
     if(this.isCopyPreview()){void this.load();return;}
-    if(this.mode==='circuito' || this.mode==='destino'){
-      this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(()=>void this.load());
+    if(this.mode==='circuito' || this.mode==='destino' || this.mode==='hotel'){
+      this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(()=>{
+        this.detail.set(null);
+        void this.load();
+      });
       return;
     }
     if(this.mode==='hoteles'&&this.id){
@@ -408,7 +414,7 @@ export class PublicPage implements OnInit, OnDestroy {
         if(current===this.id)return;
         this.saveBrowseState();
         current=this.id;
-        this.browseKey=`/hoteles/${current}`;
+        this.browseKey='/' + this.route.snapshot.url.map(segment=>segment.path).join('/');
         this.hotelFilters.set(emptyPublicHotelFilters());
         this.search.set('');
         this.pendingScroll.set(0);
@@ -469,6 +475,10 @@ export class PublicPage implements OnInit, OnDestroy {
     if (area) gsap.killTweensOf(area);
     this.generation++;
   }
+  retryLoad() {
+    if (this.route.snapshot.data['publicPlace']?.error) location.reload();
+    else void this.load();
+  }
   async load(page = 0, retainContent = false) {
     if (this.mode === 'promociones') return;
     const generation = ++this.generation;
@@ -478,6 +488,8 @@ export class PublicPage implements OnInit, OnDestroy {
     this.error.set('');
     try {
       const mode = this.mode;
+      const routeError = this.route.snapshot.data['publicPlace']?.error;
+      if (routeError) throw new Error(routeError);
       if ((mode === 'hotel' && this.hotelEditor()) || (mode === 'destino' && this.destinationEditor())) {
         if (!this.copyPreviewId) {
           const id = await this.data.randomCopyPreviewId(mode);
@@ -659,7 +671,7 @@ export class PublicPage implements OnInit, OnDestroy {
     this.lastScrollTop = this.scrollArea()?.nativeElement.scrollTop ?? this.lastScrollTop;
     this.saveBrowseState();
     if ((this.mode === 'hoteles' && this.id) || this.mode === 'destino')
-      void this.router.navigate(['/hotel', record.id], { queryParams: { volver: `/hoteles/${this.id}` } });
+      void this.router.navigate(['/hoteles', this.route.snapshot.data['publicPlace'].destination, record.id]);
     else if (this.mode === 'hoteles') void this.router.navigate(['/hoteles', record.id]);
     else void this.router.navigate(['/destinos', record.id]);
   }

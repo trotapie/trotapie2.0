@@ -44,8 +44,8 @@ test('hotel catalog return resolves direct visits and older destination links',(
   const publicPage=readFileSync(new URL('../src/app/features/public/explore/public.ts',import.meta.url),'utf8');
   const getter=publicPage.slice(publicPage.indexOf('get returnUrl()'),publicPage.indexOf('  hotelFilters='));
   const {get:returnUrl}=Object.getOwnPropertyDescriptor(new Function(`return {${getter}}`)(),'returnUrl');
-  const resolve=(previousCatalog, detail)=>returnUrl.call({
-    route:{snapshot:{queryParamMap:new URLSearchParams(previousCatalog ? {volver:previousCatalog} : {})}},
+  const resolve=(previousCatalog, detail, publicPlace)=>returnUrl.call({
+    route:{snapshot:{data:{publicPlace},queryParamMap:new URLSearchParams(previousCatalog ? {volver:previousCatalog} : {})}},
     detail:()=>detail,
   });
 
@@ -53,4 +53,5 @@ test('hotel catalog return resolves direct visits and older destination links',(
   assert.equal(resolve('/hoteles/19584'),'/hoteles/19584');
   assert.equal(resolve(null,{catalogo_destino_id:19584}),'/hoteles/19584');
   assert.equal(resolve('/vista-previa/destinos'),'/hoteles');
+  assert.equal(resolve(null,{catalogo_destino_id:19584},{destination:'mazatlan'}),'/hoteles/mazatlan');
 });

@@ -166,7 +166,9 @@ export class HotelInformation {
   async share() {
     if (this.sharing()) return;
     this.sharing.set(true);
-    const url = new URL(`/hotel/${this.hotel().id}`, location.origin).href;
+    const path = /^\/hoteles\/[^/]+\/[^/]+$/.test(location.pathname)
+      ? location.pathname : `/hotel/${this.hotel().id}`;
+    const url = new URL(path, location.origin).href;
     try {
       if (navigator.share) await navigator.share({ title: this.hotel().nombre_hotel || 'Trotapie', url });
       else {
