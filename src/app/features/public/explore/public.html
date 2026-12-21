@@ -27,13 +27,9 @@
           <div class="home-hero-actions">
             @if(homeEditor(); as editor){
               <ng-container *ngTemplateOutlet="editor; context:homeField('principal','boton','globe','primary')"/>
-              <ng-container *ngTemplateOutlet="editor; context:homeField('principal','cotizar','quote','secondary')"/>
             } @else {
               @if(homeText('principal','boton','Find your next trip'); as label){
                 <a tpButton variant="primary" icon="globe" href="/#destinos" (click)="navigateDestinations($event)">{{label}}</a>
-              }
-              @if(homeText('principal','cotizar','Request a quote'); as label){
-                <a tpButton icon="quote" routerLink="/cotizar">{{label}}</a>
               }
             }
           </div>

@@ -23,6 +23,7 @@ test('Inicio exposes exactly the fields from the ticket and shares the card labe
   const template=read(publicPath+'.html');
   assert.equal(parseTemplate(template,publicPath+'.html').errors,null);
   assert.doesNotMatch(template,/carrusel','antetitulo|carouselEyebrow/);
+  assert.doesNotMatch(template,/home(?:Field|Text)\('principal','cotizar'|routerLink="\/cotizar"/);
   assert.match(template,/\[headline\]="homeText\('carrusel','titulo'/);
   assert.match(template,/@for \(record of homeCards\(\); track record.id\)[\s\S]*?\[labelTemplate\]="homeEditor\(\)\?destinationLabel:null"/);
   assert.match(template,/#destinationLabel[^>]*>[\s\S]*?homeField\('destinos','enlace'\)/);
