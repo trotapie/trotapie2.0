@@ -10,6 +10,23 @@ import {
 
 const createParty = (adults, childAges = []) => ({ adults, childAges, custom: null });
 
+test('switching from adults-only to family hotels enables both child counters again', () => {
+  const source = readFileSync(new URL('../src/app/features/quotations/components/traveler-picker/traveler-picker.ts', import.meta.url), 'utf8');
+  const code = ts.transpile(source.slice(source.indexOf('export class')).replace('export class', 'class'), {target: ts.ScriptTarget.ES2022});
+  const picker = new Function('canAccommodate', `${code}; return Object.create(TravelerPicker.prototype);`)(canAccommodate);
+  let restricted = true;
+  Object.assign(picker, {
+    adultsOnly: () => restricted, party: () => createParty(2, [5, 8]),
+    rooms: () => [{adults: 2, children: 1}], limits: () => DEFAULT_ROOM_LIMITS, unassignedChildren: () => 1,
+  });
+  for (restricted of [true, false, true]) {
+    assert.equal(picker.canChangeParty('children', 1), !restricted);
+    assert.equal(picker.canChangeRoomChildren(0, 1), !restricted);
+    assert.equal(picker.canChangeParty('children', -1), true);
+    assert.equal(picker.canChangeRoomChildren(0, -1), true);
+  }
+});
+
 test('the recommended distribution balances ten adults across three rooms', () => {
   const rooms = recommendRooms(createParty(10), DEFAULT_ROOM_LIMITS);
   assert.deepEqual(rooms.map(room => room.adults), [4, 3, 3]);
@@ -75,6 +92,7 @@ test('both forms require a room category and the public request stores it with t
     `${code}; return new QuoteWorkflowService();`);
   const writes = [];
   const data = {
+    hasAdultsOnlyHotel: async ids => ids.includes(160),
     auth: { hasPermission: () => true },
     catalogs: { obtenerTiposHabitacionCamas: async () => [
       { id: 1, nombre_habitacion: 'Familiar', capacidad_maxima: 3, camas: [] },
@@ -110,6 +128,12 @@ test('both forms require a room category and the public request stores it with t
   }
   assert.equal(writes.length, 0);
   const rooms = draft.rooms.map(room => ({ ...room, roomTypeId: 1 }));
+  const restricted = { ...draft.hotels[0], id: 160 };
+  for (const publicRequest of [false, true]) {
+    await assert.rejects(() => workflow.create({ ...draft, rooms, hotels: [restricted] }, publicRequest), /exclusivo para adultos/);
+  }
+  await assert.rejects(() => workflow.create({ ...draft, rooms, multiple: true, hotels: [...draft.hotels, restricted] }), /exclusivo para adultos/);
+  assert.equal(writes.length, 0);
   await workflow.create({ ...draft, rooms }, true);
   assert.deepEqual(writes[0].habitaciones.distribucion, [{ adultos: 1, menores: 1 }, { adultos: 2, menores: 1 }]);
   assert.match(writes[0].habitaciones.es, /Habitacion 1: 1 adulto.*edades: 12 · Tipo: Familiar\nHabitacion 2: 2 adultos.*edades: 0 · Tipo: Familiar/);

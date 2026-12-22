@@ -1782,6 +1782,18 @@ export const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "de": "Ein Kind entfernen",
     "pt": "Remover uma criança"
   },
+  "Este hotel es exclusivo para adultos.": {
+    "en": "This hotel is for adults only.",
+    "fr": "Cet hôtel est réservé aux adultes.",
+    "de": "Dieses Hotel ist nur für Erwachsene.",
+    "pt": "Este hotel é exclusivo para adultos."
+  },
+  "Elige otro hotel o vuelve al paso anterior para quitar a los menores.": {
+    "en": "Choose another hotel or go back one step to remove the children.",
+    "fr": "Choisissez un autre hôtel ou revenez à l’étape précédente pour retirer les enfants.",
+    "de": "Wähle ein anderes Hotel oder gehe einen Schritt zurück, um die Kinder zu entfernen.",
+    "pt": "Escolha outro hotel ou volte à etapa anterior para remover as crianças."
+  },
   "Agregar un menor": {
     "en": "Add one child",
     "fr": "Ajouter un enfant",

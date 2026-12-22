@@ -20,6 +20,9 @@ export class QuoteWorkflowService {
     return reconcileRoom(room,types);
   });
   draft={...draft,rooms};
+  if(rooms.some(room=>room.children>0) && await this.data.hasAdultsOnlyHotel(draft.hotels.map(hotel=>hotel.id))){
+    throw new Error('Este hotel es exclusivo para adultos.');
+  }
  await Promise.all(draft.hotels.map(async hotel=>{
    const configured=await this.data.hotels.obtenerRegimenesCotizacionHotel(hotel.id,draft.language);
    if(configured.length && hotel.regimeId===null)throw new Error(`Selecciona un régimen de alojamiento para ${hotel.name}.`);

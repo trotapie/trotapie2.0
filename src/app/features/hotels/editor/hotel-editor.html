@@ -58,10 +58,8 @@
             </tp-field>
           }
         }
-        <div class="form-full">
-          <label><input type="checkbox" [(ngModel)]="hotel['solo_adultos']"/> Solo adultos</label>
-          <label><input type="checkbox" [(ngModel)]="hotel['proxima_apertura']"/> Próxima apertura</label>
-        </div>
+        <tp-switch label="Solo adultos" [(ngModel)]="hotel['solo_adultos']"/>
+        <tp-switch label="Próxima apertura" [(ngModel)]="hotel['proxima_apertura']"/>
       </div>
     }
     @if(tab()==='services'){

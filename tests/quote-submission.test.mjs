@@ -19,6 +19,7 @@ function setup({publicRequest=true,preview=false,multiple=false}={}){
   );
   const editor={
     configuredRoomsValid:()=>true,
+    hasChildConflict:signal(false),
     save,publicRequest,preview,busy:signal(false),success:signal(false),error:signal(''),savedQuoteSegment:signal(''),
     confirmationFolio:signal(''),
     name:'Ana',phone:'6181234567',email:'',start:'2026-12-20',end:'2026-12-23',notes:'',
@@ -103,6 +104,18 @@ test('the detail link for a comparison uses its public ID',async()=>{
   writes[0].resolve({id:1,public_id:'public-id'});
   await pending;
   assert.equal(editor.savedQuoteSegment(),'public-id');
+});
+
+test('a child conflict prevents submission until the hotel selection is compatible', async()=>{
+  const {editor,writes}=setup();
+  editor.hasChildConflict.set(true);
+  await editor.save();
+  assert.equal(writes.length,0);
+  editor.hasChildConflict.set(false);
+  const pending=editor.save();
+  assert.equal(writes.length,1);
+  writes[0].resolve({id:47,public_id:'public-id'});
+  await pending;
 });
 
 test('preview cannot submit a request',async()=>{

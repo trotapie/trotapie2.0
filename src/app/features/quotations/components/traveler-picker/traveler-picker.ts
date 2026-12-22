@@ -27,6 +27,7 @@ export class TravelerPicker implements OnInit {
   readonly party = model.required<TravelParty>();
   readonly limits = input(DEFAULT_ROOM_LIMITS);
   readonly hotelName = input('');
+  readonly adultsOnly = input(false);
   readonly destinationName = input('');
   readonly roomTypes = input<RoomType[]>([]);
   readonly copy = input<CopyBlock>({});
@@ -109,6 +110,7 @@ export class TravelerPicker implements OnInit {
   }
 
   canChangeParty(group: 'adults' | 'children', change: number): boolean {
+    if (group === 'children' && change > 0 && this.adultsOnly()) return false;
     const { adults, childAges } = this.party();
     return canAccommodate(adults + (group === 'adults' ? change : 0),
       childAges.length + (group === 'children' ? change : 0), this.limits());
@@ -220,7 +222,7 @@ export class TravelerPicker implements OnInit {
     const room = this.rooms()[index];
     if (!room) return false;
     if (change === -1) return room.children > 0;
-    return this.unassignedChildren() > 0 && room.adults + room.children < this.limits().maxPeoplePerRoom;
+    return !this.adultsOnly() && this.unassignedChildren() > 0 && room.adults + room.children < this.limits().maxPeoplePerRoom;
   }
 
   changeRoomChildren(index: number, change: -1 | 1): void {

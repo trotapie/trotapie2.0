@@ -34,7 +34,15 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
   limitsReady=signal(false);
   readonly party=signal<TravelParty>({adults:2,childAges:[],custom:null});
   readonly rooms=computed(()=>allocatedRooms(this.party(),this.roomLimits()));
+  isAdultsOnly(hotel: TravelRecord): boolean {
+    return hotel.raw['conceptos_publicos']?.some(
+      (concept: {concepto_clave: string}) => concept.concepto_clave === 'solo_adultos'
+    ) ?? false;
+  }
+  readonly adultsOnly = computed(() => this.selectedHotels().some(hotel => this.isAdultsOnly(hotel)));
+  readonly hasChildConflict = computed(() => this.adultsOnly() && this.party().childAges.length > 0);
   readonly configuredRoomsValid=computed(()=>this.limitsReady()
+    && (this.step() === 0 || !this.hasChildConflict())
     && hasAllocatedParty(this.party(),this.rooms())
     && validRooms(this.rooms(),this.roomLimits())
     && this.roomConfigurationValidity());
@@ -244,6 +252,7 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
  selected(id:string){return this.selectedHotels().some(r=>r.id===id);}
    next(){
      this.error.set('');
+     if(this.step()===1 && this.hasChildConflict())return;
      if(this.step()===0){
         if((this.multiple || this.usesAccountAdvisor)&&!this.employees().some(employee=>employee.id===this.employeeId)){
           this.error.set(this.multiple ? 'Selecciona un asesor para tu solicitud.' : 'Tu cuenta no tiene un asesor activo habilitado para cotizar.');return;
@@ -260,7 +269,7 @@ import {PAGE_SIZE} from '../../../data/models/travel-record';
      this.step.update(s=>Math.min(2,s+1));
    }
    async save(){
-     if(this.preview||this.busy()||this.success()||!this.configuredRoomsValid())return;
+     if(this.preview||this.busy()||this.success()||this.hasChildConflict()||!this.configuredRoomsValid())return;
     this.busy.set(true);
     this.error.set('');
     try{

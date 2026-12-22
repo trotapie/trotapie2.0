@@ -1,3 +1,4 @@
+import {CustomSwitchComponent} from '../../../shared/components/custom-switch/custom-switch.component';
 import {Component, computed, inject, resource, signal, OnInit} from '@angular/core';
 import {DestinationZonesService, type Zone} from '../../../data/queries/destination-zones.service';
 import {ZoneDialog} from '../../../shared/components/zone-dialog/zone-dialog';
@@ -29,7 +30,7 @@ import {replaceAmenityGroup,type AmenityGroup,type HotelAmenityGroupAssignment} 
 
 @Component({
   selector:'tp-hotel-editor',
-  imports:[ZoneDialog,RouterLink,FormsModule,PageHeader,Button,Field,State,TpSelectSearchComponent,TpMultiselectComponent,HotelDestinationSelect,LocationEditor,ImagePreview,Dialog,LanguageMenu],
+  imports:[CustomSwitchComponent,ZoneDialog,RouterLink,FormsModule,PageHeader,Button,Field,State,TpSelectSearchComponent,TpMultiselectComponent,HotelDestinationSelect,LocationEditor,ImagePreview,Dialog,LanguageMenu],
   templateUrl:'./hotel-editor.html',
   styleUrls:['./hotel-editor.scss','./hotel-photo-folders.scss','./hotel-details.scss']
 })

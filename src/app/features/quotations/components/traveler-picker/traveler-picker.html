@@ -20,7 +20,7 @@
       </div>
     </div>
     <div class="traveler-count">
-      <div><strong><tp-copy [tpCopy]="text('Menores')"/></strong><small><tp-copy [tpCopy]="text('0 a 17 años')"/></small></div>
+      <div><strong><tp-copy [tpCopy]="text('Menores')"/></strong><small><tp-copy [tpCopy]="text(adultsOnly() ? 'Este hotel es exclusivo para adultos.' : '0 a 17 años')"/></small></div>
       <div class="counter" role="group" [attr.aria-label]="plainCopy(text('Menores'))">
         <button type="button" [attr.aria-label]="text('Quitar un menor')" [disabled]="!canChangeParty('children', -1)" (click)="changeParty('children', -1)"><tp-icon name="minus" aria-hidden="true" /></button>
         <output>{{ number(party().childAges.length) }}</output>

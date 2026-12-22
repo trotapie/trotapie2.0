@@ -132,9 +132,15 @@ export class TravelDataService {
     this.invalidate();
   }
 
+  async hasAdultsOnlyHotel(ids: number[]): Promise<boolean> {
+    const {data,error} = await this.backend.client.from('hotel_conceptos_publicos')
+      .select('hotel_id').eq('concepto_clave','solo_adultos').in('hotel_id',ids).limit(1);
+    if (error) throw error;
+    return !!data?.length;
+  }
   async hotelPage(destinationId: number, page = 0): Promise<Page> {
     return this.cached(`hotels:${destinationId}:${page}`, async () => {
-      let query=this.backend.client.from('hoteles').select('id, estrellas, fondo, orden, ubicacion, traducciones:hotel_traducciones(idioma_id, nombre_hotel, descripcion), catalogoDestino:catalogo_destino_id!inner(id,nombre)', { count: 'exact' }).eq('catalogoDestino.id', destinationId);
+      let query=this.backend.client.from('hoteles').select('id, estrellas, fondo, orden, ubicacion, conceptos_publicos:hotel_conceptos_publicos(concepto_clave), traducciones:hotel_traducciones(idioma_id, nombre_hotel, descripcion), catalogoDestino:catalogo_destino_id!inner(id,nombre)', { count: 'exact' }).eq('catalogoDestino.id', destinationId);
       if(await this.cached('hotel-status-column',()=>hotelStatusColumnAvailable(this.backend.client)))query=query.eq('activo',true);
       const { data, count, error } = await query.order('orden').order('id').range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
       if (error) throw error;

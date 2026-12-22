@@ -110,7 +110,7 @@
     </div>
     @if(limitsReady()){
       @let hotel = selectedHotels().length === 1 ? selectedHotels()[0] : undefined;
-      <tp-traveler-picker class="room-section" [(party)]="party" [limits]="roomLimits()" [copy]="copy()"
+      <tp-traveler-picker class="room-section" [(party)]="party" [limits]="roomLimits()" [copy]="copy()" [adultsOnly]="adultsOnly()"
         [hotelName]="hotel?.title ?? ''" [destinationName]="hotel?.subtitle ?? ''"
          [roomTypes]="roomTypes()" />
      }
@@ -125,7 +125,12 @@
   @if(canChooseDestination){<app-tp-select-search [label]="text('Destino')" name="destinationId" [options]="destinationOptions()" [(ngModel)]="destinationId" (ngModelChange)="loadHotels()" [placeholder]="text('Seleccionar destino')" [searchPlaceholder]="text('Buscar destino')" [emptyMessage]="text('No encontramos destinos con ese nombre.')" [showClear]="false" [required]="true" [disabled]="busy() || loadingHotels()"/>}
  @if(loadingHotels()){<tp-state mode="loading" [title]="text('Un momento, estamos preparando todo.')" [message]="text('Preparando tu siguiente paso…')"/>}@else{<div class="hotel-choices">@for(hotel of hotels();track hotel.id){<article [class.selected]="selected(hotel.id)"><button type="button" class="hotel-choice" [attr.aria-pressed]="selected(hotel.id)" (click)="toggleHotel(hotel)">@if(hotel.image){<img [src]="hotel.image" [alt]="hotel.title" loading="lazy"/>}<span><strong>{{hotel.title}}</strong><small>{{hotel.subtitle}}</small></span><span class="choice-check"><tp-icon [name]="selected(hotel.id)?'check':'plus'"/></span></button>@if(selected(hotel.id)){<div class="hotel-choice-fields"><div>
  <app-tp-select-search [label]="text('Régimen de alojamiento')" [name]="'regime-'+hotel.id" [options]="regimeOptions()[hotel.id] || []" [(ngModel)]="hotelRegimes[hotel.id]" [showSearch]="false" [showClear]="false" [required]="!!regimeOptions()[hotel.id]?.length" [disabled]="regimeLoading()[hotel.id] || !!regimeErrors()[hotel.id] || !regimeOptions()[hotel.id]?.length" [placeholder]="text(regimeLoading()[hotel.id] ? 'Cargando regímenes…' : regimeErrors()[hotel.id] ? 'No disponible' : regimeOptions()[hotel.id]?.length ? 'Seleccionar régimen' : 'Sin regímenes configurados')"/>
- @if(regimeErrors()[hotel.id]){<p class="regime-message" role="alert"><tp-copy [tpCopy]="text(regimeErrors()[hotel.id])"/></p><button tpButton type="button" icon="refresh" (click)="loadHotelRegimes(hotel)"><tp-copy [tpCopy]="text('Reintentar')"/></button>}
+  @if(isAdultsOnly(hotel)){
+    <p class="regime-message" role="status">{{text('Este hotel es exclusivo para adultos.')}}
+      @if(hasChildConflict()){ {{text('Elige otro hotel o vuelve al paso anterior para quitar a los menores.')}} }
+    </p>
+  }
+  @if(regimeErrors()[hotel.id]){<p class="regime-message" role="alert"><tp-copy [tpCopy]="text(regimeErrors()[hotel.id])"/></p><button tpButton type="button" icon="refresh" (click)="loadHotelRegimes(hotel)"><tp-copy [tpCopy]="text('Reintentar')"/></button>}
  @else if(!regimeLoading()[hotel.id] && !regimeOptions()[hotel.id]?.length){<p class="regime-message"><tp-copy [tpCopy]="text('Este hotel no tiene regímenes configurados. Tu asesor confirmará las opciones.')"/></p>}
  </div>@if(multiple){<tp-field [label]="text('Precio de la opción (MXN)')" [forId]="'price-'+hotel.id"><input [id]="'price-'+hotel.id" [name]="'price-'+hotel.id" type="number" min="0" [(ngModel)]="hotelPrices[hotel.id]"/></tp-field>}</div>}</article>}
  @empty {
