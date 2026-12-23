@@ -7,16 +7,16 @@ const pathAttributes = new Set(['d', ...presentation]);
 
 interface IconPath {
   d: string;
-  fill: 'none' | 'currentColor';
-  stroke: 'none' | 'currentColor';
+  fill: string;
+  stroke: string;
   fillRule: string | null;
   strokeWidth: string | null;
   lineCap: string | null;
   lineJoin: string | null;
 }
 
-export function parseSvgPathIcon(markup: unknown): { viewBox: string; paths: IconPath[] } | null {
-  if (typeof markup !== 'string' || markup.length > 12000 || /<!|<\?/.test(markup) || typeof DOMParser === 'undefined') return null;
+export function parseSvgPathIcon(markup: unknown, preserveColors = false): { viewBox: string; paths: IconPath[] } | null {
+  if (typeof markup !== 'string' || markup.length > (preserveColors ? 24000 : 12000) || /<!|<\?/.test(markup) || typeof DOMParser === 'undefined') return null;
   const root = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
   const validElement = (element: Element, name: string, attrs: Set<string>) =>
     element.localName === name && element.namespaceURI === SVG_NS && !element.prefix &&
@@ -47,8 +47,8 @@ export function parseSvgPathIcon(markup: unknown): { viewBox: string; paths: Ico
         (lineCap !== null && !['butt', 'round', 'square'].includes(lineCap)) ||
         (lineJoin !== null && !['miter', 'round', 'bevel'].includes(lineJoin))) return null;
     paths.push({
-      d, fill: fill.toLowerCase() === 'none' ? 'none' : 'currentColor',
-      stroke: stroke.toLowerCase() === 'none' ? 'none' : 'currentColor',
+      d, fill: fill.toLowerCase() === 'none' ? 'none' : preserveColors ? fill : 'currentColor',
+      stroke: stroke.toLowerCase() === 'none' ? 'none' : preserveColors ? stroke : 'currentColor',
       fillRule, strokeWidth, lineCap, lineJoin,
     });
   }

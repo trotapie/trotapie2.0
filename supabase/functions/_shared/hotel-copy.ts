@@ -14,6 +14,9 @@ export const HOTEL_COPY = {
     ubicacion: 'Ubicación',
     compartir: 'Compartir hotel',
     cotizar: 'Cotizar mi estancia',
+    iconoHorarios: 'clock:20:auto',
+    iconoHotel: 'quote:20:auto',
+    iconoAmenidades: 'star:20:auto',
   },
 } as const;
 

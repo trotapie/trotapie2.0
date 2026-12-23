@@ -64,9 +64,9 @@
             <tp-quote-copy-preview [texts]="texts()" [busy]="saving()" [screen]="quoteStep()"
               (screenChange)="selectQuoteStep($event)" (textChanged)="setText($event.group,$event.key,$event.value)"/>
          } @else {
-           <ng-template #editPublicText let-group="group" let-key="key" let-fallback="fallback" let-icon="icon" let-variant="variant">
+           <ng-template #editPublicText let-group="group" let-key="key" let-fallback="fallback" let-icon="icon" let-variant="variant" let-iconLabel="iconLabel">
               <tp-inline-copy [value]="textValue(group,key,fallback)" [busy]="saving()" [icon]="icon" [variant]="variant"
-                [label]="fallback" [fieldKey]="key"
+                [label]="fallback" [fieldKey]="key" [iconLabel]="iconLabel"
                 (valueChanged)="setText(group,key,$event)"/>
            </ng-template>
             @if(textScreen()==='inicio'){

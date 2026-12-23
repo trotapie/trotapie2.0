@@ -173,8 +173,49 @@ export function copyTranslationBatch(changed: CopyBlock) {
     return restored;
   }};
 }
+// Persist only drawing data. Never store or inject user-provided XML.
+export interface CopyDrawing {
+  viewBox:string;
+  paths:Array<{
+    d:string; fill:string; stroke:string; fillRule:string|null;
+    strokeWidth:string|null; lineCap:string|null; lineJoin:string|null;
+  }>;
+}
+function validDrawing(value:unknown): value is CopyDrawing {
+  if (!object(value) || Object.keys(value).length!==2 || typeof value.viewBox!=='string' ||
+      !Array.isArray(value.paths) || !value.paths.length || value.paths.length>32) return false;
+  const box=value.viewBox.split(' ').map(Number);
+  if(box.length!==4 || !box.every(Number.isFinite) || box[2]<=0 || box[3]<=0 || box.join(' ')!==value.viewBox) return false;
+  const paint=(color:unknown)=>typeof color==='string' && /^(?:#[\da-f]{3,8}|[a-z]+)$/i.test(color);
+  return value.paths.every(path=>object(path) && Object.keys(path).length===7 &&
+    typeof path.d==='string' && /^[Mm][\dMmZzLlHhVvCcSsQqTtAaEe.,+\s-]+$/.test(path.d) &&
+    paint(path.fill) && paint(path.stroke) &&
+    (path.strokeWidth===null || typeof path.strokeWidth==='string' && /^\d*\.?\d+$/.test(path.strokeWidth)) &&
+    [null,'evenodd','nonzero'].some(v=>v===path.fillRule) &&
+    [null,'butt','round','square'].some(v=>v===path.lineCap) &&
+    [null,'miter','round','bevel'].some(v=>v===path.lineJoin));
+}
+export function parseCopyIcon(value: unknown) {
+  if (typeof value !== 'string' || value.length>20000) return null;
+  const match = /^([a-z-]+):(1[6-9]|2\d|3[0-2]):(auto|#[0-9a-fA-F]{6})(?::(.+))?$/.exec(value);
+  if (!match) return null;
+  const [,name,size,color,data]=match;
+  if(name==='svg'){
+    try {
+      const drawing:unknown=JSON.parse(data);
+      return validDrawing(drawing) ? {name,size:Number(size),color,drawing} : null;
+    } catch {return null;}
+  }
+  // Keep existing saved selections readable after removing the picker.
+  if(data || !/^(clock|quote|star|hotel|calendar|info|utensils|bell|suitcase|people|pin|map|globe|home|sun|moon|heart|sparkles|check-circle|check|mail|share|link|lock|eye|grid|list-bullet|list-numbered|settings|search)$/.test(name)) return null;
+  return {name,size:Number(size),color,drawing:null};
+}
+const isCopyIcon = (group:string,key:string) => group === 'informacion' &&
+  ['iconoHorarios','iconoHotel','iconoAmenidades'].includes(key);
+export const isCopyStyle = (group:string,key:string) => isSummaryColor(group,key) || isCopyIcon(group,key);
+
 export const validCopyField = (group: string, key: string, value: unknown, allowEmpty = true): value is string =>
-  isSummaryColor(group, key)
+  isCopyIcon(group,key) ? !!parseCopyIcon(value) : isSummaryColor(group, key)
     ? typeof value === 'string' && (!value.trim() || validSummaryColor(value))
     : validCopyText(value) && (allowEmpty || !!value.trim());
 
@@ -200,7 +241,7 @@ export function changedCopy(previous: CopyBlock, next: CopyBlock): CopyBlock {
   const changed: CopyBlock = {};
   for (const [group, fields] of Object.entries(next))
     for (const [key, text] of Object.entries(fields))
-      if (text && !isSummaryColor(group, key) && previous[group]?.[key] !== text) (changed[group] ??= {})[key] = text;
+      if (text && !isCopyStyle(group, key) && previous[group]?.[key] !== text) (changed[group] ??= {})[key] = text;
   return changed;
 }
 
@@ -226,7 +267,7 @@ export function mergeCopyTranslations(
   for (const [group, fields] of Object.entries(next))
     for (const key of Object.keys(fields)) {
       const source = fields[key];
-      const text = source === '' || isSummaryColor(group, key) ? source
+      const text = source === '' || isCopyStyle(group, key) ? source
         : changed[group]?.[key] !== undefined ? translated[group]?.[key] : previous[group]?.[key];
       if (!validCopyField(group, key, text, source === '')) throw new Error('Google no devolvió todas las traducciones válidas.');
       (result[group] ??= {})[key] = text;

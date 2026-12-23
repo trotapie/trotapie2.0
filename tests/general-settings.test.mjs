@@ -5,7 +5,7 @@ import ts from 'typescript';
 import {HOTEL_TIME_FIELDS} from '../src/app/features/hotels/models/hotel-editor-model.ts';
 import {normalizarHorarios,resolverHorarios} from '../src/app/data/models/hotel-estancia.interface.ts';
 import {parseTemplate} from '@angular/compiler';
-import {QUOTE_COPY_STORAGE,copyGroups,isSummaryColor,isSummaryGroup,validCopyField} from '../supabase/functions/_shared/quote-copy.ts';
+import {QUOTE_COPY_STORAGE,copyGroups,isCopyStyle,isSummaryGroup,validCopyField} from '../supabase/functions/_shared/quote-copy.ts';
 import {CIRCUITS_COPY} from '../supabase/functions/_shared/circuits-copy.ts';
 import {PROMOTIONS_COPY} from '../supabase/functions/_shared/promotions-copy.ts';
 import {HOME_COPY} from '../supabase/functions/_shared/home-copy.ts';
@@ -219,7 +219,7 @@ for(const [section,defaults] of Object.entries({
     const expected={};
     for(const [group,fields] of Object.entries(defaults)){
       for(const key of Object.keys(fields)){
-        if(isSummaryColor(group,key))continue;
+        if(isCopyStyle(group,key))continue;
         page.setText(group,key,'');
         (expected[group]??={})[key]='';
       }
@@ -300,6 +300,19 @@ test('hotel settings save independently, preserve drafts across sections and all
   page.tab.set('quotes');await page.save();assert.equal(page.dirty(),false);
   page.tab.set('hotels');page.setHour('check_in_desde','');page.setHour('check_out','');
   await page.save();assert.deepEqual(page.savedHours(),{});assert.equal(page.dirty(),false);
+});
+
+test('hotel icon changes save independently and restoring the original removes the override',async()=>{
+  const {page,textWrites}=editor();
+  await page.load();
+  page.selectTab('texts');
+  page.selectTextScreen('hotel');
+  page.setText('informacion','iconoHorarios','calendar:26:#00785c');
+  await page.save();
+  assert.deepEqual(textWrites[0].textos,{informacion:{iconoHorarios:'calendar:26:#00785c'}});
+  page.setText('informacion','iconoHorarios',HOTEL_COPY.informacion.iconoHorarios);
+  await page.save();
+  assert.deepEqual(textWrites[1].textos,{});
 });
 
 test('hotel save failure retains draft and discard restores only the active section',async()=>{

@@ -1,0 +1,31 @@
+@if (style(); as icon) {
+  <div class="sample">
+    <tp-copy-icon [config]="icon"/>
+    <strong>{{label()}}</strong>
+  </div>
+  <label>Código SVG
+    <textarea rows="5" spellcheck="false" [value]="markup()" [disabled]="loading()" (input)="update($any($event.target).value)"
+      [attr.aria-invalid]="!!problem()" placeholder="Pega aquí el código <svg>…</svg>"></textarea>
+  </label>
+  <div class="upload">
+    <input hidden #file type="file" accept=".svg,image/svg+xml" (change)="load(file)"/>
+    <button tpButton type="button" variant="secondary" [disabled]="loading()" (click)="file.click()">Cargar archivo SVG</button>
+    <small>Hasta 20 kB</small>
+  </div>
+  @if(problem()){<p role="alert">{{problem()}}</p>}
+  <label>Tamaño <output>{{icon.size}} px</output>
+    <input type="range" min="16" max="32" [value]="icon.size" (input)="change({size:$any($event.target).valueAsNumber})"/>
+  </label>
+  <div class="caption">Color <output>{{icon.color==='auto' ? 'Automático' : icon.color}}</output></div>
+  <div class="palette" role="group" aria-label="Color del icono">
+    <button type="button" title="Automático" aria-label="Color automático" [attr.aria-pressed]="icon.color==='auto'"
+      (click)="change({color:'auto'})"><tp-icon name="undo"/></button>
+    @for (color of colors; track color) {
+      <button type="button" [style.background]="color" [attr.aria-label]="color" [attr.aria-pressed]="icon.color===color"
+        (click)="change({color})"></button>
+    }
+    <input type="color" aria-label="Color personalizado" [value]="icon.color==='auto' ? '#202621' : icon.color"
+      (input)="change({color:$any($event.target).value})"/>
+  </div>
+  <button tpButton type="button" variant="secondary" icon="undo" [disabled]="loading()" (click)="reset()">Restaurar icono original</button>
+}

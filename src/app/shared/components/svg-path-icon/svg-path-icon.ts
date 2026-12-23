@@ -9,7 +9,8 @@ import type { parseSvgPathIcon } from '../../utils/svg-path-icon';
     @if (icon(); as image) {
       <svg [attr.viewBox]="image.viewBox" focusable="false">
         @for (path of image.paths; track $index) {
-          <path [attr.d]="path.d" [attr.fill]="path.fill" [attr.stroke]="path.stroke"
+          <path [attr.d]="path.d" [attr.fill]="path.fill==='none' ? 'none' : override() || path.fill"
+            [attr.stroke]="path.stroke==='none' ? 'none' : override() || path.stroke"
             [attr.fill-rule]="path.fillRule" [attr.stroke-width]="path.strokeWidth"
             [attr.stroke-linecap]="path.lineCap" [attr.stroke-linejoin]="path.lineJoin" />
         }
@@ -18,5 +19,6 @@ import type { parseSvgPathIcon } from '../../utils/svg-path-icon';
   `,
 })
 export class SvgPathIcon {
+  readonly override = input<string|null>(null);
   readonly icon = input.required<NonNullable<ReturnType<typeof parseSvgPathIcon>>>();
 }

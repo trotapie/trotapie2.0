@@ -1,4 +1,12 @@
-@if (variant(); as style) {
+@if (iconLabel(); as title) {
+  <button type="button" class="copy-icon" [disabled]="busy()" [attr.aria-label]="'Editar icono: '+title"
+    [tpEditableText]="value()" #edit="tpEditableText" [iconDefault]="label()" [iconTitle]="title"
+    (applied)="valueChanged.emit($event)">
+    @if (parseIcon(edit.preview()) || parseIcon(label()); as style) {
+      <tp-copy-icon [config]="style"/>
+    }
+  </button>
+} @else if (variant(); as style) {
   <button tpButton type="button" class="copy-action" [variant]="style" [icon]="icon()" [disabled]="busy()"
     [attr.aria-label]="accessibleLabel()" [tpEditableText]="value()" #edit="tpEditableText" [compact]="true"
     (applied)="valueChanged.emit($event)"><span [tpCopy]="edit.preview()"></span></button>

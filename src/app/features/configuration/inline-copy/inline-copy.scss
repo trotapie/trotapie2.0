@@ -4,4 +4,6 @@
 .copy-text:hover{text-decoration-color:currentColor}
 .copy-text-empty{min-inline-size:8ch;min-block-size:1lh;border-block-end:1px dotted currentColor}
 .copy-text:focus-visible,.copy-action:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.copy-icon{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;vertical-align:middle;margin:-4px;padding:4px;border:1px dashed color-mix(in srgb,currentColor 40%,transparent);border-radius:8px;background:none;color:inherit;cursor:pointer}
+.copy-icon:hover,.copy-icon:focus-visible{background:var(--paper);outline:2px solid var(--brand);outline-offset:1px}
 .btn.copy-action{width:var(--copy-button-width,auto)}

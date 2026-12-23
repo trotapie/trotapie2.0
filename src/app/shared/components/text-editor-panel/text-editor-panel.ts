@@ -1,9 +1,10 @@
-import {afterNextRender, Component, computed, Directive, ElementRef, inject, Injectable, Injector, input, output, signal} from '@angular/core';
+import {afterNextRender, Component, computed, Directive, ElementRef, inject, Injectable, Injector, input, output, signal, viewChild} from '@angular/core';
+import {IconEditor} from './icon-editor';
 import {Button} from '../button/button';
 import {Dialog} from '../dialog/dialog';
 import {RichTextEditor} from '../rich-text-editor/rich-text-editor';
 import {CopyContent, copyPlainText} from './copy-content';
-import {COPY_LIMIT, validCopyText} from '../../../../../supabase/functions/_shared/quote-copy';
+import {COPY_LIMIT, parseCopyIcon, validCopyText} from '../../../../../supabase/functions/_shared/quote-copy';
 import {richTextTemplate} from '../../utils/rich-text';
 
 @Injectable()
@@ -29,6 +30,8 @@ export class EditableText {
   readonly trigger = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly value = input.required<string>({alias:'tpEditableText'});
   readonly compact = input(false);
+  readonly iconDefault = input('');
+  readonly iconTitle = input('');
   readonly applied = output<string>();
   private session = inject(TextEditorSession);
   readonly preview = computed(()=>this.session.active() === this ? this.session.draft() : this.value());
@@ -54,7 +57,7 @@ export class EditableText {
 
 @Component({
   selector:'tp-text-editor-panel',
-  imports:[Dialog,Button,RichTextEditor,CopyContent],
+  imports:[Dialog,Button,RichTextEditor,CopyContent,IconEditor],
   templateUrl:'./text-editor-panel.html',
   styles:`
     .info{font-size:.875rem;color:var(--muted);line-height:1.5;margin:0 0 18px}
@@ -70,7 +73,11 @@ export class TextEditorPanel {
   readonly session = inject(TextEditorSession);
   readonly limit = COPY_LIMIT;
   readonly count = computed(()=>copyPlainText(this.session.draft()).length);
-  readonly valid = computed(()=>validCopyText(this.session.draft()));
+  readonly editor = viewChild(RichTextEditor);
+  readonly iconEditor = viewChild(IconEditor);
+  readonly valid = computed(()=>this.session.active()?.iconDefault()
+    ? !!parseCopyIcon(this.session.draft()) && !this.iconEditor()?.problem() && !this.iconEditor()?.loading()
+    : validCopyText(this.session.draft()) && !this.editor()?.invalidColor() && !this.editor()?.linkOpen());
   readonly initial = computed(()=>{
     const value = this.session.active()?.value() ?? '';
     if (value.startsWith('<tp-copy>')) return value.slice(9,-10);

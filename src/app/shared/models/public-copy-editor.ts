@@ -3,5 +3,6 @@ export interface PublicCopyField {
   key: string;
   fallback: string;
   icon?: string;
+  iconLabel?: string;
   variant?: 'primary'|'secondary'|'quiet';
 }

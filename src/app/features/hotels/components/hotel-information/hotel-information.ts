@@ -1,4 +1,5 @@
 import {CopyContent} from '../../../../shared/components/text-editor-panel/copy-content';
+import {CopyIcon} from '../../../../shared/components/text-editor-panel/copy-icon';
 import { Component, computed, input, output, signal, inject, afterNextRender, DestroyRef, DOCUMENT, ElementRef, Injector, TemplateRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -9,6 +10,7 @@ import { TpToastService } from '../../../../shared/services/tp-toast.service';
 import { LanguageService } from '../../../../core/services/language.service';
 import type { PublicCopyField } from '../../../../shared/models/public-copy-editor';
 import { HOTEL_COPY } from '../../../../../../supabase/functions/_shared/hotel-copy';
+import { parseCopyIcon } from '../../../../../../supabase/functions/_shared/quote-copy';
 import type { HotelRegimeDetails } from '../../../../data/utils/hotel-regime-details';
 import { parseSvgPathIcon } from '../../../../shared/utils/svg-path-icon';
 import { SvgPathIcon } from '../../../../shared/components/svg-path-icon/svg-path-icon';
@@ -27,6 +29,7 @@ type HotelSection = {
   label: string;
   icon: string;
   copyKey?: InformationKey;
+  iconKey?: InformationKey;
   svg?: ReturnType<typeof parseSvgPathIcon>;
   regimes?: RegimeContent[];
 };
@@ -44,7 +47,7 @@ export interface HotelInformationData {
 
 @Component({
   selector: 'tp-hotel-information',
-  imports: [CopyContent, Button, Icon, RouterLink, NgTemplateOutlet, SvgPathIcon],
+  imports: [CopyIcon, CopyContent, Button, Icon, RouterLink, NgTemplateOutlet, SvgPathIcon],
   templateUrl: './hotel-information.html',
   styleUrl: './hotel-information.scss',
 })
@@ -67,9 +70,9 @@ export class HotelInformation {
   tabs = computed<HotelSection[]>(() => {
     const hotel = this.hotel();
     const tabs: HotelSection[] = [
-      { key: 'hours', label: this.copyText('horarios', 'Hours'), icon: 'clock', copyKey: 'horarios' },
-      { key: 'description', label: this.copyText('elHotel', 'The hotel'), icon: 'quote', copyKey: 'elHotel' },
-      { key: 'amenities', label: this.copyText('amenidades', 'Amenities'), icon: 'star', copyKey: 'amenidades' },
+      { key: 'hours', label: this.copyText('horarios', 'Hours'), icon: 'clock', copyKey: 'horarios', iconKey:'iconoHorarios' },
+      { key: 'description', label: this.copyText('elHotel', 'The hotel'), icon: 'quote', copyKey: 'elHotel', iconKey:'iconoHotel' },
+      { key: 'amenities', label: this.copyText('amenidades', 'Amenities'), icon: 'star', copyKey: 'amenidades', iconKey:'iconoAmenidades' },
     ];
     const regimes = hotel.regimenes ?? [];
     const [firstRegime] = regimes;
@@ -114,6 +117,12 @@ export class HotelInformation {
   });
   private languageService = inject(LanguageService);
   text(es: string, en?: string) { return this.copyEditor() ? es : this.languageService.translateText(es, en); }
+  tabIcon(key:InformationKey) {
+    return parseCopyIcon(this.copy()[key]) ?? parseCopyIcon(HOTEL_COPY.informacion[key]);
+  }
+  iconField(key:InformationKey,label:InformationKey):PublicCopyField {
+    return {...this.copyField(key),iconLabel:HOTEL_COPY.informacion[label]};
+  }
   copyText(key: InformationKey, english: string) {
     return this.copy()[key] ?? this.text(HOTEL_COPY.informacion[key],english);
   }

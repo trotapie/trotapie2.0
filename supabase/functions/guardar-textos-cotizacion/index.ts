@@ -1,5 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.56.0';
-import {changedCopy, cleanCopy, copyTranslationBatch, COPY_LANGUAGES, isSummaryColor, mergeCopyTranslations, QUOTE_COPY_STORAGE, readStoredCopy, type CopyBlock} from '../_shared/quote-copy.ts';
+import {changedCopy, cleanCopy, copyTranslationBatch, COPY_LANGUAGES, mergeCopyTranslations, QUOTE_COPY_STORAGE, readStoredCopy, type CopyBlock} from '../_shared/quote-copy.ts';
 import {HOME_COPY} from '../_shared/home-copy.ts';
 import {DESTINATION_COPY} from '../_shared/destination-copy.ts';
 import {HOTEL_COPY_STORAGE} from '../_shared/hotel-copy.ts';
@@ -171,9 +171,9 @@ Deno.serve(async (request) => {
     const changed = changedCopy(readStoredCopy(current.data.textos, next), next);
     const previous = new Map(saved.data.map(row => [row.idioma, readStoredCopy(row.textos, next)]));
     // Repair missing translations as well, without re-translating complete unchanged keys.
-    for (const [group, fields] of Object.entries(next))
+    for (const [group, fields] of Object.entries(changedCopy({}, next)))
       for (const [key, text] of Object.entries(fields))
-         if (text && !isSummaryColor(group, key) && COPY_LANGUAGES.some(lang => !previous.get(lang)?.[group]?.[key]))
+         if (COPY_LANGUAGES.some(lang => !previous.get(lang)?.[group]?.[key]))
           (changed[group] ??= {})[key] = text;
 
     let result: Record<string, unknown> = {};

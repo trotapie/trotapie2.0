@@ -1,8 +1,11 @@
 @if (session.active(); as field) {
-  <tp-dialog placement="side" title="Editar texto" eyebrow="Configuración · Textos"
+  <tp-dialog placement="side" [title]="field.iconDefault() ? 'Editar icono' : 'Editar texto'" eyebrow="Configuración · Textos"
     [fixedChrome]="true" [open]="!closing()" (closed)="close()" (hidden)="finishClose()">
+    @if (field.iconDefault()) {
+      <tp-icon-editor [label]="field.iconTitle()" [original]="field.iconDefault()" [(value)]="session.draft"/>
+    } @else {
     <p class="info">Selecciona palabras para darles formato. Sin selección, el color y el tamaño se aplican a todo el texto.</p>
-    <tp-rich-text-editor #editor label="Contenido" toolbar="full" [typography]="true"
+    <tp-rich-text-editor label="Contenido" toolbar="full" [typography]="true"
       [inline]="field.compact()" [value]="initial()" (changed)="update($event)"/>
     <div class="counter">
       <span>@if (!valid()) {<span role="alert">Revisa la longitud y elimina las llaves.</span>}</span>
@@ -12,10 +15,11 @@
       <span class="eyebrow">Vista previa</span>
       <div [tpCopy]="session.draft()" (click)="$event.preventDefault()"></div>
     </div>
+    }
     <div class="dialog-actions">
       <button tpButton type="button" variant="secondary" (click)="close()">Cancelar</button>
       <button tpButton type="button" variant="primary" icon="check"
-        [disabled]="!valid() || editor.invalidColor() || editor.linkOpen()" (click)="apply()">Aplicar</button>
+        [disabled]="!valid()" (click)="apply()">Aplicar</button>
     </div>
   </tp-dialog>
 }

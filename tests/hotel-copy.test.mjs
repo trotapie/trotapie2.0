@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {parseTemplate} from '@angular/compiler';
 import ts from 'typescript';
 import {HOTEL_COPY,HOTEL_COPY_STORAGE,hotelInheritsDestinationCopy} from '../supabase/functions/_shared/hotel-copy.ts';
-import {cleanCopy,copyGroups} from '../supabase/functions/_shared/quote-copy.ts';
+import {changedCopy,cleanCopy,copyGroups,mergeCopyTranslations,parseCopyIcon} from '../supabase/functions/_shared/quote-copy.ts';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const page='src/app/features/public/explore/public';
@@ -15,6 +15,7 @@ test('Hoteles uses a data-driven eyebrow and disables real actions in the previe
     'ficha.descripcion','ficha.cotizar','ficha.notaCotizacion','ficha.ubicacion',
     'informacion.antetitulo','informacion.titulo','informacion.horarios','informacion.elHotel','informacion.amenidades',
     'informacion.ubicacion','informacion.compartir','informacion.cotizar',
+    'informacion.iconoHorarios','informacion.iconoHotel','informacion.iconoAmenidades',
   ]);
   const legacy = {ficha:{antetitulo:'Otro antetítulo'}};
   assert.deepEqual(cleanCopy(legacy,HOTEL_COPY_STORAGE),legacy);
@@ -28,6 +29,30 @@ test('Hoteles uses a data-driven eyebrow and disables real actions in the previe
   assert.match(informationTemplate,/\*ngTemplateOutlet="copyEditor\(\); context:copyField\(tab.copyKey\)"/);
   assert.match(informationTemplate,/@if \(copyEditor\(\)\) \{\s*<span class="accordion-preview"[\s\S]*?@else \{\s*<button[^>]+\(click\)="select\(tab.key\)"/);
   assert.match(read(information+'.html'),/\(click\)="share\(\)"[\s\S]*?\[routerLink\]="\['\/solicitar', hotel\(\)\.id\]"/);
+});
+
+test('hotel icons are validated and preserved across languages without translation',()=>{
+  const next={informacion:{iconoHorarios:'calendar:28:#00785c',iconoHotel:'home:16:auto',iconoAmenidades:'heart:32:#bb3658'}};
+  assert.deepEqual(cleanCopy(next,HOTEL_COPY_STORAGE),next);
+  assert.deepEqual(changedCopy({},next),{});
+  assert.deepEqual(mergeCopyTranslations(next,{},{},{}),next);
+  for(const value of ['unknown:20:auto','clock:38:auto','star:20:url(test)','star:16:#abc','<svg>']){
+    assert.equal(parseCopyIcon(value),null);
+    assert.throws(()=>cleanCopy({informacion:{iconoHotel:value}},HOTEL_COPY_STORAGE));
+  }
+});
+
+test('custom SVG icons store only validated drawing data',()=>{
+  const path={d:'M0 0L10 10',fill:'none',stroke:'#123456',strokeWidth:'2',lineCap:'round',lineJoin:null,fillRule:null};
+  const svg=(overrides={})=>'svg:22:auto:'+JSON.stringify({viewBox:'0 0 24 24',paths:[{...path,...overrides}]});
+  const next={informacion:{iconoHorarios:svg()}};
+  assert.deepEqual(parseCopyIcon(svg()).drawing.paths,[path]);
+  assert.deepEqual(cleanCopy(next,HOTEL_COPY_STORAGE),next);
+  assert.deepEqual(changedCopy({},next),{});
+  assert.deepEqual(mergeCopyTranslations(next,{},{},{}),next);
+  for(const bad of [{d:'<script/>'},{fill:'url(https://example.com)'},{onload:'x'},{strokeWidth:'1em'}]){
+    assert.throws(()=>cleanCopy({informacion:{iconoHotel:svg(bad)}},HOTEL_COPY_STORAGE));
+  }
 });
 
 test('public hotel copy waits for active-language reads and falls back per field',()=>{

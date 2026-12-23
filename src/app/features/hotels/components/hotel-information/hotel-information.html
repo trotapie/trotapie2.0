@@ -9,7 +9,11 @@
     @for (tab of tabs(); track tab.key) {
       <ng-template #tabContent>
         <span class="tab-label">
-          @if (tab.svg; as icon) { <tp-svg-path-icon [icon]="icon" /> }
+          @if (copyEditor() && tab.iconKey && tab.copyKey) {
+            <ng-container *ngTemplateOutlet="copyEditor(); context:iconField(tab.iconKey,tab.copyKey)"/>
+          } @else if (tab.iconKey && tabIcon(tab.iconKey); as style) {
+            <tp-copy-icon [config]="style"/>
+          } @else if (tab.svg; as icon) { <tp-svg-path-icon [icon]="icon" /> }
           @else { <tp-icon [name]="tab.icon" /> }
           @if (copyEditor() && tab.copyKey) {
             <ng-container *ngTemplateOutlet="copyEditor(); context:copyField(tab.copyKey)"/>
