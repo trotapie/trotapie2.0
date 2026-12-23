@@ -76,12 +76,14 @@ export class HotelInformation {
     ];
     const regimes = hotel.regimenes ?? [];
     const [firstRegime] = regimes;
-    if (firstRegime) {
-      const grouped = regimes.length > 1;
+    if (firstRegime || this.copyEditor()) {
+      const grouped = regimes.length > 1 || !!this.copyEditor();
       const iconRegime = grouped ? regimes.find(regime => regime.muestra_plan_todo_incluido) : firstRegime;
       tabs.push({
         key: 'meal-plans',
-        label: grouped ? this.text('Planes de alimentos', 'Meal plans') : firstRegime.descripcion,
+        label: grouped ? this.copyText('planesAlimentos', 'Meal plans') : firstRegime.descripcion,
+        copyKey: grouped ? 'planesAlimentos' : undefined,
+        iconKey: grouped ? 'iconoPlanesAlimentos' : undefined,
         icon: 'utensils',
         svg: parseSvgPathIcon(iconRegime?.icono_svg),
         regimes: regimes.map(regime => ({
@@ -117,8 +119,8 @@ export class HotelInformation {
   });
   private languageService = inject(LanguageService);
   text(es: string, en?: string) { return this.copyEditor() ? es : this.languageService.translateText(es, en); }
-  tabIcon(key:InformationKey) {
-    return parseCopyIcon(this.copy()[key]) ?? parseCopyIcon(HOTEL_COPY.informacion[key]);
+  tabIcon(key:InformationKey, regimeIcon?:HotelSection['svg']) {
+    return parseCopyIcon(this.copy()[key]) ?? (regimeIcon ? null : parseCopyIcon(HOTEL_COPY.informacion[key]));
   }
   iconField(key:InformationKey,label:InformationKey):PublicCopyField {
     return {...this.copyField(key),iconLabel:HOTEL_COPY.informacion[label]};

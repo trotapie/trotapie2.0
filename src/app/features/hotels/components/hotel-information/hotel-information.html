@@ -11,7 +11,7 @@
         <span class="tab-label">
           @if (copyEditor() && tab.iconKey && tab.copyKey) {
             <ng-container *ngTemplateOutlet="copyEditor(); context:iconField(tab.iconKey,tab.copyKey)"/>
-          } @else if (tab.iconKey && tabIcon(tab.iconKey); as style) {
+          } @else if (tab.iconKey && tabIcon(tab.iconKey,tab.svg); as style) {
             <tp-copy-icon [config]="style"/>
           } @else if (tab.svg; as icon) { <tp-svg-path-icon [icon]="icon" /> }
           @else { <tp-icon [name]="tab.icon" /> }

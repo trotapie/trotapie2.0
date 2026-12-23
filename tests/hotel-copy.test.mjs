@@ -16,6 +16,7 @@ test('Hoteles uses a data-driven eyebrow and disables real actions in the previe
     'informacion.antetitulo','informacion.titulo','informacion.horarios','informacion.elHotel','informacion.amenidades',
     'informacion.ubicacion','informacion.compartir','informacion.cotizar',
     'informacion.iconoHorarios','informacion.iconoHotel','informacion.iconoAmenidades',
+    'informacion.planesAlimentos','informacion.iconoPlanesAlimentos',
   ]);
   const legacy = {ficha:{antetitulo:'Otro antetítulo'}};
   assert.deepEqual(cleanCopy(legacy,HOTEL_COPY_STORAGE),legacy);
@@ -45,7 +46,7 @@ test('hotel icons are validated and preserved across languages without translati
 test('custom SVG icons store only validated drawing data',()=>{
   const path={d:'M0 0L10 10',fill:'none',stroke:'#123456',strokeWidth:'2',lineCap:'round',lineJoin:null,fillRule:null};
   const svg=(overrides={})=>'svg:22:auto:'+JSON.stringify({viewBox:'0 0 24 24',paths:[{...path,...overrides}]});
-  const next={informacion:{iconoHorarios:svg()}};
+  const next={informacion:{iconoHorarios:svg(),iconoPlanesAlimentos:svg()}};
   assert.deepEqual(parseCopyIcon(svg()).drawing.paths,[path]);
   assert.deepEqual(cleanCopy(next,HOTEL_COPY_STORAGE),next);
   assert.deepEqual(changedCopy({},next),{});

@@ -211,7 +211,7 @@ export function parseCopyIcon(value: unknown) {
   return {name,size:Number(size),color,drawing:null};
 }
 const isCopyIcon = (group:string,key:string) => group === 'informacion' &&
-  ['iconoHorarios','iconoHotel','iconoAmenidades'].includes(key);
+  ['iconoHorarios','iconoHotel','iconoAmenidades','iconoPlanesAlimentos'].includes(key);
 export const isCopyStyle = (group:string,key:string) => isSummaryColor(group,key) || isCopyIcon(group,key);
 
 export const validCopyField = (group: string, key: string, value: unknown, allowEmpty = true): value is string =>

@@ -135,16 +135,18 @@ test(`the Edge Function publishes ${section} in one batch, or leaves it unchange
   if(section==='hotel'){
     allowed=true;
     incomplete=false;
-    const icons={informacion:{iconoHotel:'home:24:#00785c'}};
+    const icons={informacion:{iconoHotel:'home:24:#00785c',iconoPlanesAlimentos:'utensils:28:#00785c'}};
     assert.equal((await save(icons)).status,200);
     assert.equal(batches.length,2);
     for(const language of COPY_LANGUAGES)assert.deepEqual(publishes.at(-1)[1].p_traducciones[language],icons);
-    const request={ficha:{notaCotizacion:'Gratis y sin compromiso prueba.'},informacion:{...icons.informacion,antetitulo:''}};
+    const request={ficha:{notaCotizacion:'Gratis y sin compromiso prueba.'},informacion:{...icons.informacion,antetitulo:'',planesAlimentos:'Comidas y bebidas'}};
     assert.equal((await save(request)).status,200);
-    assert.deepEqual(batches.at(-1).textos,{ficha:request.ficha});
+    assert.deepEqual(batches.at(-1).textos,{ficha:request.ficha,informacion:{planesAlimentos:'Comidas y bebidas'}});
     assert.deepEqual(publishes.at(-1)[1].p_textos,request);
     for(const language of COPY_LANGUAGES){
       assert.equal(publishes.at(-1)[1].p_traducciones[language].informacion.antetitulo,'');
+      assert.equal(publishes.at(-1)[1].p_traducciones[language].informacion.planesAlimentos,`${language}: Comidas y bebidas`);
+      assert.equal(publishes.at(-1)[1].p_traducciones[language].informacion.iconoPlanesAlimentos,icons.informacion.iconoPlanesAlimentos);
       assert.equal(publishes.at(-1)[1].p_traducciones[language].ficha.notaCotizacion,`${language}: Gratis y sin compromiso prueba.`);
     }
   }

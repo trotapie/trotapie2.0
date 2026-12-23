@@ -1,4 +1,4 @@
-:host{display:block;font-size:14px}
+:host{display:block;font-size:14px;padding:5px;box-sizing:border-box}
 .sample{display:flex;align-items:center;justify-content:center;gap:12px;min-height:76px;background:var(--paper);color:var(--muted);border-radius:14px}
 label,.caption,small{display:block;margin-top:20px}
 small,output{color:var(--muted)}

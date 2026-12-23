@@ -17,6 +17,8 @@ export const HOTEL_COPY = {
     iconoHorarios: 'clock:20:auto',
     iconoHotel: 'quote:20:auto',
     iconoAmenidades: 'star:20:auto',
+    planesAlimentos: 'Planes de alimentos',
+    iconoPlanesAlimentos: 'utensils:20:auto',
   },
 } as const;
 
